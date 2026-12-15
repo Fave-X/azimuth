@@ -323,11 +323,18 @@ class EvmAdapter(ChainAdapter):
         if not isinstance(result, dict):
             return AdapterResult(ok=False, error=AdapterError(kind="empty", detail="no tx"))
         block = result.get("blockNumber")
+        try:
+            value = Decimal(int(str(result.get("value") or "0x0"), 16)) / (Decimal(10) ** self.decimals)
+        except (ValueError, TypeError):
+            value = None
         return AdapterResult(ok=True, source=meta, data=NormalizedTx(
             chain=self.chain, tx_hash=tx_hash,
             block=int(block, 16) if isinstance(block, str) else None,
             timestamp=None, success=None,
             method=result.get("input", "")[:10] or None,
+            from_addr=(result.get("from") or "").lower() or None,
+            to_addr=(result.get("to") or "").lower() or None,
+            value=value, asset_symbol=self.symbol,
             events=[], explorer_url=self.explorer_tx_url(tx_hash),
         ))
 

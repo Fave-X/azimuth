@@ -22,15 +22,17 @@ def _asset_priority(t: Transfer) -> int:
 
 
 def _label_for(labels_map: dict[tuple[str, str], Any] | None, chain: str,
-               address: str) -> tuple[str, str]:
+               address: str) -> tuple[str, str, str]:
     if not labels_map:
-        return "counterparty", "counterparty"
+        return "counterparty", "counterparty", ""
     norm = address.lower() if chain in {"ethereum", "bsc", "base", "arbitrum", "optimism",
                                         "polygon", "avalanche"} else address
     label = labels_map.get((chain, norm))
     if label is None:
-        return "counterparty", "counterparty"
-    return getattr(label, "label", "counterparty"), getattr(label, "cls", "counterparty")
+        return "counterparty", "counterparty", ""
+    return (getattr(label, "label", "counterparty"),
+            getattr(label, "cls", "counterparty"),
+            getattr(label, "source", ""))
 
 
 def build_graph(subject: str, transfers: list[Transfer],
@@ -54,26 +56,27 @@ def build_graph(subject: str, transfers: list[Transfer],
     ranked = sorted(totals.items(), key=lambda kv: kv[1]["usd"] if kv[1]["has_usd"]
                     else kv[1]["amount"], reverse=True)[:limit]
     nodes: dict[str, dict[str, Any]] = {}
-    subject_label, subject_class = "subject", "subject"
+    subject_label, subject_class, subject_source = "subject", "subject", ""
     if labels_map:
         for (_chain, address), label in labels_map.items():
             if address.lower() == subject.lower():
                 subject_label = getattr(label, "label", "subject")
                 subject_class = getattr(label, "cls", "subject")
+                subject_source = getattr(label, "source", "")
                 break
     nodes[subject] = {"id": subject, "address": subject, "hop": 0, "kind": "subject",
                       "label": subject_label, "label_class": subject_class,
-                      "chain": ""}
+                      "label_source": subject_source, "chain": ""}
 
     edges: list[dict[str, Any]] = []
     for (src, dst, symbol, chain), row in ranked:
         for address in (src, dst):
             if address in nodes:
                 continue
-            label, cls = _label_for(labels_map, chain, address)
+            label, cls, source = _label_for(labels_map, chain, address)
             nodes[address] = {"id": address, "address": address, "hop": 1,
                               "kind": "counterparty", "label": label,
-                              "label_class": cls, "chain": chain}
+                              "label_class": cls, "label_source": source, "chain": chain}
         edges.append({
             "from": src, "to": dst, "symbol": symbol, "chain": chain,
             "count": row["count"], "amount": row["amount"],

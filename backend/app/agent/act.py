@@ -16,7 +16,10 @@ from app.config import settings
 def _default_chain(ctx: RunContext) -> Chain:
     if ctx.subject is None:
         return Chain.TRON
-    return Chain(ctx.subject.chain)
+    try:
+        return Chain(ctx.subject.chain)
+    except ValueError:
+        return Chain.TRON
 
 
 async def run(ctx: RunContext) -> None:

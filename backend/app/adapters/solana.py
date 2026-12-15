@@ -191,9 +191,13 @@ class SolanaAdapter(ChainAdapter):
             return result_from_error(exc, source="solana")
         if not tx:
             return AdapterResult(ok=False, error=AdapterError(kind="empty", detail="no tx"))
+        message = (tx.get("transaction") or {}).get("message") or {}
+        keys = message.get("accountKeys") or []
+        addresses = [k.get("pubkey") if isinstance(k, dict) else k for k in keys]
         return AdapterResult(ok=True, source=meta, data=NormalizedTx(
             chain=Chain.SOLANA, tx_hash=tx_hash, block=tx.get("slot"),
             timestamp=_ts(tx.get("blockTime")), success=not (tx.get("meta") or {}).get("err"),
-            method="solana-transfer", events=[],
-            explorer_url=self.explorer_tx_url(tx_hash),
+            method="solana-transfer",
+            from_addr=addresses[0] if addresses else None,
+            events=[], explorer_url=self.explorer_tx_url(tx_hash),
         ))

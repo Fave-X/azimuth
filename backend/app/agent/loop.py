@@ -55,13 +55,14 @@ async def _run(ctx: RunContext, saved: set[str]) -> None:
     ctx.facts = facts.build(ctx)
     await _persist_evidence(ctx, saved)
 
-    await _enter(ctx, State.PLAN)
-    ctx.plan = await planner.plan(ctx)
-    ctx.queries = await planner.queries(ctx)
+    if ctx.subject.kind != "tx":
+        await _enter(ctx, State.PLAN)
+        ctx.plan = await planner.plan(ctx)
+        ctx.queries = await planner.queries(ctx)
 
-    await _enter(ctx, State.ACT)
-    await act.run(ctx)
-    await _persist_evidence(ctx, saved)
+        await _enter(ctx, State.ACT)
+        await act.run(ctx)
+        await _persist_evidence(ctx, saved)
 
     await _enter(ctx, State.OBSERVE)
     await _observe(ctx)
@@ -103,6 +104,8 @@ async def _run(ctx: RunContext, saved: set[str]) -> None:
         summary = synthesize.fallback_summary(ctx)
     ctx.notes.append(f"summary_source={'extractive' if extractive else 'model'}")
     ctx.status = "done" if report["claims_kept"] > 0 else "partial"
+    if ctx.subject and ctx.subject.kind == "tx" and not ctx.tx_info:
+        ctx.status = "partial"
     if not ctx.claims:
         ctx.warn("no claim survived validation; the run is partial")
 
@@ -136,6 +139,25 @@ def _metrics(ctx: RunContext) -> dict[str, Any]:
 def build_result(ctx: RunContext, summary: str) -> dict[str, Any]:
     subject = ctx.subject
     transfers = ctx.sorted_transfers()
+    flows = describe_flow(transfers)
+    graph = build_graph(subject.address if subject else "", transfers, ctx.labels)
+
+    referenced: set[str] = set()
+    for claim in ctx.claims:
+        referenced.update(claim.get("evidence_ids") or [])
+    for flow in flows:
+        if flow.get("evidence_id"):
+            referenced.add(flow["evidence_id"])
+    for edge in graph["edges"]:
+        referenced.update(edge.get("evidence_ids") or [])
+    if ctx.tx_info and ctx.tx_info.get("evidence_id"):
+        referenced.add(ctx.tx_info["evidence_id"])
+    evidence_index = {
+        eid: {"kind": ev.kind, "chain": ev.chain,
+              "tx_hash": ev.tx_hash, "source_url": ev.source_url, "summary": ev.summary}
+        for eid, ev in ctx.evidence.items() if eid in referenced
+    }
+
     result = {
         "investigation_id": ctx.id,
         "created_at": utcnow(),
@@ -163,9 +185,12 @@ def build_result(ctx: RunContext, summary: str) -> dict[str, Any]:
             "drop_reasons": ctx.validation.get("drop_reasons", {}),
             "dropped": ctx.validation.get("dropped", []),
         },
-        "flows": describe_flow(transfers),
-        "graph": build_graph(subject.address if subject else "", transfers, ctx.labels),
+        "flows": flows,
+        "graph": graph,
         "timeline": build_timeline(transfers),
+        "tx": ctx.tx_info,
+        "pivots": ctx.pivots,
+        "evidence_index": evidence_index,
         "coverage": ctx.coverage,
         "fact_sheet": to_jsonable(ctx.facts),
         "routing_log": [e.to_dict() for e in ctx.routing],

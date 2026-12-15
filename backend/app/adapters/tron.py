@@ -335,24 +335,68 @@ class TronAdapter(ChainAdapter):
 
     # ------------------------------------------------------------------- tx
     async def tx(self, tx_hash: str) -> AdapterResult:
+        """Single transaction lookup via TronGrid's POST endpoint."""
         try:
-            payload, meta = await self.http.get_json(f"/v1/transactions/{tx_hash}/events")
+            payload, meta = await self.http.post_json(
+                "/wallet/gettransactionbyid", {"value": tx_hash})
         except Exception as exc:  # noqa: BLE001
             return result_from_error(exc, source="trongrid")
-        events = payload.get("data") or []
-        if not events:
-            return AdapterResult(ok=False, error=AdapterError(kind="empty", detail="no events"),
+        if not payload or not payload.get("txID"):
+            return AdapterResult(ok=False, error=AdapterError(kind="empty", detail="no tx"),
                                  source=meta)
-        first = events[0]
+
+        raw = payload.get("raw_data") or {}
+        contracts = raw.get("contract") or []
+        ret = payload.get("ret") or []
+        success = (ret[0].get("contractRet") == "SUCCESS") if ret else None
+        from_addr = to_addr = None
+        value = None
+        symbol = "TRX"
+        method = None
+        if contracts:
+            contract = contracts[0]
+            ctype = contract.get("type")
+            body = ((contract.get("parameter") or {}).get("value") or {})
+            owner = hex41_to_base58(body.get("owner_address", ""))
+            if ctype == "TransferContract":
+                from_addr = owner
+                to_addr = hex41_to_base58(body.get("to_address", ""))
+                value = _dec(body.get("amount") or 0, 6)
+                method = "TransferContract"
+            elif ctype == "TriggerSmartContract":
+                from_addr = owner
+                to_addr = hex41_to_base58(body.get("contract_address", ""))
+                value = _dec(body.get("amount") or 0, 6)
+                method = "TriggerSmartContract"
+            elif ctype == "TransferAssetContract":
+                from_addr = owner
+                to_addr = hex41_to_base58(body.get("to_address", ""))
+                value = _dec(body.get("amount") or 0, 0)
+                symbol = str(body.get("asset_name") or "TRC10")
+                method = "TransferAssetContract"
+
+        block = payload.get("blockNumber")
+        timestamp = _ts(raw.get("timestamp"))
+        if block is None or timestamp.year <= 1970:
+            # The POST payload omits block metadata; the events endpoint has it.
+            try:
+                events_payload, _ = await self.http.get_json(
+                    f"/v1/transactions/{tx_hash}/events")
+                rows = events_payload.get("data") or []
+                if rows:
+                    block = block or rows[0].get("block_number")
+                    if timestamp.year <= 1970:
+                        timestamp = _ts(rows[0].get("block_timestamp"))
+            except Exception:  # noqa: BLE001
+                pass
+
         return AdapterResult(ok=True, source=meta, data=NormalizedTx(
             chain=Chain.TRON, tx_hash=tx_hash,
-            block=first.get("block_number"),
-            timestamp=_ts(first.get("block_timestamp")),
-            success=first.get("result", {}).get("result") if isinstance(first.get("result"), dict) else None,
-            method=(first.get("event_name") or "contract-event"),
-            events=[{"name": e.get("event_name"), "contract": e.get("contract_address"),
-                     "result": e.get("result")} for e in events[:20]],
-            explorer_url=self.explorer_tx_url(tx_hash),
+            block=block,
+            timestamp=timestamp,
+            success=success, method=method,
+            from_addr=from_addr, to_addr=to_addr, value=value, asset_symbol=symbol,
+            events=[], explorer_url=self.explorer_tx_url(tx_hash),
         ))
 
     # ------------------------------------------------------------ approvals

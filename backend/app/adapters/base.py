@@ -130,6 +130,10 @@ class NormalizedTx(BaseModel):
     timestamp: datetime | None = None
     success: bool | None = None
     method: str | None = None
+    from_addr: str | None = None
+    to_addr: str | None = None
+    value: Decimal | None = None
+    asset_symbol: str | None = None
     events: list[dict[str, Any]] = Field(default_factory=list)
     explorer_url: str = ""
 

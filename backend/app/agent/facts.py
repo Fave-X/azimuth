@@ -284,6 +284,7 @@ def build(ctx: RunContext) -> dict[str, Any]:
         "flows": flow_rows,
         "largest_outflow": largest_block,
         "top_inflows": top_inflows,
+        "tx": ctx.tx_info,
         "timing": timing,
         "sequence": sequence,
         "dormancy": dormancy,
@@ -337,6 +338,15 @@ def render_digest(facts: dict[str, Any]) -> str:
         lines.append(
             f"LABEL chain={row.get('chain')} address={row.get('address')} "
             f"label={row.get('label')} class={row.get('class')} source={row.get('source')}")
+
+    tx = facts.get("tx")
+    if tx:
+        value = fmt_amount(tx["value"]) if tx.get("value") is not None else "unknown"
+        lines.append(
+            f"TX hash={tx['hash']} chain={tx['chain']} block={tx.get('block')} "
+            f"at={_iso(tx.get('timestamp'))} from={tx.get('from')} to={tx.get('to')} "
+            f"value={value} {tx.get('symbol') or ''} success={tx.get('success')} "
+            f"evidence={tx.get('evidence_id')}")
 
     for f in facts["flows"][:8]:
         balance = "unknown" if f["balance_now"] is None else fmt_amount(f["balance_now"])

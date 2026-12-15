@@ -25,9 +25,10 @@ type Props = {
   nodes: GraphNode[];
   edges: GraphEdge[];
   onEvidence: (evidenceId: string) => void;
+  onNodeClick: (node: GraphNode) => void;
 };
 
-export default function FlowGraph({ nodes, edges, onEvidence }: Props) {
+export default function FlowGraph({ nodes, edges, onEvidence, onNodeClick }: Props) {
   const { rfNodes, rfEdges } = useMemo(() => {
     const subject = nodes.find((node) => node.hop === 0) ?? nodes[0];
     const others = nodes.filter((node) => node.id !== subject?.id);
@@ -97,6 +98,10 @@ export default function FlowGraph({ nodes, edges, onEvidence }: Props) {
         onEdgeClick={(_, edge) => {
           const evidenceId = (edge.data as { evidenceId?: string } | undefined)?.evidenceId;
           if (evidenceId) onEvidence(evidenceId);
+        }}
+        onNodeClick={(_, node) => {
+          const original = nodes.find((item) => item.id === node.id);
+          if (original) onNodeClick(original);
         }}
       >
         <Background color="#1a2632" gap={22} />

@@ -41,6 +41,7 @@ export type Signal = {
   weight: number;
   fired: boolean;
   detail: string;
+  inputs?: Record<string, unknown>;
 };
 
 export type Verdict = {
@@ -73,6 +74,7 @@ export type GraphNode = {
   kind: string;
   label: string;
   label_class: string;
+  label_source: string;
   chain: string;
 };
 
@@ -98,6 +100,35 @@ export type TimelineBucket = {
   count: number;
 };
 
+export type TxInfo = {
+  hash: string;
+  chain: string;
+  block: number | null;
+  timestamp: string | null;
+  success: boolean | null;
+  method: string | null;
+  from: string | null;
+  to: string | null;
+  value: number | null;
+  symbol: string | null;
+  explorer_url: string;
+  evidence_id: string;
+};
+
+export type Pivot = {
+  address: string;
+  role: "sender" | "recipient";
+  chain: string;
+};
+
+export type EvidenceIndexEntry = {
+  kind: string;
+  chain: string;
+  tx_hash: string | null;
+  source_url: string;
+  summary: string;
+};
+
 export type Metrics = {
   wall_clock_ms: number;
   llm_turns: number;
@@ -117,6 +148,14 @@ export type InvestigationResult = {
   investigation_id: string;
   created_at: string;
   status: "done" | "partial" | "failed";
+  provenance?: {
+    mode?: string;
+    measured?: string[];
+    estimated?: string[];
+    prompt_fingerprint?: string | null;
+    recorded_at?: string;
+    recorded_prompt_version?: string;
+  };
   subject: { address: string; chain: string; kind: string };
   verdict: Verdict;
   summary: string;
@@ -131,6 +170,9 @@ export type InvestigationResult = {
   flows: Flow[];
   graph: { nodes: GraphNode[]; edges: GraphEdge[] };
   timeline: { symbol: string | null; basis: string; buckets: TimelineBucket[] };
+  tx: TxInfo | null;
+  pivots: Pivot[];
+  evidence_index: Record<string, EvidenceIndexEntry>;
   coverage: Coverage;
   routing_log: RoutingEntry[];
   metrics: Metrics;

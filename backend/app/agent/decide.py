@@ -20,6 +20,9 @@ SUPPORTED_DEST = {
 
 
 async def run(ctx: RunContext) -> str:
+    if ctx.subject is not None and ctx.subject.kind == "tx":
+        ctx.note("decide", "transaction view: synthesising without address expansion")
+        return "synthesize"
     if not ctx.bridge_checked and ctx.transfers:
         ctx.bridge_checked = True
         hits = [

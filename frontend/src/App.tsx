@@ -1,22 +1,27 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Breadcrumb, { type TrailEntry } from "./components/Breadcrumb";
 import CoverageBadges from "./components/CoverageBadges";
 import ClaimCard from "./components/ClaimCard";
 import EvidenceDrawer from "./components/EvidenceDrawer";
 import FlowGraph from "./components/FlowGraph";
 import FollowUpBox from "./components/FollowUpBox";
+import NodePanel from "./components/NodePanel";
 import RoutingLog from "./components/RoutingLog";
 import Timeline from "./components/Timeline";
+import TxCard from "./components/TxCard";
 import VerdictCard from "./components/VerdictCard";
 import { getDemoCases, getEvidence, getHealth, getResult, startInvestigation } from "./api/client";
 import type {
   Claim,
   DemoCase,
   Evidence,
+  GraphNode,
   Health,
   InvestigationResult,
   RoutingEntry,
 } from "./api/types";
 import { detectChain, fmtMs, fmtTime } from "./lib/format";
+import { downloadJson, downloadMarkdown } from "./lib/exportReport";
 
 const STATES = ["INTAKE", "PREFETCH", "PLAN", "ACT", "OBSERVE", "DECIDE", "SYNTHESIZE", "VALIDATE"];
 
@@ -37,6 +42,8 @@ export default function App() {
   const [evError, setEvError] = useState<string | null>(null);
   const [health, setHealth] = useState<Health | null>(null);
   const [demos, setDemos] = useState<DemoCase[]>([]);
+  const [trail, setTrail] = useState<TrailEntry[]>([]);
+  const [selectedNode, setSelectedNode] = useState<GraphNode | null>(null);
   const sourceRef = useRef<EventSource | null>(null);
 
   useEffect(() => {
@@ -55,14 +62,22 @@ export default function App() {
     setError(null);
     setEvidence(null);
     setEvError(null);
+    setSelectedNode(null);
   }, []);
 
   const start = useCallback(
     async (address: string) => {
+      const target = address.trim();
       reset();
       setPhase("running");
+      setTrail((prev) => [...prev, {
+        subject: target,
+        label: target.length > 14 ? `${target.slice(0, 6)}…${target.slice(-4)}` : target,
+        invId: null,
+        result: null,
+      }]);
       try {
-        const started = await startInvestigation(address.trim());
+        const started = await startInvestigation(target);
         setInvId(started.investigation_id);
         setMode(started.mode);
 
@@ -89,6 +104,10 @@ export default function App() {
             setResult(payload.result);
             setPhase(payload.result?.status === "failed" ? "error" : "done");
             if (!payload.result) setError("the investigation finished without a stored result");
+            setTrail((prev) => prev.map((entry, index) =>
+              index === prev.length - 1
+                ? { ...entry, invId: started.investigation_id, result: payload.result }
+                : entry));
           } catch (err) {
             setError(err instanceof Error ? err.message : String(err));
             setPhase("error");
@@ -129,9 +148,20 @@ export default function App() {
     setResult((prev) => (prev ? { ...prev, routing_log: [...prev.routing_log, entry] } : prev));
   }, []);
 
+  const selectTrail = useCallback((entry: TrailEntry) => {
+    if (!entry.result) return;
+    setResult(entry.result);
+    setInvId(entry.invId);
+    setSubject(entry.subject);
+    setPhase(entry.result.status === "failed" ? "error" : "done");
+    setError(null);
+    setSelectedNode(null);
+  }, []);
+
   const entries = result?.routing_log ?? routing;
   const claims = result?.claims ?? liveClaims;
   const chainHint = useMemo(() => detectChain(subject), [subject]);
+  const replay = (mode || health?.mode) === "replay";
   const activeIndex = useMemo(() => {
     const last = states[states.length - 1];
     return last ? STATES.indexOf(last) : -1;
@@ -159,7 +189,7 @@ export default function App() {
 
       <main>
         <section className="hero">
-          <h2>Investigate a wallet</h2>
+          <h2>Investigate a wallet or transaction</h2>
           <p className="lede">
             Azimuth queries public chain data across TRON, EVM, Bitcoin and Solana, traces the
             largest outflows, scores the behaviour against a published rubric, and writes a report
@@ -175,9 +205,9 @@ export default function App() {
             <input
               value={subject}
               onChange={(event) => setSubject(event.target.value)}
-              placeholder="TRON (T…), EVM (0x…), Bitcoin (bc1…), Solana (base58)"
+              placeholder="Address (T…, 0x…, bc1…) or 64-hex transaction hash"
               spellCheck={false}
-              aria-label="Address to investigate"
+              aria-label="Address or transaction hash to investigate"
             />
             <span className="chain-chip">{chainHint}</span>
             <button type="submit" disabled={phase === "running" || subject.trim().length < 10}>
@@ -219,104 +249,146 @@ export default function App() {
           </ol>
         )}
 
+        <Breadcrumb
+          trail={trail}
+          activeSubject={result?.subject.address ?? subject}
+          onSelect={selectTrail}
+        />
+
         {result && (
-          <div className="result-grid">
-            <div className="col">
-              <VerdictCard
-                verdict={result.verdict}
-                address={result.subject.address}
-                chain={result.subject.chain}
-                createdAt={result.created_at}
-                status={result.status}
-              />
+          <>
+            <div className="result-toolbar">
+              <span className="muted small">
+                {result.subject.kind === "tx" ? "transaction report" : "wallet report"}
+                {" · "}
+                {result.claims.length} claims
+                {result.metrics.claims_dropped > 0 ? ` · ${result.metrics.claims_dropped} dropped` : ""}
+              </span>
+              <div className="toolbar-actions">
+                <button className="ghost" onClick={() => downloadMarkdown(result)}>Export .md</button>
+                <button className="ghost" onClick={() => downloadJson(result)}>Export .json</button>
+              </div>
+            </div>
 
-              <section className="panel">
-                <h3>Summary</h3>
-                <p className="summary-text">{result.summary}</p>
-                <div className="metric-strip">
-                  <span><b>{fmtMs(result.metrics.wall_clock_ms)}</b> wall clock</span>
-                  <span><b>{result.metrics.llm_turns}</b> LLM turns</span>
-                  <span><b>{result.metrics.tool_calls}</b> tool calls</span>
-                  <span><b>{result.metrics.claims_kept}</b> claims</span>
-                  <span><b>{result.metrics.claims_dropped}</b> dropped</span>
-                </div>
-                {result.validation.claims_dropped > 0 && (
-                  <p className="validator-note">
-                    The citation validator removed {result.validation.claims_dropped} claim
-                    {result.validation.claims_dropped === 1 ? "" : "s"} before display
-                    {Object.keys(result.validation.drop_reasons).length > 0 &&
-                      ` (${Object.entries(result.validation.drop_reasons)
-                        .map(([reason, count]) => `${reason} ×${count}`)
-                        .join(", ")})`}
-                    .
-                  </p>
+            <div className="result-grid">
+              <div className="col">
+                <VerdictCard
+                  verdict={result.verdict}
+                  address={result.subject.address}
+                  chain={result.subject.chain}
+                  createdAt={result.created_at}
+                  status={result.status}
+                />
+
+                {result.tx && (
+                  <TxCard
+                    tx={result.tx}
+                    pivots={result.pivots}
+                    onInvestigate={(address) => void start(address)}
+                  />
                 )}
-              </section>
 
-              <section className="panel">
-                <h3>Claims</h3>
-                <div className="claims">
-                  {claims.map((claim) => (
-                    <ClaimCard key={claim.claim_id} claim={claim} onEvidence={openEvidence} />
-                  ))}
-                  {claims.length === 0 && <p className="muted">no claim survived validation</p>}
-                </div>
-              </section>
+                <section className="panel">
+                  <h3>Summary</h3>
+                  <p className="summary-text">{result.summary}</p>
+                  <div className="metric-strip">
+                    <span><b>{fmtMs(result.metrics.wall_clock_ms)}</b> wall clock</span>
+                    <span><b>{result.metrics.llm_turns}</b> LLM turns</span>
+                    <span><b>{result.metrics.tool_calls}</b> tool calls</span>
+                    <span><b>{result.metrics.claims_kept}</b> claims</span>
+                    <span><b>{result.metrics.claims_dropped}</b> dropped</span>
+                  </div>
+                  {result.validation.claims_dropped > 0 && (
+                    <p className="validator-note">
+                      The citation validator removed {result.validation.claims_dropped} claim
+                      {result.validation.claims_dropped === 1 ? "" : "s"} before display
+                      {Object.keys(result.validation.drop_reasons).length > 0 &&
+                        ` (${Object.entries(result.validation.drop_reasons)
+                          .map(([reason, count]) => `${reason} ×${count}`)
+                          .join(", ")})`}
+                      .
+                    </p>
+                  )}
+                </section>
 
-              {invId && (
-                <FollowUpBox
-                  invId={invId}
-                  onEvidence={openEvidence}
-                  onRouting={onFollowupRouting}
-                />
-              )}
+                <section className="panel">
+                  <h3>Claims</h3>
+                  <div className="claims">
+                    {claims.map((claim) => (
+                      <ClaimCard key={claim.claim_id} claim={claim} onEvidence={openEvidence} />
+                    ))}
+                    {claims.length === 0 && <p className="muted">no claim survived validation</p>}
+                  </div>
+                </section>
+
+                {invId && (
+                  <FollowUpBox
+                    invId={invId}
+                    onEvidence={openEvidence}
+                    onRouting={onFollowupRouting}
+                  />
+                )}
+              </div>
+
+              <div className="col">
+                <CoverageBadges coverage={result.coverage} />
+
+                <section className="panel">
+                  <h3>Fund flow</h3>
+                  <FlowGraph
+                    nodes={result.graph.nodes}
+                    edges={result.graph.edges}
+                    onEvidence={openEvidence}
+                    onNodeClick={setSelectedNode}
+                  />
+                  <p className="muted small">
+                    Edge width scales with log(value); colour marks the asset. Click an edge for its
+                    evidence, or a node to pivot into that address.
+                  </p>
+                </section>
+
+                {selectedNode && (
+                  <NodePanel
+                    node={selectedNode}
+                    replay={replay}
+                    onClose={() => setSelectedNode(null)}
+                    onInvestigate={(address) => {
+                      setSelectedNode(null);
+                      void start(address);
+                    }}
+                  />
+                )}
+
+                <section className="panel">
+                  <h3>Activity</h3>
+                  <Timeline
+                    symbol={result.timeline.symbol}
+                    basis={result.timeline.basis}
+                    buckets={result.timeline.buckets}
+                  />
+                </section>
+
+                <section className="panel">
+                  <h3>Run notes</h3>
+                  <ul className="notes">
+                    {result.notes.map((note) => (
+                      <li key={note}>{note}</li>
+                    ))}
+                    {result.warnings.map((warning) => (
+                      <li key={warning} className="warn">{warning}</li>
+                    ))}
+                  </ul>
+                  <p className="muted small">
+                    {health?.prompt_version ? `prompt ${health.prompt_version}` : ""}
+                    {health?.prompt_fingerprint ? ` (${health.prompt_fingerprint})` : ""}
+                    {" · "}
+                    {result.metrics.models_served.join(" · ")}
+                  </p>
+                  <p className="muted small">started {fmtTime(result.created_at)}</p>
+                </section>
+              </div>
             </div>
-
-            <div className="col">
-              <CoverageBadges coverage={result.coverage} />
-
-              <section className="panel">
-                <h3>Fund flow</h3>
-                <FlowGraph
-                  nodes={result.graph.nodes}
-                  edges={result.graph.edges}
-                  onEvidence={openEvidence}
-                />
-                <p className="muted small">
-                  Edge width scales with log(value); colour marks the asset. Click an edge for its
-                  evidence.
-                </p>
-              </section>
-
-              <section className="panel">
-                <h3>Activity</h3>
-                <Timeline
-                  symbol={result.timeline.symbol}
-                  basis={result.timeline.basis}
-                  buckets={result.timeline.buckets}
-                />
-              </section>
-
-              <section className="panel">
-                <h3>Run notes</h3>
-                <ul className="notes">
-                  {result.notes.map((note) => (
-                    <li key={note}>{note}</li>
-                  ))}
-                  {result.warnings.map((warning) => (
-                    <li key={warning} className="warn">{warning}</li>
-                  ))}
-                </ul>
-                <p className="muted small">
-                  {health?.prompt_version ? `prompt ${health.prompt_version}` : ""}
-                  {health?.prompt_fingerprint ? ` (${health.prompt_fingerprint})` : ""}
-                  {" · "}
-                  {result.metrics.models_served.join(" · ")}
-                </p>
-                <p className="muted small">started {fmtTime(result.created_at)}</p>
-              </section>
-            </div>
-          </div>
+          </>
         )}
       </main>
 

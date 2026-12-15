@@ -196,5 +196,5 @@ docs/                  ARCHITECTURE, DEMO_CASES, EVALUATION, LIMITATIONS
 scripts/               dev, record_fixtures, run_eval, gate_http, e2e
 ```
 
-Tests: 47 backend tests (`pytest`), frontend `npm run build` clean. No `.env` is tracked; only
+Tests: 51 backend tests (`pytest`), frontend `npm run build` clean. No `.env` is tracked; only
 `.env.example` with placeholders.

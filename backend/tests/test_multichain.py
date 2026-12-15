@@ -33,11 +33,16 @@ def test_intake_detects_four_families() -> None:
     assert detect(SOL).family == "solana"
 
 
-def test_intake_rejects_tx_hash_and_garbage() -> None:
-    with pytest.raises(InputError):
-        detect("0x" + "ab" * 32)
+def test_intake_accepts_tx_hashes_and_rejects_garbage() -> None:
+    evm_tx = detect("0x" + "ab" * 32)
+    assert evm_tx.kind == "tx" and evm_tx.family == "evm" and evm_tx.chain == "ethereum"
+    bare_tx = detect("AB" * 32)
+    assert bare_tx.kind == "tx" and bare_tx.family == "tx"
+    assert bare_tx.address == "ab" * 32
     with pytest.raises(InputError):
         detect("not-an-address")
+    with pytest.raises(InputError):
+        detect("0x" + "ab" * 31)
 
 
 def _adapter() -> EvmAdapter:

@@ -58,6 +58,7 @@ export const explorerAddr = (chain: string, address: string): string =>
 
 export const detectChain = (value: string): string => {
   const text = value.trim();
+  if (/^(0x)?[a-fA-F0-9]{64}$/.test(text)) return "TX HASH";
   if (/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(text)) return "TRON";
   if (/^0x[a-fA-F0-9]{40}$/.test(text)) return "EVM";
   if (/^(bc1[a-z0-9]{8,}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})$/.test(text)) return "BTC";

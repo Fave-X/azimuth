@@ -323,3 +323,48 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .followup-turn .answer { margin: 0; font-size: 13px; }
 .followup-turn footer { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .refusal-note { margin: 6px 0 0; font-size: 11.5px; color: var(--amber); }
+
+/* ------------------------------------------------- export, trail, tx pivot */
+.result-toolbar {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  margin: 4px 0 12px; flex-wrap: wrap;
+}
+.toolbar-actions { display: flex; gap: 8px; }
+.ghost {
+  background: transparent; border: 1px solid var(--line); color: var(--text);
+  padding: 8px 12px; border-radius: 8px; font-weight: 500; font-size: 12.5px;
+}
+.ghost:hover { border-color: #2dd4bf66; }
+
+.breadcrumb { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0 0 14px; }
+.crumb {
+  background: #111821; border: 1px solid var(--line); color: var(--muted);
+  font-family: var(--mono); font-size: 11px; padding: 4px 8px; border-radius: 6px;
+  font-weight: 500;
+}
+.crumb.active { color: var(--mint); border-color: #2dd4bf66; background: #0d2a2a; }
+.crumb.pending { opacity: 0.45; cursor: not-allowed; }
+.crumb-arrow { color: #33475b; font-family: var(--mono); }
+
+.node-panel {
+  background: var(--panel); border: 1px solid #2dd4bf55; border-radius: 12px;
+  padding: 14px 16px;
+}
+.node-panel header { display: flex; justify-content: space-between; align-items: center; }
+.node-panel h4 { margin: 0; font-size: 13px; }
+.node-address { font-size: 12px; margin: 8px 0; }
+.node-panel dl {
+  display: grid; grid-template-columns: 60px 1fr; gap: 6px 10px; font-size: 12px; margin: 8px 0;
+}
+.node-panel dt { color: var(--muted); }
+.node-panel dd { margin: 0; }
+.node-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.node-actions .btn { margin-top: 0; }
+
+.tx-card dl {
+  display: grid; grid-template-columns: 70px 1fr; gap: 6px 12px; font-size: 12.5px;
+  margin: 0 0 12px;
+}
+.tx-card dt { color: var(--muted); }
+.tx-card dd { margin: 0; }
+.pivot-buttons { display: flex; flex-wrap: wrap; gap: 8px; }

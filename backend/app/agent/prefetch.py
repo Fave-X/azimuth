@@ -12,10 +12,12 @@ import asyncio
 from typing import Any
 
 from app.adapters.base import AdapterResult, Capability, Chain
+from app.adapters.links import tx_url
 from app.adapters.registry import registry
 from app.adapters.thorchain import THORCHAIN_UNSUPPORTED_CHAINS
 from app.agent import observe
 from app.agent.context import RunContext
+from app.agent.txlookup import resolve_tx
 from app.enrich import labels, prices
 
 
@@ -29,11 +31,76 @@ def _safe(result: Any) -> AdapterResult:
 
 async def run(ctx: RunContext) -> None:
     assert ctx.subject is not None
+    if ctx.subject.kind == "tx":
+        await _prefetch_tx(ctx)
+        await _enrich(ctx)
+        return
     if ctx.subject.family == "evm":
         await _prefetch_evm(ctx)
     else:
         await _prefetch_single(ctx, Chain(ctx.subject.chain))
     await _enrich(ctx)
+
+
+async def _prefetch_tx(ctx: RunContext) -> None:
+    assert ctx.subject is not None
+    tx_hash = ctx.subject.address
+    if ctx.subject.family == "evm":
+        candidates = [(Chain(c), registry.require(Chain(c)))
+                      for c in ctx.subject.evm_chains if registry.get(Chain(c))]
+    else:
+        candidates = []
+        for chain in (Chain.TRON, Chain.BITCOIN, Chain.THORCHAIN):
+            adapter = registry.get(chain)
+            if adapter is not None:
+                candidates.append((chain, adapter))
+
+    await ctx.emit("tool_call", {"tool": "get_transaction",
+                                 "args": {"tx_hash": tx_hash,
+                                          "candidates": [c.value for c, _ in candidates]},
+                                 "task": "prefetch"})
+    chain, result, attempts = await resolve_tx(candidates, tx_hash)
+    ctx.budget.tool_calls += len(attempts)
+
+    if chain is None or result is None or result.data is None:
+        ctx.coverage = observe.coverage_for(
+            ctx, attempts, chains_checked=[],
+            notes=["transaction hash was not found on any supported chain"])
+        ctx.coverage["degraded"] = True
+        ctx.warn("transaction not found on any supported chain")
+        await ctx.emit("tool_result", {"tool": "get_transaction", "ok": False,
+                                       "attempts": [c for c, _ in attempts],
+                                       "task": "prefetch"})
+        return
+
+    tx = result.data
+    observe.record_tx(ctx, result, tx_hash, chain.value)
+    ctx.coverage = observe.coverage_for(
+        ctx, [(chain.value, result)], chains_checked=[chain.value],
+        notes=[f"transaction resolved on {chain.value}"])
+    tx_evidence = next((e.evidence_id for e in ctx.evidence.values() if e.kind == "tx"), "")
+    ctx.tx_info = {
+        "hash": tx_hash,
+        "chain": chain.value,
+        "block": tx.block,
+        "timestamp": tx.timestamp,
+        "success": tx.success,
+        "method": tx.method,
+        "from": tx.from_addr,
+        "to": tx.to_addr,
+        "value": tx.value,
+        "symbol": tx.asset_symbol,
+        "explorer_url": tx.explorer_url or tx_url(chain.value, tx_hash),
+        "evidence_id": tx_evidence,
+    }
+    pivots: list[dict[str, Any]] = []
+    if tx.from_addr:
+        pivots.append({"address": tx.from_addr, "role": "sender", "chain": chain.value})
+    if tx.to_addr and tx.to_addr != tx.from_addr:
+        pivots.append({"address": tx.to_addr, "role": "recipient", "chain": chain.value})
+    ctx.pivots = pivots
+    await ctx.emit("tool_result", {"tool": "get_transaction", "ok": True,
+                                   "chain": chain.value, "task": "prefetch"})
 
 
 async def _enrich(ctx: RunContext) -> None:

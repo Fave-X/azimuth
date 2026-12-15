@@ -190,11 +190,21 @@ class BitcoinAdapter(ChainAdapter):
         except Exception as exc:  # noqa: BLE001
             return result_from_error(exc, source="bitcoin")
         status = payload.get("status") or {}
+        vins = payload.get("vin") or []
+        vouts = payload.get("vout") or []
+        from_addr = next((v.get("prevout", {}).get("scriptpubkey_address")
+                          for v in vins if v.get("prevout")), None)
+        outputs = sorted(
+            ((int(v.get("value") or 0), v.get("scriptpubkey_address"))
+             for v in vouts if v.get("scriptpubkey_address")), reverse=True)
+        to_addr = outputs[0][1] if outputs else None
+        value = _btc(outputs[0][0]) if outputs else None
         return AdapterResult(ok=True, source=meta, data=NormalizedTx(
             chain=Chain.BITCOIN, tx_hash=tx_hash,
             block=status.get("block_height"),
             timestamp=_ts(status.get("block_time")),
             success=bool(status.get("confirmed")),
-            method="utxo-transfer", events=[],
-            explorer_url=self.explorer_tx_url(tx_hash),
+            method="utxo-transfer",
+            from_addr=from_addr, to_addr=to_addr, value=value, asset_symbol="BTC",
+            events=[], explorer_url=self.explorer_tx_url(tx_hash),
         ))

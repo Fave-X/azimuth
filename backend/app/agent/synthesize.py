@@ -83,6 +83,11 @@ def _normalise(raw: Any, ctx: RunContext) -> list[dict[str, Any]]:
 
 async def run(ctx: RunContext, *, violations: list[str] | None = None
               ) -> tuple[str, list[dict[str, Any]], bool]:
+    if ctx.subject is not None and ctx.subject.kind == "tx":
+        # Transaction views are deterministic: one record, no address history.
+        if ctx.tx_info:
+            return extractive(ctx)
+        return _tx_miss(ctx)
     digest = render_digest(ctx.facts)
     body = (
         f"FACT SHEET\n{digest}\n\n"
@@ -148,9 +153,52 @@ def ensure_disclosure(ctx: RunContext, claims: list[dict[str, Any]]) -> list[dic
     return claims
 
 
+def _tx_miss(ctx: RunContext) -> tuple[str, list[dict[str, Any]], bool]:
+    attempted = [c for c in (ctx.coverage.get("chains_attempted") or [])]
+    chains = ", ".join(attempted) or "no supported chain"
+    claims = [
+        _claim(f"Transaction {ctx.subject.address} was not found on the chains checked: {chains}.",
+               "assessment", [], "unable_to_assess"),
+        _claim("No transaction data was fabricated; the investigation is partial and the sender "
+               "and recipient are unknown.", "assessment", [], "unable_to_assess"),
+    ]
+    summary = (f"Azimuth could not resolve transaction {ctx.subject.address} on {chains}. "
+               "No data was invented.")
+    return summary, claims, True
+
+
 def extractive(ctx: RunContext) -> tuple[str, list[dict[str, Any]], bool]:
     facts = ctx.facts
     claims: list[dict[str, Any]] = []
+
+    if ctx.tx_info:
+        tx = ctx.tx_info
+        when = tx["timestamp"].strftime("%Y-%m-%d %H:%M:%S UTC") if tx.get("timestamp") else "an unknown time"
+        value = fmt_amount(tx["value"]) if tx.get("value") is not None else "no native value"
+        claims.append(_claim(
+            f"Transaction {tx['hash']} on {tx['chain']} moved {value} {tx.get('symbol') or ''} "
+            f"from {tx.get('from')} to {tx.get('to')} at {when}.",
+            "fact", [tx.get("evidence_id") or ""], "confirmed"))
+        if tx.get("block") is not None:
+            claims.append(_claim(
+                f"The transaction was included in block {tx['block']}.",
+                "fact", [tx.get("evidence_id") or ""], "confirmed"))
+        if not tx.get("from") or not tx.get("to"):
+            claims.append(_claim(
+                "The transaction payload does not expose both a sender and a recipient address.",
+                "assessment", [tx.get("evidence_id") or ""], "probable"))
+        claims.append(_claim(
+            "Only the transaction itself was inspected; the sender and recipient histories were "
+            "not fetched in this run. Use the pivot controls to investigate either address.",
+            "assessment", [tx.get("evidence_id") or ""], "confirmed"))
+        gaps = facts.get("gaps") or []
+        if gaps:
+            claims.append(_claim("Not assessed in this run: " + "; ".join(gaps[:4]) + ".",
+                                 "assessment", [tx.get("evidence_id") or ""], "unable_to_assess"))
+        summary = (f"Azimuth resolved transaction {tx['hash']} on {tx['chain']} and reports its "
+                   f"sender, recipient and value. Address histories were not fetched.")
+        return summary, claims, True
+
     counts = facts["counts"]
     act = facts["activity"]
     lo = facts["largest_outflow"]
