@@ -20,6 +20,7 @@ from typing import Any
 from app.adapters.base import Direction, Transfer
 from app.agent.context import RunContext
 from app.agent.observe import fmt_amount
+from app.enrich.labels import heuristic_label
 
 STABLES = {"USDT", "USDD", "USDC", "DAI", "TUSD"}
 DUST_NATIVE = Decimal("0.001")
@@ -58,6 +59,10 @@ def _pick_largest_outflow(outs: list[Transfer]) -> Transfer | None:
     if not outs:
         return None
 
+    priced = [t for t in outs if t.usd_value is not None]
+    if len(priced) >= max(3, len(outs) // 2):
+        return max(priced, key=lambda t: t.usd_value or Decimal(0))
+
     def priority(t: Transfer) -> int:
         if t.asset.symbol.upper() in STABLES:
             return 0
@@ -77,7 +82,8 @@ def build(ctx: RunContext) -> dict[str, Any]:
     outs = [t for t in transfers if t.direction == Direction.OUT]
 
     flows: dict[tuple[str, str, str | None], dict[str, Any]] = defaultdict(
-        lambda: {"in": Decimal(0), "out": Decimal(0), "count_in": 0, "count_out": 0})
+        lambda: {"in": Decimal(0), "out": Decimal(0), "count_in": 0, "count_out": 0,
+                 "usd_in": Decimal(0), "usd_out": Decimal(0), "has_usd": False})
     for t in transfers:
         if t.direction == Direction.SELF:
             continue
@@ -85,9 +91,15 @@ def build(ctx: RunContext) -> dict[str, Any]:
         if t.direction == Direction.IN:
             row["in"] += t.amount
             row["count_in"] += 1
+            if t.usd_value is not None:
+                row["usd_in"] += t.usd_value
+                row["has_usd"] = True
         else:
             row["out"] += t.amount
             row["count_out"] += 1
+            if t.usd_value is not None:
+                row["usd_out"] += t.usd_value
+                row["has_usd"] = True
 
     flow_rows = []
     for (chain, symbol, contract), row in sorted(
@@ -101,6 +113,8 @@ def build(ctx: RunContext) -> dict[str, Any]:
             "net": row["in"] - row["out"],
             "count_in": row["count_in"],
             "count_out": row["count_out"],
+            "usd_in": row["usd_in"] if row["has_usd"] else None,
+            "usd_out": row["usd_out"] if row["has_usd"] else None,
             "balance_now": _balance_for(ctx, chain, symbol, contract),
         })
 
@@ -130,6 +144,8 @@ def build(ctx: RunContext) -> dict[str, Any]:
             "at": largest.timestamp,
             "pct_of_balance": pct,
             "balance_now": balance_now,
+            "usd_value": largest.usd_value,
+            "usd_basis": largest.usd_basis,
             "evidence_id": largest.evidence_id,
         }
 
@@ -281,6 +297,12 @@ def build(ctx: RunContext) -> dict[str, Any]:
         "frontier": list(ctx.frontier.values()),
         "gaps": gaps,
     }
+    facts["labels"] = [label.to_dict() for label in ctx.labels.values()]
+    if not any(row.get("address") == subject for row in facts["labels"]):
+        heuristic = heuristic_label(facts["counts"]["unique_counterparties"],
+                                    facts["counts"]["transfers"])
+        if heuristic is not None:
+            facts["labels"].append(heuristic.to_dict())
     return facts
 
 
@@ -311,21 +333,30 @@ def render_digest(facts: dict[str, Any]) -> str:
         f"unique_counterparties={c['unique_counterparties']} assets={c['assets']} "
         f"chains_active={c['chains_active']}")
 
+    for row in (facts.get("labels") or [])[:6]:
+        lines.append(
+            f"LABEL chain={row.get('chain')} address={row.get('address')} "
+            f"label={row.get('label')} class={row.get('class')} source={row.get('source')}")
+
     for f in facts["flows"][:8]:
         balance = "unknown" if f["balance_now"] is None else fmt_amount(f["balance_now"])
+        usd = ""
+        if f.get("usd_out") is not None:
+            usd = f" usd_out={f['usd_out']:.2f} usd_in={(f.get('usd_in') or 0):.2f}"
         lines.append(
             f"FLOW chain={f['chain']} {f['symbol']} in={fmt_amount(f['in'])} "
             f"out={fmt_amount(f['out'])} net={fmt_amount(f['net'])} "
-            f"count_in={f['count_in']} count_out={f['count_out']} balance_now={balance}")
+            f"count_in={f['count_in']} count_out={f['count_out']} balance_now={balance}{usd}")
 
     lo = facts["largest_outflow"]
     if lo:
         pct = f"{lo['pct_of_balance']:.2f}" if lo["pct_of_balance"] is not None else "unknown"
         balance = "unknown" if lo["balance_now"] is None else fmt_amount(lo["balance_now"])
+        usd = f" usd={lo['usd_value']:.2f}" if lo.get("usd_value") is not None else ""
         lines.append(
             f"LARGEST_OUTFLOW chain={lo['chain']} amount={fmt_amount(lo['amount'])} {lo['symbol']} "
             f"to={lo['to']} at={_iso(lo['at'])} block={lo['block']} "
-            f"pct_of_balance={pct} balance_now={balance} "
+            f"pct_of_balance={pct} balance_now={balance}{usd} "
             f"tx={lo['tx_hash']} evidence={lo['evidence_id']}")
 
     t = facts["timing"]
@@ -378,6 +409,11 @@ def render_digest(facts: dict[str, Any]) -> str:
             f"transfers={node['count']}")
     dust = facts["dust"]
     lines.append(f"DUST tiny_native_in={dust['tiny_native_in']} trc10_in={dust['trc10_in']}")
+    verdict = facts.get("verdict")
+    if verdict:
+        fired = ",".join(row["id"] for row in verdict.get("fired", [])) or "none"
+        lines.append(f"RISK score={verdict.get('score')} band={verdict.get('band')} "
+                     f"fired={fired} confidence={verdict.get('confidence')}")
     lines.append("GAPS " + "; ".join(facts["gaps"][:8]))
     return "\n".join(lines)
 

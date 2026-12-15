@@ -16,6 +16,7 @@ from app.adapters.registry import registry
 from app.adapters.thorchain import THORCHAIN_UNSUPPORTED_CHAINS
 from app.agent import observe
 from app.agent.context import RunContext
+from app.enrich import labels, prices
 
 
 def _safe(result: Any) -> AdapterResult:
@@ -32,6 +33,21 @@ async def run(ctx: RunContext) -> None:
         await _prefetch_evm(ctx)
     else:
         await _prefetch_single(ctx, Chain(ctx.subject.chain))
+    await _enrich(ctx)
+
+
+async def _enrich(ctx: RunContext) -> None:
+    address = ctx.subject.address if ctx.subject else ""
+    transfers = list(ctx.transfers.values())
+    await labels.ensure_loaded()
+    labels.annotate(ctx, transfers, address)
+    await prices.annotate(transfers)
+    notes = ctx.coverage.setdefault("notes", [])
+    if labels.available():
+        notes.append("sanctions screening: OFAC SDN exact address match only")
+    else:
+        notes.append("sanctions screening unavailable: OFAC SDN could not be loaded")
+    await ctx.emit("coverage", ctx.coverage)
 
 
 async def _prefetch_single(ctx: RunContext, chain: Chain) -> None:

@@ -1,8 +1,9 @@
 """Shared HTTP layer: pacing, retry, disk cache, and replay mode.
 
-Every response is cached under a hash of (source, path, params). In replay mode
-the same hash is looked up in tests/fixtures and a miss is a hard error -- a
-demo must never silently invent data.
+Every response is cached under a hash of (source, path, params) for GET and
+(source, POST, path, body) for POST. In replay mode the same hash is looked up
+in tests/fixtures and a miss is a hard error -- a demo must never silently
+invent data.
 """
 
 from __future__ import annotations
@@ -77,6 +78,10 @@ class HttpSource:
         blob = f"{self.name}|{path}|{json.dumps(clean, sort_keys=True, default=str)}"
         return hashlib.sha256(blob.encode()).hexdigest()
 
+    def _post_key(self, path: str, body: dict[str, Any]) -> str:
+        blob = f"{self.name}|POST|{path}|{json.dumps(body, sort_keys=True, default=str)}"
+        return hashlib.sha256(blob.encode()).hexdigest()
+
     def _cache_path(self, key: str) -> Path:
         return self.cache_dir / self.name / f"{key}.json"
 
@@ -91,15 +96,37 @@ class HttpSource:
         ttl_s: int | None = None,
         absolute_url: str | None = None,
     ) -> tuple[dict[str, Any], SourceMeta]:
+        return await self._request("GET", path, params=params, ttl_s=ttl_s,
+                                   absolute_url=absolute_url)
+
+    async def post_json(
+        self,
+        path: str,
+        body: dict[str, Any],
+        *,
+        ttl_s: int | None = None,
+    ) -> tuple[dict[str, Any], SourceMeta]:
+        return await self._request("POST", path, body=body, ttl_s=ttl_s)
+
+    async def _request(
+        self,
+        method: str,
+        path: str,
+        *,
+        params: dict[str, Any] | None = None,
+        body: dict[str, Any] | None = None,
+        ttl_s: int | None = None,
+        absolute_url: str | None = None,
+    ) -> tuple[dict[str, Any], SourceMeta]:
         params = params or {}
-        key = self._key(path, params)
+        key = self._key(path, params) if method == "GET" else self._post_key(path, body or {})
         ttl = self.cache_ttl_s if ttl_s is None else ttl_s
         url = absolute_url or f"{self.base_url}{path}"
 
         if self.mode == "replay":
             fixture = self._fixture_path(key)
             if not fixture.exists():
-                raise FixtureMiss(f"no fixture for {self.name} {path} {params}")
+                raise FixtureMiss(f"no fixture for {self.name} {method} {path} {params or body}")
             payload = json.loads(fixture.read_text(encoding="utf-8"))
             return payload, SourceMeta(
                 name=self.name, url=url, fetched_at=_now(), cache_hit=True,
@@ -133,7 +160,11 @@ class HttpSource:
                         await asyncio.sleep(wait)
                     self._last_call = time.monotonic()
                 try:
-                    resp = await self._client.get(path, params={k: v for k, v in params.items() if v is not None})
+                    if method == "GET":
+                        resp = await self._client.get(
+                            path, params={k: v for k, v in params.items() if v is not None})
+                    else:
+                        resp = await self._client.post(path, json=body)
                 except httpx.TimeoutException as exc:
                     last_error = AdapterError(kind="timeout", retryable=True, detail=str(exc))
                 except httpx.HTTPError as exc:

@@ -47,6 +47,7 @@ class RunContext:
     frontier: dict[str, dict[str, Any]] = field(default_factory=dict)
     bridge_actions: list[Any] = field(default_factory=list)
     bridge_checked: bool = False
+    labels: dict[tuple[str, str], Any] = field(default_factory=dict)
     evidence: dict[str, Evidence] = field(default_factory=dict)
     evidence_seq: int = 0
 

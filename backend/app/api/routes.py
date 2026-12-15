@@ -17,6 +17,7 @@ from app.agent.states import Budget, utcnow
 from app.api.schemas import AskRequest, InvestigateRequest, InvestigateResponse
 from app.api.sse import encode, hub
 from app.config import settings
+from app.enrich import labels as label_store
 
 router = APIRouter(prefix="/api")
 
@@ -34,8 +35,8 @@ DEMO_CASES = [
         "label": "THORChain exploit — BTC leg",
         "subject": "bc1ql4u94klk265lnfur2ujk9p6uh52f2a8jhf6f37",
         "chain": "bitcoin",
-        "available": False,
-        "note": "Bitcoin adapter lands in stage 2b-2",
+        "available": True,
+        "note": "Bitcoin leg via mempool.space",
     },
     {
         "id": "tron-drain-2026-11",
@@ -192,6 +193,7 @@ async def health(request: Request) -> dict[str, Any]:
         },
         "lanes": {"auto": settings.lane_auto, "fast": settings.lane_fast},
         "prompt_version": PROMPT_VERSION,
+        "sanctions": label_store.status(),
     }
 
 

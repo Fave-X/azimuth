@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from app.adapters.base import Capability, Chain, ChainAdapter
+from app.adapters.bitcoin import BitcoinAdapter
 from app.adapters.evm import EVM_PRIORITY, EvmAdapter
 from app.adapters.http import HttpSource
+from app.adapters.solana import SolanaAdapter
 from app.adapters.thorchain import ThorchainAdapter
 from app.adapters.tron import TronAdapter
 from app.config import settings
@@ -29,6 +31,8 @@ class AdapterRegistry:
             self._adapters[chain] = EvmAdapter(chain, etherscan)
 
         self._adapters[Chain.THORCHAIN] = ThorchainAdapter()
+        self._adapters[Chain.BITCOIN] = BitcoinAdapter()
+        self._adapters[Chain.SOLANA] = SolanaAdapter()
 
     def get(self, chain: Chain) -> ChainAdapter | None:
         return self._adapters.get(chain)

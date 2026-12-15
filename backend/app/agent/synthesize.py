@@ -121,6 +121,33 @@ def _claim(text: str, ctype: str, evidence_ids: list[str], confidence: str,
     }
 
 
+def ensure_disclosure(ctx: RunContext, claims: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Guarantee the volume disclosure when the subject is a labelled service.
+
+    This is a required disclosure, not a score adjustment: it never changes the
+    rubric, only makes sure the report says what the label does and does not mean.
+    """
+    subject_labels = [label for label in ctx.labels.values()
+                      if getattr(label, "address", "") == (ctx.subject.address if ctx.subject else "")]
+    if not any(getattr(label, "cls", "") in {"exchange", "service"} for label in subject_labels):
+        return claims
+    text = ("High volume alone is not a risk signal: the label describes the entity type, "
+            "not the risk of any individual transfer.")
+    if any("volume alone is not a risk signal" in claim["text"].lower() for claim in claims):
+        return claims
+    account_ev = next((e.evidence_id for e in ctx.evidence.values() if e.kind == "account"), "")
+    claims.append({
+        "claim_id": f"c{len(claims) + 1}",
+        "text": text,
+        "claim_type": "assessment",
+        "evidence_ids": [account_ev] if account_ev else [],
+        "derived_from": [],
+        "confidence": "confirmed",
+        "rubric_refs": [],
+    })
+    return claims
+
+
 def extractive(ctx: RunContext) -> tuple[str, list[dict[str, Any]], bool]:
     facts = ctx.facts
     claims: list[dict[str, Any]] = []

@@ -14,6 +14,7 @@ from app.agent import act, decide, facts, intake, observe, planner, prefetch, ri
 from app.agent.context import RunContext
 from app.agent.facts import to_jsonable
 from app.agent.states import State, StepRecord, utcnow
+from app.enrich import labels as label_store
 from app.graph.builder import build_graph, build_timeline, describe_flow
 
 
@@ -35,8 +36,10 @@ async def _persist_evidence(ctx: RunContext, saved: set[str]) -> None:
 
 async def _observe(ctx: RunContext) -> None:
     ctx.facts = facts.build(ctx)
-    ctx.verdict = risk.evaluate(ctx.facts, ctx.sorted_transfers(), ctx.approvals)
+    ctx.verdict = risk.evaluate(ctx.facts, ctx.sorted_transfers(), ctx.approvals,
+                                ctx.labels, label_store.available())
     ctx.signals = ctx.verdict["fired"] + ctx.verdict["checked"]
+    ctx.facts["verdict"] = ctx.verdict
     await ctx.emit("coverage", ctx.coverage)
     await ctx.emit("state_detail", {"stage": "observe", "verdict": ctx.verdict})
 
@@ -84,8 +87,15 @@ async def _run(ctx: RunContext, saved: set[str]) -> None:
         report2 = validate.run(ctx, claims2)
         if report2["claims_kept"] >= report["claims_kept"]:
             summary, report = summary2, report2
+    disclosed = synthesize.ensure_disclosure(ctx, report["kept"])
+    if len(disclosed) != len(report["kept"]):
+        report = validate.run(ctx, disclosed)
     ctx.claims = report["kept"]
     ctx.validation = report
+    # Keep counters consistent with what actually ships (a required disclosure
+    # can be appended after the model's claims were validated).
+    ctx.validation["claims_kept"] = len(ctx.claims)
+    ctx.validation["claims_total"] = len(ctx.claims) + ctx.validation.get("claims_dropped", 0)
     summary = validate.strip_emoji(summary)
     reason = validate.check_text(ctx, summary) if summary else "empty_summary"
     if reason is not None:

@@ -59,6 +59,7 @@ Requirements:
 - summary: 2 to 4 sentences. No numbers unless they appear in the fact sheet. It must state any coverage gap in one clause.
 - If the fact sheet contains a "drain" observation, describe the transfer, its counterparty pattern, and the timing. If it does not, say what the activity looks like instead.
 - If TOP_INFLOW lines are present, describe at least two inbound transfers and cite their evidence ids; a cross-chain report needs inbound anchors, not only outflows.
+- If the subject carries an exchange, service, or high-volume label, include one assessment stating that high volume alone is not a risk signal.
 - If coverage lists unavailable chains, include one claim of type "assessment" with confidence "unable_to_assess" naming what was not checked.
 - rubric_refs must be a subset of ["R1","R2","R3","R4","R5","R6","R7","R8"] or an empty list. Use R2 for a drain pattern, R4 for dormancy, R5 for fan-out bursts.
 - Do not use the words: thief, thieves, hacker, stole, stolen, launderer, scammer, fraudster, criminal."""

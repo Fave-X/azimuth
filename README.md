@@ -75,6 +75,11 @@ The drain transaction is `0cd0f9f1a5526f222f74fd3c50879e260b78b2c61c90bb5bbe58d5
   instead of being estimated.
 - **Approvals are heuristic on TRON** (decoded `approve` selectors) and log-derived
   on EVM; no claim depends on their completeness.
+- **Sanctions screening is exact-address matching** against the OFAC SDN list, not a
+  compliance determination; if the list cannot be loaded, screening is reported
+  unavailable rather than "clean".
+- **USD values are current spot prices** (DefiLlama, CoinGecko fallback), labelled
+  `usd_basis="current"`; missing prices stay `None`, never zero.
 - **Risk score is deterministic**, a weighted sum of fired signals (R1–R8). It is an
   indicator, not a compliance determination, and it is not model output.
 - **Costs are estimates** computed from a price table verified on 2026-12-15; token counts
