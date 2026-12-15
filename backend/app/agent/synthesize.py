@@ -1,0 +1,194 @@
+"""SYNTHESIZE: turn the fact sheet into cited claims.
+
+If inference is unavailable or returns junk, an extractive report is assembled
+deterministically from the fact sheet. It is uglier, but every sentence is
+still cited and true.
+"""
+
+from __future__ import annotations
+
+from decimal import Decimal
+from typing import Any
+
+from app.agent import llm
+from app.agent.context import RunContext
+from app.agent.evidence import Evidence
+from app.agent.facts import render_digest
+from app.agent.observe import fmt_amount
+from app.agent.prompts import REPAIR_INSTRUCTION, SYNTHESIS_INSTRUCTION
+
+CLAIM_TYPES = {"fact", "inference", "assessment"}
+CONFIDENCES = {"confirmed", "probable", "unverified", "unable_to_assess"}
+
+
+def _evidence_digest(ctx: RunContext, limit: int = 45) -> str:
+    non_transfer = [e for e in ctx.evidence.values() if e.kind != "transfer"]
+    transfers = [e for e in ctx.evidence.values() if e.kind == "transfer"]
+    transfers.sort(key=lambda e: e.summary, reverse=True)
+    selected: list[Evidence] = non_transfer[:12] + transfers[:max(limit - 12, 10)]
+    return "\n".join(f"{e.evidence_id} | {e.kind} | {e.summary}" for e in selected)
+
+
+def _normalise(raw: Any, ctx: RunContext) -> list[dict[str, Any]]:
+    claims: list[dict[str, Any]] = []
+    if not isinstance(raw, list):
+        return claims
+    for i, item in enumerate(raw[:14]):
+        if not isinstance(item, dict):
+            continue
+        text = str(item.get("text") or "").strip()
+        if not text:
+            continue
+        ctype = str(item.get("claim_type") or "fact").lower()
+        if ctype not in CLAIM_TYPES:
+            ctype = "fact"
+        conf = str(item.get("confidence") or "probable").lower()
+        if conf not in CONFIDENCES:
+            conf = "probable"
+        eids = [str(e) for e in (item.get("evidence_ids") or [])
+                if str(e) in ctx.evidence]
+        refs = [str(r) for r in (item.get("rubric_refs") or []) if str(r).upper() in
+                {"R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8"}][:4]
+        claims.append({
+            "claim_id": f"c{i + 1}",
+            "text": text[:900],
+            "claim_type": ctype,
+            "evidence_ids": eids,
+            "derived_from": [],
+            "confidence": conf,
+            "rubric_refs": refs,
+        })
+    return claims
+
+
+async def run(ctx: RunContext, *, violations: list[str] | None = None
+              ) -> tuple[str, list[dict[str, Any]], bool]:
+    digest = render_digest(ctx.facts)
+    body = (
+        f"FACT SHEET\n{digest}\n\n"
+        f"EVIDENCE (id | kind | summary)\n{_evidence_digest(ctx)}\n\n"
+        f"VALID EVIDENCE IDS\n{', '.join(ctx.evidence.keys())}\n\n"
+        f"COVERAGE\n{ctx.coverage}\n"
+    )
+    if violations:
+        body += "\nVIOLATIONS FROM THE PREVIOUS ATTEMPT\n" + "\n".join(f"- {v}" for v in violations)
+
+    instruction = REPAIR_INSTRUCTION if violations else SYNTHESIS_INSTRUCTION
+    payload = await llm.call_json(
+        ctx, task="repair" if violations else "synthesize",
+        instruction=instruction, body=body, max_tokens=1600,
+    )
+    if payload is None:
+        return extractive(ctx)
+
+    summary = str(payload.get("summary") or "").strip()
+    claims = _normalise(payload.get("claims"), ctx)
+    if not claims:
+        return extractive(ctx)
+    return summary, claims, False
+
+
+def _claim(text: str, ctype: str, evidence_ids: list[str], confidence: str,
+           refs: list[str] | None = None) -> dict[str, Any]:
+    return {
+        "claim_id": "",
+        "text": text,
+        "claim_type": ctype,
+        "evidence_ids": [e for e in evidence_ids if e],
+        "derived_from": [],
+        "confidence": confidence,
+        "rubric_refs": refs or [],
+    }
+
+
+def extractive(ctx: RunContext) -> tuple[str, list[dict[str, Any]], bool]:
+    facts = ctx.facts
+    claims: list[dict[str, Any]] = []
+    counts = facts["counts"]
+    act = facts["activity"]
+    lo = facts["largest_outflow"]
+    account_ev = next((e.evidence_id for e in ctx.evidence.values() if e.kind == "account"), "")
+
+    def ts(dt: Any) -> str:
+        return dt.strftime("%Y-%m-%d %H:%M:%S UTC") if dt else "an unknown date"
+
+    claims.append(_claim(
+        f"The address has {counts['transfers']} recorded transfers in the queried window, "
+        f"{counts['in']} inbound and {counts['out']} outbound, across "
+        f"{counts['unique_counterparties']} counterparties.",
+        "fact", [account_ev], "confirmed"))
+
+    if lo:
+        pct = lo["pct_of_balance"]
+        pct_text = f"{pct:.2f}%" if pct is not None else "an unknown share"
+        claims.append(_claim(
+            f"On {ts(lo['at'])}, {fmt_amount(lo['amount'])} {lo['symbol']} left the address to "
+            f"{lo['to']} in transaction {lo['tx_hash']}.",
+            "fact", [lo["evidence_id"]], "confirmed"))
+        claims.append(_claim(
+            f"That transfer was {pct_text} of the address's {lo['symbol']} balance at query time "
+            f"({fmt_amount(lo['balance_now'])} {lo['symbol']} remaining).",
+            "fact", [lo["evidence_id"], account_ev], "confirmed"))
+
+    timing = facts["timing"]
+    if timing.get("pre_topup_seconds") is not None:
+        claims.append(_claim(
+            f"A native top-up of {fmt_amount(timing.get('pre_topup_amount', Decimal(0)))} TRX "
+            f"arrived {timing['pre_topup_seconds']} seconds before that outflow "
+            f"(transaction {timing['pre_topup_tx']}).",
+            "fact", [lo["evidence_id"]] if lo else [], "confirmed", ["R2"]))
+    elif lo:
+        claims.append(_claim(
+            "No native top-up was observed within 120 seconds before the outflow, so the "
+            "transfer was paid from the address's own balance; the pattern is a full-balance "
+            "sweep rather than a gas-funded drain.",
+            "assessment", [lo["evidence_id"]], "probable", ["R2"]))
+
+    dorm = facts["dormancy"]
+    if dorm.get("gap_days") is not None:
+        claims.append(_claim(
+            f"The address had been idle for {dorm['gap_days']:.1f} days before the outflow, "
+            f"with its previous transfer on {ts(dorm['last_before'])}.",
+            "fact", [lo["evidence_id"]] if lo else [], "confirmed", ["R4"]))
+
+    fired = [s for s in ctx.signals if s.get("fired")]
+    if fired:
+        ids = ", ".join(s["id"] for s in fired)
+        claims.append(_claim(
+            f"The deterministic rubric fired {ids}; the largest outflow is consistent with a "
+            "sweep to a counterparty that matches a collector pattern.",
+            "assessment", [lo["evidence_id"]] if lo else [], "probable",
+            [s["id"] for s in fired]))
+
+    gaps = facts.get("gaps") or []
+    if gaps:
+        claims.append(_claim(
+            "Not assessed in this run: " + "; ".join(gaps[:4]) + ".",
+            "assessment", [account_ev], "unable_to_assess"))
+
+    summary = (
+        f"Azimuth reviewed {counts['transfers']} transfers for this TRON address. "
+        + (f"The largest outflow was {fmt_amount(lo['amount'])} {lo['symbol']} to {lo['to']}."
+           if lo else "No outbound transfer was found in the queried window.")
+        + " " + ("Coverage is partial: " + "; ".join(gaps[:2]) + "." if gaps else
+                 "Coverage covers the queried TRON window.")
+    )
+    return summary, claims, True
+
+
+def fallback_summary(ctx: RunContext) -> str:
+    """Deterministic summary used when model prose fails the grounding check."""
+    counts = ctx.facts.get("counts", {})
+    lo = ctx.facts.get("largest_outflow")
+    coverage = ctx.coverage or {}
+    parts = [f"Azimuth reviewed {counts.get('transfers', 0)} transfers for this TRON address."]
+    if lo:
+        parts.append(f"The largest outflow was {fmt_amount(lo['amount'])} {lo['symbol']} "
+                     f"to {lo['to']}.")
+    else:
+        parts.append("No outbound transfer was found in the queried window.")
+    if coverage.get("degraded") or (coverage.get("truncated") or {}).get("transfers"):
+        parts.append("Coverage is partial; see the coverage panel.")
+    else:
+        parts.append("Coverage covers the queried TRON window; see the coverage panel for limits.")
+    return " ".join(parts)

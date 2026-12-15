@@ -1,0 +1,149 @@
+export type Claim = {
+  claim_id: string;
+  text: string;
+  claim_type: "fact" | "inference" | "assessment";
+  evidence_ids: string[];
+  confidence: "confirmed" | "probable" | "unverified" | "unable_to_assess";
+  rubric_refs: string[];
+};
+
+export type RoutingEntry = {
+  turn: number;
+  task: string;
+  lane_requested: string;
+  model_served: string;
+  prompt_fingerprint: string;
+  tokens_in: number;
+  tokens_out: number;
+  tokens_cached: number | null;
+  cache_status: string;
+  latency_ms: number;
+  ttft_ms: number | null;
+  cost_usd_est: number | null;
+  request_id: string | null;
+  fallback: string | null;
+  error: string | null;
+  at: string;
+};
+
+export type Coverage = {
+  chains_checked: string[];
+  chains_attempted: string[];
+  chains_unavailable: { chain: string; reason: string }[];
+  truncated: { transfers?: boolean };
+  degraded: boolean;
+  notes: string[];
+};
+
+export type Signal = {
+  id: string;
+  label: string;
+  weight: number;
+  fired: boolean;
+  detail: string;
+};
+
+export type Verdict = {
+  score: number;
+  band: "low" | "elevated" | "high" | "critical";
+  confidence: string;
+  fired: Signal[];
+  checked: Signal[];
+  method: string;
+};
+
+export type Flow = {
+  direction: "in" | "out" | "self";
+  symbol: string;
+  amount: number;
+  amount_text: string;
+  counterparty: string;
+  at: string;
+  tx_hash: string;
+  evidence_id: string;
+};
+
+export type Metrics = {
+  wall_clock_ms: number;
+  llm_turns: number;
+  tool_calls: number;
+  claims_total: number;
+  claims_kept: number;
+  claims_dropped: number;
+  tokens_in: number;
+  tokens_out: number;
+  tokens_cached: number;
+  cost_usd_est: number | null;
+  cost_basis: string;
+  models_served: string[];
+};
+
+export type InvestigationResult = {
+  investigation_id: string;
+  created_at: string;
+  status: "done" | "partial" | "failed";
+  subject: { address: string; chain: string; kind: string };
+  verdict: Verdict;
+  summary: string;
+  claims: Claim[];
+  validation: {
+    claims_total: number;
+    claims_kept: number;
+    claims_dropped: number;
+    drop_reasons: Record<string, number>;
+    dropped: { claim_id: string; reason: string; text: string }[];
+  };
+  flows: Flow[];
+  graph: {
+    nodes: { id: string; hop: number; kind: string; label: string }[];
+    edges: {
+      from: string;
+      to: string;
+      symbol: string;
+      count: number;
+      amount: number;
+      tx_hashes: string[];
+      evidence_ids: string[];
+    }[];
+  };
+  timeline: { symbol: string | null; buckets: { date: string; in: number; out: number; count: number }[] };
+  coverage: Coverage;
+  routing_log: RoutingEntry[];
+  metrics: Metrics;
+  warnings: string[];
+  notes: string[];
+  steps: { seq: number; state: string; at: string }[];
+};
+
+export type Evidence = {
+  evidence_id: string;
+  kind: string;
+  chain: string;
+  subject: string;
+  tx_hash: string | null;
+  block: number | null;
+  observed_at: string;
+  source_name: string;
+  source_url: string;
+  query: Record<string, unknown>;
+  payload_sha256: string;
+  summary: string;
+};
+
+export type DemoCase = {
+  id: string;
+  label: string;
+  subject: string;
+  chain: string;
+  available: boolean;
+  note: string;
+};
+
+export type Health = {
+  status: string;
+  mode: string;
+  adapters: { chain: string; ok: boolean; detail: string; capabilities: string[] }[];
+  keys: Record<string, boolean>;
+  lanes: { auto: string; fast: string };
+  prompt_version: string;
+};
