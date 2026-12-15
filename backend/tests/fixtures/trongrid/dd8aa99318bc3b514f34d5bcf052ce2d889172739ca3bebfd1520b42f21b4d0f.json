@@ -1,0 +1,153 @@
+{
+ "data": [
+  {
+   "owner_permission": {
+    "keys": [
+     {
+      "address": "TXPryvpXUqruHnx4hbgXrDYKN8wTkfMq73",
+      "weight": 1
+     }
+    ],
+    "threshold": 1,
+    "permission_name": "owner"
+   },
+   "account_resource": {
+    "energy_window_optimized": true,
+    "latest_consume_time_for_energy": 1794070944000,
+    "energy_window_size": 28800000
+   },
+   "active_permission": [
+    {
+     "operations": "7fff1fc0033e0300000000000000000000000000000000000000000000000000",
+     "keys": [
+      {
+       "address": "TXPryvpXUqruHnx4hbgXrDYKN8wTkfMq73",
+       "weight": 1
+      }
+     ],
+     "threshold": 1,
+     "id": 2,
+     "type": "Active",
+     "permission_name": "active"
+    }
+   ],
+   "address": "41eb04543e6f156fe480b36537e0fa03b37bc31436",
+   "create_time": 1633684950000,
+   "latest_opration_time": 1794070959000,
+   "free_asset_net_usageV2": [
+    {
+     "value": 0,
+     "key": "1005193"
+    },
+    {
+     "value": 0,
+     "key": "1005208"
+    },
+    {
+     "value": 0,
+     "key": "1005207"
+    },
+    {
+     "value": 0,
+     "key": "1003134"
+    },
+    {
+     "value": 0,
+     "key": "1005213"
+    },
+    {
+     "value": 0,
+     "key": "1002000"
+    },
+    {
+     "value": 0,
+     "key": "1005210"
+    },
+    {
+     "value": 0,
+     "key": "1005197"
+    },
+    {
+     "value": 0,
+     "key": "1004295"
+    }
+   ],
+   "assetV2": [
+    {
+     "value": 4444444444,
+     "key": "1005193"
+    },
+    {
+     "value": 6666666,
+     "key": "1005208"
+    },
+    {
+     "value": 15670000,
+     "key": "1005207"
+    },
+    {
+     "value": 70000191,
+     "key": "1003134"
+    },
+    {
+     "value": 88888888,
+     "key": "1005213"
+    },
+    {
+     "value": 275,
+     "key": "1002000"
+    },
+    {
+     "value": 9999999,
+     "key": "1005210"
+    },
+    {
+     "value": 8888888,
+     "key": "1005197"
+    },
+    {
+     "value": 22417831694,
+     "key": "1004295"
+    }
+   ],
+   "frozenV2": [
+    {},
+    {
+     "type": "ENERGY"
+    },
+    {
+     "type": "TRON_POWER"
+    }
+   ],
+   "balance": 300006,
+   "trc20": [
+    {
+     "TEUfFCAKExEbs8x973ZmAqX5NpyPe7VBt7": "46344155000000"
+    },
+    {
+     "TUR2XcvDigVVn5BDXrGQrE5766b3YDGdmE": "7221019164000"
+    },
+    {
+     "TC1vKepa6MjjAQpnGDEv9ZSgQcNGuJgNvP": "10000"
+    },
+    {
+     "TNs9vU3dAfsPX7JcRpdso8RtN59KJKwULY": "4674000000000000000000000"
+    },
+    {
+     "TJ2X9enWLfQhyLUSuDTiELZ7SBAEPkZcJZ": "8888888"
+    },
+    {
+     "TPYmHEhy5n8TCEfYGqW2rPxsghSfzghPDn": "125578618018099"
+    }
+   ],
+   "latest_consume_free_time": 1794070944000,
+   "net_window_size": 28800000,
+   "net_window_optimized": true
+  }
+ ],
+ "success": true,
+ "meta": {
+  "at": 1797335663735,
+  "page_size": 1
+ }
+}

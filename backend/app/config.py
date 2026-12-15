@@ -34,6 +34,9 @@ class Settings(BaseSettings):
 
     # --- runtime -----------------------------------------------------------
     azimuth_mode: Literal["live", "replay"] = "live"
+    # Data sources can replay from fixtures while inference stays live (used by
+    # the latency benchmark). Empty means "same as azimuth_mode".
+    azimuth_data_mode: str = ""
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 
     # --- nexus -------------------------------------------------------------
@@ -71,6 +74,10 @@ class Settings(BaseSettings):
     @property
     def live(self) -> bool:
         return self.azimuth_mode == "live" and bool(self.fireworks_api_key)
+
+    @property
+    def resolved_data_mode(self) -> str:
+        return self.azimuth_data_mode or self.azimuth_mode
 
 
 @lru_cache(maxsize=1)

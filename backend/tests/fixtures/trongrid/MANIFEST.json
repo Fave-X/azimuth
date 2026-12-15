@@ -1,0 +1,33 @@
+{
+  "subject": "TXPryvpXUqruHnx4hbgXrDYKN8wTkfMq73",
+  "source": "TronGrid v1",
+  "recorded_at": "2026-12-15T11:54:30.361887+00:00",
+  "fixture_key": "sha256(source|path|params)",
+  "note": "payload-only snapshots; replay mode raises on a missing key",
+  "files": [
+    {
+      "file": "154519858946bb50d8d68f0cc1d5fb51c546d3b61cbbaf70d585b97510739679.json",
+      "bytes": 256390,
+      "sha256": "4c70cee0ea07189bd9acdb6908128456d1f2d2d76c9658ba63eda9cf70754eab",
+      "fetched_at": "2026-12-15T11:54:28.977374+00:00"
+    },
+    {
+      "file": "43bd6e427f30953dd4a3755a4d4807a0a2ef4db07298678fb2f6e857df475afb.json",
+      "bytes": 903,
+      "sha256": "4ec5b05addde77700690c311566c02f5cfa2c8428a9feed0d105e13aa1608d6e",
+      "fetched_at": "2026-12-15T11:54:30.273599+00:00"
+    },
+    {
+      "file": "6c2e98240f52c90dc868a554e0cdd0e214867b3f50dea61634128e7a02f54a8e.json",
+      "bytes": 25557,
+      "sha256": "49a74bcb1fefc4347311e0bc97b8f26e6f7d96b97bb75bf6746d678116469415",
+      "fetched_at": "2026-12-15T11:54:29.763251+00:00"
+    },
+    {
+      "file": "dd8aa99318bc3b514f34d5bcf052ce2d889172739ca3bebfd1520b42f21b4d0f.json",
+      "bytes": 2656,
+      "sha256": "65fc1b008339fb3094c7e0e7f9403546a909ed7128d1dae05ff1cdcad5be8b3d",
+      "fetched_at": "2026-12-15T11:54:27.817358+00:00"
+    }
+  ]
+}

@@ -48,7 +48,7 @@ class HttpSource:
     timeout_s: float = field(default_factory=lambda: settings.http_timeout_s)
     headers: dict[str, str] = field(default_factory=dict)
     cache_dir: Path = field(default_factory=lambda: settings.cache_dir)
-    mode: str = field(default_factory=lambda: settings.azimuth_mode)
+    mode: str = field(default_factory=lambda: settings.resolved_data_mode)
     _client: httpx.AsyncClient | None = None
     _sem: asyncio.Semaphore | None = None
     _last_call: float = 0.0

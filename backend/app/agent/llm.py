@@ -38,11 +38,14 @@ async def call_json(
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": f"{instruction}\n\n{body}"},
     ]
+    lane = ctx.lane_overrides.get(task)
     try:
         payload, entry = await ctx.nexus.complete_json(
             task=task, messages=messages, max_tokens=max_tokens,
             prompt_fingerprint=PROMPT_FINGERPRINT,
             on_entry=lambda e: _record(ctx, e),
+            lane=lane,
+            stream=task in {"synthesize", "repair"},
         )
     except NexusError as exc:
         ctx.warn(f"{task}: model call failed ({str(exc)[:160]})")

@@ -1,7 +1,8 @@
 """Nexus Auto client: two lanes, measured telemetry, explicit failure paths.
 
 `auto` is sent verbatim. `response.model` is the proof of which model served the
-turn and is recorded on every call, including failed attempts.
+turn and is recorded on every call, including failed attempts. Streaming is
+supported so TTFT is measured rather than estimated.
 """
 
 from __future__ import annotations
@@ -42,6 +43,16 @@ def extract_json(text: str) -> dict[str, Any]:
     return json.loads(cleaned[start:end + 1])
 
 
+def _usage_fields(usage: Any) -> tuple[int, int, int | None]:
+    tokens_in = int(getattr(usage, "prompt_tokens", 0) or 0) if usage else 0
+    tokens_out = int(getattr(usage, "completion_tokens", 0) or 0) if usage else 0
+    details = getattr(usage, "prompt_tokens_details", None) if usage else None
+    cached = getattr(details, "cached_tokens", None) if details is not None else None
+    if cached is None and usage is not None:
+        cached = getattr(usage, "cached_tokens", None)
+    return tokens_in, tokens_out, int(cached) if isinstance(cached, int) else None
+
+
 class NexusClient:
     def __init__(self, api_key: str | None = None) -> None:
         self._api_key = settings.fireworks_api_key if api_key is None else api_key
@@ -73,6 +84,7 @@ class NexusClient:
         temperature: float = 0.2,
         prompt_fingerprint: str = "",
         on_entry: EntryHook | None = None,
+        stream: bool = False,
     ) -> tuple[str, RoutingLogEntry]:
         if not self.enabled or self._client is None:
             raise NexusError("Nexus is not configured (FIREWORKS_API_KEY missing or mode=replay)")
@@ -84,29 +96,63 @@ class NexusClient:
             (other, self._model_for(other), f"{requested.value}->{other.value} after error"),
         ]
 
-        last_error: NexusError | None = None
-
         extra: dict[str, Any] = {}
         if settings.reasoning_effort:
             extra["reasoning_effort"] = settings.reasoning_effort
 
+        last_error: NexusError | None = None
+
         for lane_try, model, fallback in attempts:
             self.turn += 1
             started = time.perf_counter()
+            usage: Any = None
+            ttft: int | None = None
+            finish: str | None = None
+            served: str | None = None
+            request_id: str | None = None
+            text = ""
+
             try:
-                response = await self._client.chat.completions.create(
-                    model=model,
-                    messages=messages,
-                    max_tokens=max_tokens,
-                    temperature=temperature,
-                    **extra,
-                )
+                if stream:
+                    handle = await self._client.chat.completions.create(
+                        model=model, messages=messages, max_tokens=max_tokens,
+                        temperature=temperature, stream=True,
+                        stream_options={"include_usage": True}, **extra,
+                    )
+                    parts: list[str] = []
+                    async for chunk in handle:
+                        served = served or getattr(chunk, "model", None)
+                        request_id = request_id or getattr(chunk, "id", None)
+                        if getattr(chunk, "usage", None):
+                            usage = chunk.usage
+                        if not chunk.choices:
+                            continue
+                        choice = chunk.choices[0]
+                        delta = choice.delta.content if choice.delta else None
+                        if delta:
+                            if ttft is None:
+                                ttft = int((time.perf_counter() - started) * 1000)
+                            parts.append(delta)
+                        if choice.finish_reason:
+                            finish = choice.finish_reason
+                    text = "".join(parts)
+                else:
+                    response = await self._client.chat.completions.create(
+                        model=model, messages=messages, max_tokens=max_tokens,
+                        temperature=temperature, **extra,
+                    )
+                    served = response.model
+                    request_id = getattr(response, "id", None)
+                    usage = response.usage
+                    if response.choices:
+                        finish = response.choices[0].finish_reason
+                        text = response.choices[0].message.content or ""
             except (openai.APIStatusError, openai.APITimeoutError, openai.APIConnectionError) as exc:
                 elapsed = int((time.perf_counter() - started) * 1000)
                 status = getattr(exc, "status_code", None)
                 entry = build_entry(
                     turn=self.turn, task=task, lane_requested=requested.value,
-                    model_served=model, prompt_fingerprint=prompt_fingerprint,
+                    model_served=served or model, prompt_fingerprint=prompt_fingerprint,
                     tokens_in=0, tokens_out=0, tokens_cached=None,
                     latency_ms=elapsed, request_id=None, fallback=fallback,
                     error=f"{type(exc).__name__}:{status or ''} {str(exc)[:120]}",
@@ -119,32 +165,21 @@ class NexusClient:
                 continue
 
             elapsed = int((time.perf_counter() - started) * 1000)
-            usage = response.usage
-            tokens_in = int(getattr(usage, "prompt_tokens", 0) or 0)
-            tokens_out = int(getattr(usage, "completion_tokens", 0) or 0)
-            details = getattr(usage, "prompt_tokens_details", None)
-            cached = getattr(details, "cached_tokens", None) if details is not None else None
-            if cached is None:
-                cached = getattr(usage, "cached_tokens", None)
-            cached = int(cached) if isinstance(cached, int) else None
-
+            tokens_in, tokens_out, cached = _usage_fields(usage)
             entry = build_entry(
                 turn=self.turn, task=task, lane_requested=requested.value,
-                model_served=response.model or model,
-                prompt_fingerprint=prompt_fingerprint,
+                model_served=served or model, prompt_fingerprint=prompt_fingerprint,
                 tokens_in=tokens_in, tokens_out=tokens_out, tokens_cached=cached,
-                latency_ms=elapsed, request_id=getattr(response, "id", None),
-                fallback=fallback,
+                latency_ms=elapsed, request_id=request_id, fallback=fallback,
             )
+            entry.ttft_ms = ttft
             if on_entry:
                 await on_entry(entry)
 
-            text = response.choices[0].message.content if response.choices else ""
-            finish = response.choices[0].finish_reason if response.choices else None
             if finish == "length":
                 last_error = NexusError("truncated by max_tokens", entry)
                 continue
-            if not text or not text.strip():
+            if not text.strip():
                 last_error = NexusError("empty completion", entry)
                 continue
             return text, entry
@@ -161,11 +196,12 @@ class NexusClient:
         temperature: float = 0.2,
         prompt_fingerprint: str = "",
         on_entry: EntryHook | None = None,
+        stream: bool = False,
     ) -> tuple[dict[str, Any], RoutingLogEntry]:
         text, entry = await self.complete(
             task=task, messages=messages, lane=lane, max_tokens=max_tokens,
             temperature=temperature, prompt_fingerprint=prompt_fingerprint,
-            on_entry=on_entry,
+            on_entry=on_entry, stream=stream,
         )
         try:
             return extract_json(text), entry

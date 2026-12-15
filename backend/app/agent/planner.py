@@ -16,6 +16,9 @@ from app.agent.tools import DEFAULT_PLAN, DEFAULT_QUERIES, validate_plan, valida
 
 
 async def plan(ctx: RunContext) -> dict[str, Any]:
+    if ctx.eval_mode:
+        ctx.note("plan", "frozen for benchmark (deterministic defaults)")
+        return dict(DEFAULT_PLAN)
     body = "FACT SHEET\n" + render_digest(ctx.facts)
     payload = await llm.call_json(ctx, task="plan", instruction=PLAN_INSTRUCTION,
                                  body=body, max_tokens=700)
@@ -28,6 +31,9 @@ async def plan(ctx: RunContext) -> dict[str, Any]:
 
 
 async def queries(ctx: RunContext) -> dict[str, Any]:
+    if ctx.eval_mode:
+        ctx.note("query_gen", "frozen for benchmark (deterministic defaults)")
+        return dict(DEFAULT_QUERIES)
     body = (
         "PLAN\n"
         + f"focus={ctx.plan.get('focus')} window_days={ctx.plan.get('window_days')} "

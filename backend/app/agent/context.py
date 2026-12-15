@@ -60,6 +60,10 @@ class RunContext:
     status: str = "running"
     error: dict[str, Any] | None = None
     expanded: bool = False
+    # Benchmark hooks: pin a task to a lane and skip planning calls so the
+    # synthesize prompt is byte-identical across runs.
+    lane_overrides: dict[str, Any] = field(default_factory=dict)
+    eval_mode: bool = False
 
     # ---------------------------------------------------------------- helpers
     def add_evidence(self, ev: Evidence) -> str:
