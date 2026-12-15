@@ -12,6 +12,7 @@ from fastapi.responses import StreamingResponse
 from app.adapters.registry import registry
 from app.agent import followup, intake, loop
 from app.agent.context import RunContext
+from app.agent.llm import PROMPT_FINGERPRINT
 from app.agent.prompts import PROMPT_VERSION
 from app.agent.states import Budget, utcnow
 from app.api.schemas import AskRequest, InvestigateRequest, InvestigateResponse
@@ -194,6 +195,7 @@ async def health(request: Request) -> dict[str, Any]:
         },
         "lanes": {"auto": settings.lane_auto, "fast": settings.lane_fast},
         "prompt_version": PROMPT_VERSION,
+        "prompt_fingerprint": PROMPT_FINGERPRINT,
         "sanctions": label_store.status(),
     }
 

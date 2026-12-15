@@ -308,7 +308,9 @@ export default function App() {
                   ))}
                 </ul>
                 <p className="muted small">
-                  {health?.prompt_version ? `prompt ${health.prompt_version} · ` : ""}
+                  {health?.prompt_version ? `prompt ${health.prompt_version}` : ""}
+                  {health?.prompt_fingerprint ? ` (${health.prompt_fingerprint})` : ""}
+                  {" · "}
                   {result.metrics.models_served.join(" · ")}
                 </p>
                 <p className="muted small">started {fmtTime(result.created_at)}</p>

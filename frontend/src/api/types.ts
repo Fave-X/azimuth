@@ -181,5 +181,6 @@ export type Health = {
   keys: Record<string, boolean>;
   lanes: { auto: string; fast: string };
   prompt_version: string;
+  prompt_fingerprint: string;
   sanctions?: { available: boolean; fetched_at: string | null; counts: Record<string, number> };
 };

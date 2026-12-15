@@ -4,14 +4,16 @@ and absence-claim discipline on chains we cannot query.
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from decimal import Decimal
 from types import SimpleNamespace
 
 import pytest
 
-from app.adapters.base import AssetKind, Chain, Direction
-from app.adapters.evm import EvmAdapter
-from app.adapters.http import HttpSource
+from app.adapters.base import AdapterError, AssetKind, Chain, Direction, SourceMeta
+from app.adapters.evm import EvmAdapter, EvmBackend
+from app.adapters.http import HttpSource, SourceFailure
+from app.adapters.registry import registry
 from app.adapters.thorchain import _parse_actions
 from app.agent import validate
 from app.agent.intake import InputError, detect
@@ -39,7 +41,8 @@ def test_intake_rejects_tx_hash_and_garbage() -> None:
 
 
 def _adapter() -> EvmAdapter:
-    return EvmAdapter(Chain.ETHEREUM, HttpSource(name="test", base_url="https://example.invalid"))
+    http = HttpSource(name="test", base_url="https://example.invalid")
+    return EvmAdapter(Chain.ETHEREUM, EvmBackend(http, "Etherscan V2 (Ethereum)", keyed=True))
 
 
 def test_evm_native_normalization() -> None:
@@ -135,3 +138,60 @@ def test_absence_claim_on_checked_chain_is_allowed() -> None:
         "confidence": "confirmed", "rubric_refs": [],
     }
     assert validate.check_claim(claim, ctx, {Decimal(1)}) is None
+
+# ---------------------------------------------------------------- Routescan
+def test_routescan_fallbacks_are_configured() -> None:
+    base = registry.require(Chain.BASE)
+    optimism = registry.require(Chain.OPTIMISM)
+    bsc = registry.require(Chain.BSC)
+    assert isinstance(base, EvmAdapter) and isinstance(optimism, EvmAdapter)
+    assert base.fallbacks[0].label == "Routescan (Base)"
+    assert "/8453/" in base.fallbacks[0].http.base_url
+    assert [b.label for b in optimism.fallbacks] == [
+        "Routescan (Optimism)", "Blockscout (Optimism)"]
+    assert isinstance(bsc, EvmAdapter) and bsc.fallbacks == []
+
+
+@pytest.mark.asyncio
+async def test_plan_error_falls_back_and_attributes_source(monkeypatch) -> None:
+    adapter = registry.require(Chain.AVALANCHE)
+    assert isinstance(adapter, EvmAdapter)
+
+    async def fake(backend, params):
+        if backend is adapter.primary:
+            raise SourceFailure(AdapterError(kind="plan_not_supported"))
+        return [], SourceMeta(name=backend.label, url="https://example", fetched_at=datetime.now(UTC))
+
+    monkeypatch.setattr(adapter, "_request_one", fake)
+    _result, meta = await adapter._request({})
+    assert meta.name == "Routescan (Avalanche)"
+
+
+@pytest.mark.asyncio
+async def test_all_providers_failing_degrades_without_raising(monkeypatch) -> None:
+    adapter = registry.require(Chain.BASE)
+    assert isinstance(adapter, EvmAdapter)
+
+    async def fake(backend, params):
+        raise SourceFailure(AdapterError(kind="plan_not_supported", detail=backend.label))
+
+    monkeypatch.setattr(adapter, "_request_one", fake)
+    result = await adapter.address_overview("0xabc")
+    assert result.ok is False
+    assert result.error is not None and result.error.kind == "plan_not_supported"
+
+
+@pytest.mark.asyncio
+async def test_routescan_rate_limit_degrades(monkeypatch) -> None:
+    adapter = registry.require(Chain.AVALANCHE)
+    assert isinstance(adapter, EvmAdapter)
+
+    async def fake(backend, params):
+        if backend is adapter.primary:
+            raise SourceFailure(AdapterError(kind="plan_not_supported"))
+        raise SourceFailure(AdapterError(kind="rate_limit", retryable=True))
+
+    monkeypatch.setattr(adapter, "_request_one", fake)
+    result = await adapter.address_overview("0xabc")
+    assert result.ok is False
+    assert result.error is not None and result.error.kind == "rate_limit"

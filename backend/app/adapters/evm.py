@@ -1,13 +1,17 @@
-"""EVM adapter -- Etherscan V2, one API key across chains.
+"""EVM adapter -- Etherscan V2 with a keyless Routescan fallback.
 
-One `EvmAdapter` instance per chain, all sharing a single `HttpSource` so the
-2.5 req/s budget is global rather than per chain. Token balances are not fetched
-(Etherscan has no free per-token balance feed), so token `pct_of_balance` stays
-unknown instead of being guessed.
+Etherscan V2's free tier covers Ethereum, Arbitrum and Polygon. Base, Avalanche
+and Optimism are answered through Routescan's Etherscan-compatible endpoint
+instead; BSC stays unavailable on a free key.
+
+One `EvmAdapter` per chain. All Etherscan calls share one `HttpSource` so the
+2.5 req/s budget is global. Token balances are not fetched (no free per-token
+balance feed), so a token `pct_of_balance` stays unknown instead of guessed.
 """
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
@@ -24,7 +28,7 @@ from app.adapters.base import (
     ChainAdapter,
     Direction,
     NormalizedTx,
-    TokenBalance,
+    SourceMeta,
     Transfer,
     TransferPage,
 )
@@ -41,11 +45,19 @@ EVM_CHAIN_IDS: dict[Chain, int] = {
     Chain.POLYGON: 137,
 }
 
-# Priority order for fan-out: where value usually is, first.
 EVM_PRIORITY: list[Chain] = [
     Chain.ETHEREUM, Chain.BSC, Chain.BASE, Chain.AVALANCHE,
     Chain.ARBITRUM, Chain.OPTIMISM, Chain.POLYGON,
 ]
+
+# Chains the free Etherscan key cannot answer, served by Routescan instead.
+ROUTESCAN_CHAINS: set[Chain] = {Chain.BASE, Chain.AVALANCHE, Chain.OPTIMISM}
+
+DISPLAY: dict[Chain, str] = {
+    Chain.ETHEREUM: "Ethereum", Chain.BSC: "BSC", Chain.BASE: "Base",
+    Chain.AVALANCHE: "Avalanche", Chain.ARBITRUM: "Arbitrum",
+    Chain.OPTIMISM: "Optimism", Chain.POLYGON: "Polygon",
+}
 
 NATIVE_ASSET: dict[Chain, tuple[str, int]] = {
     Chain.ETHEREUM: ("ETH", 18),
@@ -69,6 +81,13 @@ EXPLORERS: dict[Chain, str] = {
 
 APPROVAL_TOPIC = "0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925"
 MAX_APPROVAL = 2 ** 255
+
+
+@dataclass(slots=True)
+class EvmBackend:
+    http: HttpSource
+    label: str  # exact source name recorded on evidence
+    keyed: bool  # Etherscan needs apikey; Routescan ignores it
 
 
 def _ts(seconds: str | int | None) -> datetime:
@@ -99,10 +118,13 @@ class EvmAdapter(ChainAdapter):
         Capability.APPROVALS,
     })
 
-    def __init__(self, chain: Chain, http: HttpSource) -> None:
+    def __init__(self, chain: Chain, primary: EvmBackend,
+                 fallbacks: list[EvmBackend] | None = None) -> None:
         self.chain = chain
         self.chain_id = EVM_CHAIN_IDS[chain]
-        self.http = http
+        self.primary = primary
+        self.fallbacks = fallbacks or []
+        self.http = primary.http
         self.symbol, self.decimals = NATIVE_ASSET[chain]
 
     # ------------------------------------------------------------------ urls
@@ -113,44 +135,78 @@ class EvmAdapter(ChainAdapter):
         return f"{EXPLORERS[self.chain]}/address/{address}"
 
     async def health(self) -> tuple[bool, str]:
-        return True, "configured" if settings.etherscan_api_key else "missing_key"
+        label = self.primary.label
+        for backend in self.fallbacks:
+            label += f" + {backend.label}"
+        return True, label if settings.etherscan_api_key else f"{label} (no key)"
 
     # --------------------------------------------------------------- helpers
-    async def _call(self, params: dict[str, Any], ttl_s: int | None = None) -> Any:
-        payload, meta = await self.http.get_json(
-            "", {"chainid": self.chain_id, "apikey": settings.etherscan_api_key, **params},
-            ttl_s=ttl_s)
+    async def _request(self, params: dict[str, Any]) -> tuple[Any, SourceMeta]:
+        last: SourceFailure | None = None
+        try:
+            return await self._request_one(self.primary, params)
+        except SourceFailure as exc:
+            last = exc
+            if exc.error.kind != "plan_not_supported":
+                raise
+        for backend in self.fallbacks:
+            try:
+                return await self._request_one(backend, params)
+            except SourceFailure as exc:
+                last = exc
+                if exc.error.kind != "plan_not_supported":
+                    raise
+        raise last or SourceFailure(AdapterError(kind="plan_not_supported",
+                                                 detail="no provider covers this chain"))
+
+    async def _request_one(self, backend: EvmBackend,
+                           params: dict[str, Any]) -> tuple[Any, SourceMeta]:
+        query = {"chainid": self.chain_id, **params}
+        if backend.keyed:
+            query["apikey"] = settings.etherscan_api_key
+        payload, meta = await backend.http.get_json("", query)
+        result = payload.get("result")
         status = str(payload.get("status"))
         message = str(payload.get("message") or "")
-        result = payload.get("result")
+
         if status == "0":
             if isinstance(result, list) or message.lower().startswith("no "):
-                return []
-            lowered = (message + " " + str(result)).lower()
-            if "not supported for this chain" in lowered or "upgrade your api plan" in lowered:
-                raise SourceFailure(AdapterError(kind="plan_not_supported",
-                                                 detail="free Etherscan key does not cover this chain"))
-            if "rate limit" in lowered or "too many" in lowered:
-                raise SourceFailure(AdapterError(kind="rate_limit", retryable=True,
-                                                 detail=message[:160]))
-            if "invalid api" in lowered or "missing" in lowered:
-                raise SourceFailure(AdapterError(kind="auth", detail=message[:160]))
-            raise SourceFailure(AdapterError(kind="schema", detail=(message + str(result))[:200]))
-        return result
+                result = []
+            else:
+                lowered = (message + " " + str(result)).lower()
+                if ("not supported for this chain" in lowered or "upgrade your api plan" in lowered
+                        or "chain not supported" in lowered):
+                    raise SourceFailure(AdapterError(
+                        kind="plan_not_supported",
+                        detail=f"{backend.label}: free provider does not cover this chain"))
+                if "rate limit" in lowered or "too many" in lowered:
+                    raise SourceFailure(AdapterError(
+                        kind="rate_limit", retryable=True,
+                        detail=f"{backend.label}: {message[:120]}"))
+                if "invalid api" in lowered or "missing" in lowered:
+                    raise SourceFailure(AdapterError(kind="auth",
+                                                     detail=f"{backend.label}: {message[:120]}"))
+                raise SourceFailure(AdapterError(
+                    kind="schema", detail=f"{backend.label}: {(message + str(result))[:160]}"))
+
+        return result, SourceMeta(
+            name=backend.label, url=meta.url, fetched_at=meta.fetched_at,
+            cache_hit=meta.cache_hit, payload_sha256=meta.payload_sha256,
+        )
 
     # -------------------------------------------------------------- overview
     async def address_overview(self, address: str) -> AdapterResult:
         try:
-            result = await self._call({
+            result, meta = await self._request({
                 "module": "account", "action": "balance", "address": address, "tag": "latest"})
         except Exception as exc:  # noqa: BLE001
-            return result_from_error(exc, source=f"etherscan:{self.chain.value}")
+            return result_from_error(exc, source=self.chain.value)
         balance = _dec(result, self.decimals)
         return AdapterResult(ok=True, data=AddressOverview(
             address=address, chain=self.chain, native_symbol=self.symbol,
             native_balance=balance, activated=balance > 0,
             created_at=None, token_balances=[],
-        ), source=None)
+        ), source=meta)
 
     async def balances(self, address: str) -> AdapterResult:
         return await self.address_overview(address)
@@ -171,19 +227,19 @@ class EvmAdapter(ChainAdapter):
             "page": 1, "offset": min(max(limit, 200), 1000), "sort": "desc",
         }
         try:
-            native_rows, token_rows = await self._two_calls(base)
+            native_rows, token_rows, meta = await self._two_calls(base)
         except Exception as exc:  # noqa: BLE001
-            return result_from_error(exc, source=f"etherscan:{self.chain.value}")
+            return result_from_error(exc, source=self.chain.value)
 
         transfers: list[Transfer] = []
         for row in native_rows or []:
-            t = self._native_transfer(address, row)
-            if t:
-                transfers.append(t)
+            item = self._native_transfer(address, row)
+            if item:
+                transfers.append(item)
         for idx, row in enumerate(token_rows or []):
-            t = self._token_transfer(address, row, idx)
-            if t:
-                transfers.append(t)
+            item = self._token_transfer(address, row, idx)
+            if item:
+                transfers.append(item)
 
         if since:
             transfers = [t for t in transfers if t.timestamp >= since]
@@ -196,17 +252,17 @@ class EvmAdapter(ChainAdapter):
         transfers.sort(key=lambda t: t.timestamp, reverse=True)
         truncated = len(transfers) > limit
         page = TransferPage(transfers=transfers[:limit], truncated=truncated)
-        return AdapterResult(ok=True, data=page, partial=truncated,
+        return AdapterResult(ok=True, data=page, partial=truncated, source=meta,
                              warnings=[f"transfer list capped at {limit}"] if truncated else [])
 
-    async def _two_calls(self, base: dict[str, Any]) -> tuple[list, list]:
+    async def _two_calls(self, base: dict[str, Any]) -> tuple[list, list, SourceMeta | None]:
         import asyncio
 
-        native, token = await asyncio.gather(
-            self._call({"module": "account", "action": "txlist", **base}),
-            self._call({"module": "account", "action": "tokentx", **base}),
+        (native, native_meta), (token, _token_meta) = await asyncio.gather(
+            self._request({"module": "account", "action": "txlist", **base}),
+            self._request({"module": "account", "action": "tokentx", **base}),
         )
-        return native or [], token or []
+        return native or [], token or [], native_meta
 
     def _native_transfer(self, subject: str, row: dict[str, Any]) -> Transfer | None:
         value = int(row.get("value") or 0)
@@ -260,14 +316,14 @@ class EvmAdapter(ChainAdapter):
     # ------------------------------------------------------------------- tx
     async def tx(self, tx_hash: str) -> AdapterResult:
         try:
-            result = await self._call({
+            result, meta = await self._request({
                 "module": "proxy", "action": "eth_getTransactionByHash", "txhash": tx_hash})
         except Exception as exc:  # noqa: BLE001
-            return result_from_error(exc, source=f"etherscan:{self.chain.value}")
+            return result_from_error(exc, source=self.chain.value)
         if not isinstance(result, dict):
             return AdapterResult(ok=False, error=AdapterError(kind="empty", detail="no tx"))
         block = result.get("blockNumber")
-        return AdapterResult(ok=True, data=NormalizedTx(
+        return AdapterResult(ok=True, source=meta, data=NormalizedTx(
             chain=self.chain, tx_hash=tx_hash,
             block=int(block, 16) if isinstance(block, str) else None,
             timestamp=None, success=None,
@@ -278,13 +334,13 @@ class EvmAdapter(ChainAdapter):
     # ------------------------------------------------------------ approvals
     async def approvals(self, address: str) -> AdapterResult:
         try:
-            logs = await self._call({
+            logs, meta = await self._request({
                 "module": "logs", "action": "getLogs",
                 "fromBlock": 0, "toBlock": "latest",
                 "address": address, "topic0": APPROVAL_TOPIC,
             })
         except Exception as exc:  # noqa: BLE001
-            return result_from_error(exc, source=f"etherscan:{self.chain.value}")
+            return result_from_error(exc, source=self.chain.value)
         out: list[Approval] = []
         for log in logs or []:
             topics = log.get("topics") or []
@@ -301,5 +357,5 @@ class EvmAdapter(ChainAdapter):
                 amount_raw=amount_raw, unlimited=int(amount_raw) >= MAX_APPROVAL,
                 tx_hash=log.get("transactionHash", ""), timestamp=None, heuristic=False,
             ))
-        return AdapterResult(ok=True, data=out,
+        return AdapterResult(ok=True, data=out, source=meta,
                              warnings=["ERC-20 approvals decoded from Approval logs"])
