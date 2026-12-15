@@ -63,10 +63,18 @@ The drain transaction is `0cd0f9f1a5526f222f74fd3c50879e260b78b2c61c90bb5bbe58d5
 
 ## Limits, stated plainly
 
-- **One chain.** TRON only in this build. Absence of activity elsewhere is never claimed.
-- **Approvals are heuristic.** Decoded `approve`/`increaseAllowance` selectors, not a full
-  approval feed; no claim depends on their completeness.
-- **Sanctions screening and USD pricing are not enabled** in 2a; the report says so.
+- **EVM coverage depends on the Etherscan plan.** A free Etherscan V2 key answers
+  Ethereum, Arbitrum and Polygon; BSC, Base, Avalanche and Optimism return
+  "free API access is not supported for this chain" and are reported as
+  `plan_not_supported`, never as clean.
+- **One subject chain at a time.** TRON, EVM, Bitcoin and Solana are queried; DOGE,
+  LTC, BCH and XRP are named in coverage as `adapter_not_supported` because THORChain
+  can move value there and this build cannot follow it.
+- **EVM token balances are not fetched.** Etherscan's free tier has no usable
+  per-token balance feed, so a token outflow's share of holdings stays unknown
+  instead of being estimated.
+- **Approvals are heuristic on TRON** (decoded `approve` selectors) and log-derived
+  on EVM; no claim depends on their completeness.
 - **Risk score is deterministic**, a weighted sum of fired signals (R1–R8). It is an
   indicator, not a compliance determination, and it is not model output.
 - **Costs are estimates** computed from a price table verified on 2026-12-15; token counts

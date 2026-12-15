@@ -24,6 +24,8 @@ class Subject:
     address: str
     chain: str
     kind: str = "address"
+    family: str = "tron"  # tron | evm | bitcoin | solana
+    evm_chains: list[str] = field(default_factory=list)
 
 
 @dataclass(slots=True)
@@ -39,8 +41,12 @@ class RunContext:
 
     subject: Subject | None = None
     overview: AddressOverview | None = None
+    overviews: dict[str, AddressOverview] = field(default_factory=dict)
     approvals: list[Approval] = field(default_factory=list)
     transfers: dict[str, Transfer] = field(default_factory=dict)
+    frontier: dict[str, dict[str, Any]] = field(default_factory=dict)
+    bridge_actions: list[Any] = field(default_factory=list)
+    bridge_checked: bool = False
     evidence: dict[str, Evidence] = field(default_factory=dict)
     evidence_seq: int = 0
 
@@ -79,6 +85,9 @@ class RunContext:
 
     def sorted_transfers(self) -> list[Transfer]:
         return sorted(self.transfers.values(), key=lambda t: t.timestamp)
+
+    def transfers_on(self, chain: str) -> list[Transfer]:
+        return [t for t in self.transfers.values() if t.chain.value == chain]
 
     def note(self, key: str, value: str) -> None:
         self.notes.append(f"{key}: {value}")

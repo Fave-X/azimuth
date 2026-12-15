@@ -10,11 +10,11 @@ from typing import Any
 
 from app.agent.context import RunContext
 from app.agent.prompts import SYSTEM_PROMPT
-from app.agent.tools import TOOL_SCHEMAS_V1
+from app.agent.tools import TOOL_SCHEMAS
 from app.nexus.client import NexusError
 from app.nexus.telemetry import RoutingLogEntry, fingerprint
 
-PROMPT_FINGERPRINT = fingerprint(SYSTEM_PROMPT, TOOL_SCHEMAS_V1)
+PROMPT_FINGERPRINT = fingerprint(SYSTEM_PROMPT, TOOL_SCHEMAS)
 
 
 async def _record(ctx: RunContext, entry: RoutingLogEntry) -> None:

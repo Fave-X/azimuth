@@ -157,6 +157,9 @@ def evaluate(facts: dict[str, Any], transfers: list[Transfer],
         confidence = "unable_to_assess"
     elif coverage.get("degraded") or coverage.get("truncated", {}).get("transfers"):
         confidence = "probable"
+    elif lo and lo.get("pct_of_balance") is None:
+        # The headline outflow cannot be expressed as a share of holdings.
+        confidence = "probable"
     else:
         confidence = "confirmed"
 

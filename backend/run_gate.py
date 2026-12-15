@@ -10,6 +10,10 @@ import json
 import sys
 import time as _time  # noqa: F401
 
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
 from app.agent.context import RunContext
 from app.agent.loop import build_result, execute
 from app.agent.states import Budget, utcnow

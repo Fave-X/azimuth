@@ -12,6 +12,7 @@ from fastapi.responses import StreamingResponse
 from app.adapters.registry import registry
 from app.agent import intake, loop
 from app.agent.context import RunContext
+from app.agent.prompts import PROMPT_VERSION
 from app.agent.states import Budget, utcnow
 from app.api.schemas import AskRequest, InvestigateRequest, InvestigateResponse
 from app.api.sse import encode, hub
@@ -25,8 +26,16 @@ DEMO_CASES = [
         "label": "THORChain nine-chain exploit (EVM leg)",
         "subject": "0x82fc0d5150f3548027e971ec04c065f3c93154eb",
         "chain": "ethereum",
+        "available": True,
+        "note": "scans 7 EVM chains; DOGE/LTC/BCH/XRP are not integrated",
+    },
+    {
+        "id": "thorchain-btc-leg",
+        "label": "THORChain exploit — BTC leg",
+        "subject": "bc1ql4u94klk265lnfur2ujk9p6uh52f2a8jhf6f37",
+        "chain": "bitcoin",
         "available": False,
-        "note": "requires the EVM adapter (Phase 2b)",
+        "note": "Bitcoin adapter lands in stage 2b-2",
     },
     {
         "id": "tron-drain-2026-11",
@@ -34,7 +43,7 @@ DEMO_CASES = [
         "subject": "TXPryvpXUqruHnx4hbgXrDYKN8wTkfMq73",
         "chain": "tron",
         "available": True,
-        "note": "live end-to-end in this build",
+        "note": "live end-to-end",
     },
     {
         "id": "tron-fee-wallet-2026-11",
@@ -45,12 +54,20 @@ DEMO_CASES = [
         "note": "same network, wider fan-out",
     },
     {
-        "id": "benign-exchange",
-        "label": "Benign exchange hot wallet (false-positive check)",
+        "id": "benign-binance14",
+        "label": "Benign exchange hot wallet — Binance 14",
+        "subject": "0x28c6c06298d514db089934071355e5743bf21d60",
+        "chain": "ethereum",
+        "available": True,
+        "note": "expected low risk; label source Etherscan nametag",
+    },
+    {
+        "id": "benign-bybit-tron",
+        "label": "Benign exchange hot wallet — Bybit (TRON)",
         "subject": "TU4vEruvZwLLkSfV9bNw12EJTPvNr7Pvaa",
         "chain": "tron",
         "available": True,
-        "note": "expected low risk",
+        "note": "expected low risk; label source Bitquery",
     },
 ]
 
@@ -58,7 +75,7 @@ DEMO_CASES = [
 @router.post("/investigate", response_model=InvestigateResponse, status_code=202)
 async def investigate(req: InvestigateRequest, request: Request) -> InvestigateResponse:
     try:
-        intake.detect(req.subject)
+        subject = intake.detect(req.subject)
     except intake.InputError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -69,7 +86,7 @@ async def investigate(req: InvestigateRequest, request: Request) -> InvestigateR
 
     inv_id = "inv_" + secrets.token_hex(8)
     store = request.app.state.store
-    await store.create_investigation(inv_id, req.subject.strip(), "tron", utcnow())
+    await store.create_investigation(inv_id, subject.address, subject.chain, utcnow())
     hub.create(inv_id)
 
     budget = Budget(
@@ -174,7 +191,7 @@ async def health(request: Request) -> dict[str, Any]:
             "coingecko": settings.has_key("coingecko_api_key"),
         },
         "lanes": {"auto": settings.lane_auto, "fast": settings.lane_fast},
-        "prompt_version": "v1",
+        "prompt_version": PROMPT_VERSION,
     }
 
 

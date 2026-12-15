@@ -1,69 +1,166 @@
-"""PREFETCH: the parallel first burst. No model calls."""
+"""PREFETCH: the parallel first burst. No model calls.
+
+Dispatch is by subject family:
+- EVM: scan the configured chains in parallel under one shared rate limit;
+  chains with no activity are recorded as checked, not as errors.
+- TRON/Bitcoin/Solana: one adapter.
+"""
 
 from __future__ import annotations
 
 import asyncio
 from typing import Any
 
-from app.adapters.base import AdapterResult, Chain
+from app.adapters.base import AdapterResult, Capability, Chain
 from app.adapters.registry import registry
+from app.adapters.thorchain import THORCHAIN_UNSUPPORTED_CHAINS
 from app.agent import observe
 from app.agent.context import RunContext
 
 
+def _safe(result: Any) -> AdapterResult:
+    if isinstance(result, AdapterResult):
+        return result
+    if isinstance(result, Exception):
+        return AdapterResult(ok=False, warnings=[f"prefetch: {type(result).__name__}"])
+    return AdapterResult(ok=False, warnings=["prefetch: unknown result"])
+
+
 async def run(ctx: RunContext) -> None:
     assert ctx.subject is not None
-    adapter = registry.require(Chain.TRON)
+    if ctx.subject.family == "evm":
+        await _prefetch_evm(ctx)
+    else:
+        await _prefetch_single(ctx, Chain(ctx.subject.chain))
+
+
+async def _prefetch_single(ctx: RunContext, chain: Chain) -> None:
     address = ctx.subject.address
+    adapter = registry.get(chain)
+    if adapter is None:
+        ctx.coverage = observe.coverage_for(
+            ctx, [], chains_checked=[],
+            unsupported=[(chain.value, "adapter_not_supported")],
+            notes=[f"{chain.value} adapter is not registered in this build"])
+        ctx.warn(f"no adapter for {chain.value}")
+        return
 
-    for tool, args in (
-        ("get_balances", {"chain": "tron", "address": address}),
-        ("get_transfers", {"chain": "tron", "address": address, "limit": 200}),
-        ("get_approvals", {"chain": "tron", "address": address}),
-    ):
-        await ctx.emit("tool_call", {"tool": tool, "args": args, "task": "prefetch"})
+    await ctx.emit("tool_call", {"tool": "get_transfers", "args": {"chain": chain.value,
+                                                                 "address": address},
+                                 "task": "prefetch"})
+    tasks: list[Any] = [adapter.transfers(address, limit=200)]
+    if Capability.ADDRESS_OVERVIEW in adapter.capabilities:
+        tasks.append(adapter.address_overview(address))
+    if Capability.APPROVALS in adapter.capabilities:
+        tasks.append(adapter.approvals(address))
 
-    raw = await asyncio.gather(
-        adapter.address_overview(address),
-        adapter.transfers(address, limit=200),
-        adapter.approvals(address),
-        return_exceptions=True,
-    )
-    results: list[AdapterResult] = []
-    for item in raw:
-        if isinstance(item, AdapterResult):
-            results.append(item)
-        elif isinstance(item, Exception):
-            results.append(AdapterResult(ok=False, error=None,
-                                         warnings=[f"prefetch: {type(item).__name__}"]))
-        else:  # pragma: no cover - defensive
-            results.append(AdapterResult(ok=False, warnings=["prefetch: unknown result"]))
-    overview_res, transfers_res, approvals_res = results
-    ctx.budget.tool_calls += 3
+    raw = await asyncio.gather(*tasks, return_exceptions=True)
+    transfers_res = _safe(raw[0])
+    overview_res = _safe(raw[1]) if len(raw) > 1 else AdapterResult(ok=False)
+    approvals_res = _safe(raw[2]) if len(raw) > 2 else AdapterResult(ok=False)
+    ctx.budget.tool_calls += len(raw)
 
     observe.record_overview(ctx, overview_res, address)
     added = observe.record_transfers(ctx, transfers_res, address,
-                                     {"path": f"/v1/accounts/{address}/transactions/trc20"})
+                                     {"path": "transfers", "chain": chain.value})
     observe.record_approvals(ctx, approvals_res, address)
 
+    notes = []
+    if chain == Chain.TRON:
+        notes.append("TRON approvals are heuristic (decoded approve selectors)")
+    if not approvals_res.ok and Capability.APPROVALS in adapter.capabilities:
+        notes.append(f"approvals unavailable on {chain.value}: "
+                     f"{approvals_res.error.kind if approvals_res.error else 'unknown'}")
     ctx.coverage = observe.coverage_for(
-        ctx, [("tron", overview_res), ("tron", transfers_res), ("tron", approvals_res)],
-        chains_checked=["tron"],
-        notes=["TRON approvals are heuristic (decoded approve selectors)"],
-    )
+        ctx, [(chain.value, transfers_res)],
+        chains_checked=[chain.value] if transfers_res.ok else [],
+        notes=notes)
     if not transfers_res.ok:
-        ctx.warn("TRON transfer query failed; report will be based on partial data")
+        ctx.warn(f"{chain.value} transfer query failed; report will be based on partial data")
     if transfers_res.ok and transfers_res.data is not None and transfers_res.data.truncated:
         ctx.coverage["truncated"]["transfers"] = True
 
-    for tool, result in (("get_balances", overview_res), ("get_transfers", transfers_res),
-                         ("get_approvals", approvals_res)):
+    await ctx.emit("tool_result", {
+        "tool": "get_transfers", "ok": transfers_res.ok,
+        "partial": transfers_res.partial, "count": added, "task": "prefetch",
+        "error_kind": transfers_res.error.kind if transfers_res.error else None,
+    })
+    if added == 0 and transfers_res.ok:
+        ctx.note("prefetch", f"no transfers returned on {chain.value}")
+
+
+async def _prefetch_evm(ctx: RunContext) -> None:
+    address = ctx.subject.address
+    chains = [Chain(c) for c in (ctx.subject.evm_chains or []) if registry.get(Chain(c))]
+    if not chains:
+        ctx.coverage = observe.coverage_for(ctx, [], chains_checked=[])
+        ctx.warn("no EVM chains configured")
+        return
+
+    await ctx.emit("tool_call", {
+        "tool": "get_transfers",
+        "args": {"chains": [c.value for c in chains], "address": address},
+        "task": "prefetch"})
+
+    raw = await asyncio.gather(
+        *[registry.require(c).transfers(address, limit=500) for c in chains],
+        return_exceptions=True)
+    results = [_safe(r) for r in raw]
+    ctx.budget.tool_calls += len(chains)
+
+    active: list[Chain] = []
+    for chain, result in zip(chains, results):
+        added = observe.record_transfers(ctx, result, address,
+                                         {"path": "transfers", "chain": chain.value})
+        if result.ok:
+            active.append(chain)
         await ctx.emit("tool_result", {
-            "tool": tool, "ok": result.ok, "partial": result.partial,
+            "tool": "get_transfers", "chain": chain.value, "ok": result.ok,
+            "count": added, "task": "prefetch",
             "error_kind": result.error.kind if result.error else None,
-            "count": len(getattr(result.data, "transfers", []) or []) if result.data else 0,
-            "task": "prefetch",
         })
 
-    if added == 0 and transfers_res.ok:
-        ctx.note("prefetch", "no transfers returned for the widest window")
+    # Native balances only for chains that actually hold activity: one call each.
+    balance_targets = [c for c in active if ctx.transfers_on(c.value)]
+    overview_results: list[tuple[str, AdapterResult]] = []
+    if balance_targets:
+        overviews = await asyncio.gather(
+            *[registry.require(c).address_overview(address) for c in balance_targets],
+            return_exceptions=True)
+        ctx.budget.tool_calls += len(balance_targets)
+        for chain, result in zip(balance_targets, overviews):
+            res = _safe(result)
+            observe.record_overview(ctx, res, address)
+            overview_results.append((chain.value, res))
+
+    # Approvals are an extra call per chain; cap at the two busiest chains.
+    approval_results: list[tuple[str, AdapterResult]] = []
+    for chain in active[:2]:
+        adapter = registry.require(chain)
+        if Capability.APPROVALS not in adapter.capabilities:
+            continue
+        res = _safe(await adapter.approvals(address))
+        ctx.budget.tool_calls += 1
+        observe.record_approvals(ctx, res, address)
+        approval_results.append((chain.value, res))
+
+    checked = [c.value for c in active]
+    notes = ["EVM token balances are not fetched; token balance share stays unknown"]
+    failed_approvals = [c for c, r in approval_results if not r.ok]
+    if failed_approvals:
+        notes.append("approvals unavailable on " + ", ".join(failed_approvals))
+    ctx.coverage = observe.coverage_for(
+        ctx,
+        [(c.value, r) for c, r in zip(chains, results)],
+        chains_checked=checked,
+        notes=notes,
+        unsupported=[(c, "adapter_not_supported") for c in THORCHAIN_UNSUPPORTED_CHAINS],
+    )
+    if any(r.partial for r in results):
+        ctx.coverage["truncated"]["transfers"] = True
+
+    await ctx.emit("tool_result", {
+        "tool": "get_transfers", "ok": bool(active), "count": len(ctx.transfers),
+        "chains_checked": checked, "task": "prefetch"})
+    if not ctx.transfers:
+        ctx.note("prefetch", "no activity on any configured EVM chain")

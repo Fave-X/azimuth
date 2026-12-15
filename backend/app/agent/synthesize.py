@@ -16,17 +16,37 @@ from app.agent.evidence import Evidence
 from app.agent.facts import render_digest
 from app.agent.observe import fmt_amount
 from app.agent.prompts import REPAIR_INSTRUCTION, SYNTHESIS_INSTRUCTION
+from app.agent.validate import strip_emoji
 
 CLAIM_TYPES = {"fact", "inference", "assessment"}
 CONFIDENCES = {"confirmed", "probable", "unverified", "unable_to_assess"}
 
 
 def _evidence_digest(ctx: RunContext, limit: int = 45) -> str:
-    non_transfer = [e for e in ctx.evidence.values() if e.kind != "transfer"]
-    transfers = [e for e in ctx.evidence.values() if e.kind == "transfer"]
+    priority: list[str] = []
+    facts = ctx.facts or {}
+    lo = facts.get("largest_outflow") or {}
+    if lo.get("evidence_id"):
+        priority.append(lo["evidence_id"])
+    for inflow in facts.get("top_inflows") or []:
+        if inflow.get("evidence_id"):
+            priority.append(inflow["evidence_id"])
+
+    ordered: list[Evidence] = []
+    seen: set[str] = set()
+    for eid in priority:
+        ev = ctx.evidence.get(eid)
+        if ev is not None and eid not in seen:
+            ordered.append(ev)
+            seen.add(eid)
+
+    non_transfer = [e for e in ctx.evidence.values()
+                    if e.kind != "transfer" and e.evidence_id not in seen]
+    transfers = [e for e in ctx.evidence.values()
+                 if e.kind == "transfer" and e.evidence_id not in seen]
     transfers.sort(key=lambda e: e.summary, reverse=True)
-    selected: list[Evidence] = non_transfer[:12] + transfers[:max(limit - 12, 10)]
-    return "\n".join(f"{e.evidence_id} | {e.kind} | {e.summary}" for e in selected)
+    selected = ordered + non_transfer[:12] + transfers[:max(limit - len(ordered) - 12, 10)]
+    return "\n".join(f"{e.evidence_id} | {e.kind} | {e.summary}" for e in selected[:limit])
 
 
 def _normalise(raw: Any, ctx: RunContext) -> list[dict[str, Any]]:
@@ -36,7 +56,7 @@ def _normalise(raw: Any, ctx: RunContext) -> list[dict[str, Any]]:
     for i, item in enumerate(raw[:14]):
         if not isinstance(item, dict):
             continue
-        text = str(item.get("text") or "").strip()
+        text = strip_emoji(str(item.get("text") or ""))
         if not text:
             continue
         ctype = str(item.get("claim_type") or "fact").lower()
@@ -76,12 +96,12 @@ async def run(ctx: RunContext, *, violations: list[str] | None = None
     instruction = REPAIR_INSTRUCTION if violations else SYNTHESIS_INSTRUCTION
     payload = await llm.call_json(
         ctx, task="repair" if violations else "synthesize",
-        instruction=instruction, body=body, max_tokens=1600,
+        instruction=instruction, body=body, max_tokens=2400,
     )
     if payload is None:
         return extractive(ctx)
 
-    summary = str(payload.get("summary") or "").strip()
+    summary = strip_emoji(str(payload.get("summary") or ""))
     claims = _normalise(payload.get("claims"), ctx)
     if not claims:
         return extractive(ctx)

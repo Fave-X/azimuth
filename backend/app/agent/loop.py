@@ -44,6 +44,8 @@ async def _observe(ctx: RunContext) -> None:
 async def _run(ctx: RunContext, saved: set[str]) -> None:
     await _enter(ctx, State.INTAKE)
     ctx.subject = intake.detect(ctx.subject_raw)
+    from app.agent.prompts import PROMPT_VERSION
+    ctx.note("prompt", f"{PROMPT_VERSION} (tool schemas changed, provider prompt cache reset)")
 
     await _enter(ctx, State.PREFETCH)
     await prefetch.run(ctx)
@@ -62,7 +64,7 @@ async def _run(ctx: RunContext, saved: set[str]) -> None:
     await _observe(ctx)
 
     await _enter(ctx, State.DECIDE)
-    decision = decide.run(ctx)
+    decision = await decide.run(ctx)
     if decision == "expand":
         ctx.queries = {"queries": [{"tool": "get_transfers", "symbol": None, "limit": 200}]}
         await _enter(ctx, State.ACT)
@@ -84,6 +86,7 @@ async def _run(ctx: RunContext, saved: set[str]) -> None:
             summary, report = summary2, report2
     ctx.claims = report["kept"]
     ctx.validation = report
+    summary = validate.strip_emoji(summary)
     reason = validate.check_text(ctx, summary) if summary else "empty_summary"
     if reason is not None:
         ctx.note("summary", f"model summary replaced by deterministic summary ({reason})")

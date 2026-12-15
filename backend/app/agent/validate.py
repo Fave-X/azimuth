@@ -32,6 +32,14 @@ ABSENCE = re.compile(
     r"\b(no activity|no transactions|no transfers|nothing|clean|no funds|never used)\b",
     re.IGNORECASE)
 
+# Decorative symbols are not part of a lab report.
+EMOJI = re.compile(
+    "[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u2705\u274C\u26A0]")
+
+
+def strip_emoji(text: str) -> str:
+    return EMOJI.sub("", text or "").strip()
+
 CHAIN_WORDS = {
     "ethereum": "ethereum", "eth": "ethereum", "base": "base", "bsc": "bsc",
     "bnb": "bsc", "arbitrum": "arbitrum", "optimism": "optimism", "polygon": "polygon",
@@ -66,6 +74,11 @@ def allowed_numbers(ctx: RunContext) -> set[Decimal]:
     _collect_numbers(ctx.facts, values)
     from app.agent.facts import render_digest  # local import avoids a cycle at module load
     _collect_numbers(render_digest(ctx.facts), values)
+    # Transfer amounts that did not make it into the fact sheet are still
+    # chain-derived: they appear verbatim in the evidence summaries. Strip
+    # addresses and hashes first so digit runs inside them cannot be reused.
+    for ev in ctx.evidence.values():
+        _collect_numbers(ADDRESS_RE.sub(" ", ev.summary), values)
     return values
 
 

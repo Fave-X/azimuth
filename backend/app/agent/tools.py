@@ -1,21 +1,30 @@
-"""Frozen tool schemas (v1) and plan validation.
+"""Frozen tool schemas (v2) and plan validation.
 
 There is no free-form query tool: every call is typed, so a hallucinated chain
 or parameter is rejected before it can cost a request.
+
+v2 adds the EVM, Bitcoin and Solana chains plus multi-chain symbols. The system
+prompt text is unchanged; the fingerprint changes because the tool prefix does,
+which resets the provider prompt cache by design.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-TOOL_SCHEMAS_V1: list[dict[str, Any]] = [
+CHAIN_VALUES = [
+    "tron", "ethereum", "bsc", "base", "avalanche", "arbitrum", "optimism",
+    "polygon", "bitcoin", "solana",
+]
+
+TOOL_SCHEMAS: list[dict[str, Any]] = [
     {
         "name": "get_transfers",
         "description": "List native and token transfers for an address on one chain.",
         "parameters": {
             "type": "object",
             "properties": {
-                "chain": {"type": "string", "enum": ["tron"]},
+                "chain": {"type": "string", "enum": CHAIN_VALUES},
                 "address": {"type": "string"},
                 "symbol": {"type": ["string", "null"]},
                 "limit": {"type": "integer", "minimum": 50, "maximum": 200},
@@ -29,16 +38,18 @@ TOOL_SCHEMAS_V1: list[dict[str, Any]] = [
         "description": "Current native and token balances for an address.",
         "parameters": {
             "type": "object",
-            "properties": {"chain": {"type": "string", "enum": ["tron"]}, "address": {"type": "string"}},
+            "properties": {"chain": {"type": "string", "enum": CHAIN_VALUES},
+                           "address": {"type": "string"}},
             "required": ["chain", "address"],
         },
     },
     {
         "name": "get_transaction",
-        "description": "Fetch on-chain events for a single transaction hash.",
+        "description": "Fetch a single transaction's normalized details.",
         "parameters": {
             "type": "object",
-            "properties": {"chain": {"type": "string", "enum": ["tron"]}, "tx_hash": {"type": "string"}},
+            "properties": {"chain": {"type": "string", "enum": CHAIN_VALUES},
+                           "tx_hash": {"type": "string"}},
             "required": ["chain", "tx_hash"],
         },
     },
@@ -48,7 +59,7 @@ TOOL_SCHEMAS_V1: list[dict[str, Any]] = [
         "parameters": {
             "type": "object",
             "properties": {
-                "chain": {"type": "string", "enum": ["tron"]},
+                "chain": {"type": "string", "enum": CHAIN_VALUES},
                 "address": {"type": "string"},
                 "limit": {"type": "integer", "minimum": 1, "maximum": 25},
             },
@@ -71,23 +82,26 @@ TOOL_SCHEMAS_V1: list[dict[str, Any]] = [
             "type": "object",
             "properties": {
                 "address": {"type": "string"},
-                "chain": {"type": "string", "enum": ["tron"]},
+                "chain": {"type": "string", "enum": CHAIN_VALUES},
             },
             "required": ["address", "chain"],
         },
     },
 ]
 
-TOOL_NAMES = {t["name"] for t in TOOL_SCHEMAS_V1}
-ALLOWED_SYMBOLS = {"USDT", "USDD", "TRX", "USDC"}
+TOOL_NAMES = {t["name"] for t in TOOL_SCHEMAS}
+ALLOWED_SYMBOLS = {
+    "USDT", "USDD", "USDC", "DAI", "TUSD", "TRX", "ETH", "WETH", "BNB",
+    "AVAX", "POL", "MATIC", "BTC", "WBTC", "SOL",
+}
+
+FOCUS_VALUES = {"drain", "counterparty_network", "dormancy", "benign_activity"}
 
 
 def validate_plan(payload: dict[str, Any]) -> dict[str, Any]:
     focus = str(payload.get("focus") or "benign_activity")
-    if focus not in {"drain", "counterparty_network", "dormancy", "dormancy", "benign_activity"}:
+    if focus not in FOCUS_VALUES:
         focus = "benign_activity"
-    if focus == "dormancy":
-        focus = "dormancy"
     hypotheses = payload.get("hypotheses")
     if not isinstance(hypotheses, list):
         hypotheses = []
@@ -125,11 +139,15 @@ def validate_queries(payload: dict[str, Any]) -> dict[str, Any]:
             symbol = str(symbol).upper() if symbol else None
             if symbol and symbol not in ALLOWED_SYMBOLS:
                 symbol = None
+            chain = str(q.get("chain") or "").lower()
+            if chain not in CHAIN_VALUES:
+                chain = None
             try:
                 limit = int(q.get("limit") or 200)
             except (TypeError, ValueError):
                 limit = 200
-            queries.append({"tool": tool, "symbol": symbol, "limit": max(50, min(200, limit))})
+            queries.append({"tool": tool, "chain": chain, "symbol": symbol,
+                            "limit": max(50, min(200, limit))})
     stops = payload.get("stop_conditions")
     if not isinstance(stops, list):
         stops = []
@@ -145,6 +163,6 @@ DEFAULT_PLAN = {
 }
 
 DEFAULT_QUERIES = {
-    "queries": [{"tool": "get_transfers", "symbol": "USDT", "limit": 200}],
+    "queries": [{"tool": "get_transfers", "chain": None, "symbol": "USDT", "limit": 200}],
     "stop_conditions": ["transfer list exhausted", "budget reached"],
 }
