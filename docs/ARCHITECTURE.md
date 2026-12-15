@@ -376,13 +376,16 @@ Capability matrix (what the UI may promise):
 
 | Chain | overview | native | token | balances | tx | approvals | bridge |
 |---|---|---|---|---|---|---|---|
-| TRON | ✅ | ✅ | ✅ TRC-20 | ✅ | ✅ | ⚠️ heuristic | — |
-| EVM (8 chains) | ✅ | ✅ | ✅ ERC-20 | ✅ | ✅ | ✅ | — |
-| Bitcoin | ✅ | ✅ UTXO | — | ✅ | ✅ | — | — |
-| Solana | ✅ | ✅ | ✅ SPL | ✅ | ✅ | — | — |
-| THORChain | — | — | — | — | — | — | ✅ Midgard |
+| TRON | yes | yes | yes (TRC-20) | yes | yes | heuristic | — |
+| EVM (7 configured) | yes | yes | yes (ERC-20) | native only | yes | logs | — |
+| Bitcoin | yes | yes (UTXO) | — | yes | yes | — | — |
+| Solana | yes | yes | yes (SPL) | native only | yes | — | — |
+| THORChain | — | — | — | — | — | — | yes (Midgard) |
 
-Anything not ✅ is declared unavailable in `coverage`, never silently skipped.
+Provider reality at build time: the free Etherscan key covers Ethereum, Arbitrum and Polygon;
+Routescan covers Avalanche; Blockscout covers Optimism; BSC and Base degrade to
+`plan_not_supported`. Anything not marked yes is declared unavailable in `coverage`, never
+silently skipped.
 
 ### 6.2 Source notes
 

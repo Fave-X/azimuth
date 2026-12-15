@@ -104,9 +104,17 @@ Recorded bundles for the six demo subjects are committed. With no Fireworks key 
 them directly: no network calls, the `REPLAY` badge, and the recorded routing log.
 
 ```bash
+AZIMUTH_MODE=replay ./scripts/dev.sh
+# PowerShell: $env:AZIMUTH_MODE="replay"; ./scripts/dev.ps1
+```
+
+Open <http://localhost:5173> and click any demo case. If you prefer the built UI without Vite,
+there is a replay-only launcher on port 8001 (after the one-time venv setup above):
+
+```bash
 cd backend
 .venv/Scripts/python.exe serve_replay.py     # POSIX: .venv/bin/python serve_replay.py
-# open http://127.0.0.1:8001 and click any demo case
+# open http://127.0.0.1:8001
 ```
 
 A subject without a recorded bundle returns **409** rather than inventing a result. Data replay
