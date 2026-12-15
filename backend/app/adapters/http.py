@@ -47,6 +47,7 @@ class HttpSource:
     cache_ttl_s: int = 600
     rate_per_s: float = 2.5
     timeout_s: float = field(default_factory=lambda: settings.http_timeout_s)
+    attempts: int = 3
     headers: dict[str, str] = field(default_factory=dict)
     cache_dir: Path = field(default_factory=lambda: settings.cache_dir)
     mode: str = field(default_factory=lambda: settings.resolved_data_mode)
@@ -152,7 +153,7 @@ class HttpSource:
         assert self._client is not None and self._sem is not None and self._lock is not None
         last_error: AdapterError | None = None
 
-        for attempt in range(3):
+        for attempt in range(self.attempts):
             async with self._sem:
                 async with self._lock:
                     wait = (1.0 / self.rate_per_s) - (time.monotonic() - self._last_call)

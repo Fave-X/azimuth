@@ -7,7 +7,7 @@ be worth $1 without a price source.
 from __future__ import annotations
 
 import asyncio
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from app.adapters.base import AssetRef, Chain, Transfer
@@ -136,9 +136,14 @@ async def annotate(transfers: list[Transfer]) -> None:
         if value is None:
             t.usd_value = None
             t.usd_basis = "none"
-        else:
+            continue
+        try:
             t.usd_value = (t.amount * value).quantize(Decimal("0.01"))
             t.usd_basis = "current"
+        except (InvalidOperation, OverflowError):
+            # A pathological token amount must not fail the run.
+            t.usd_value = None
+            t.usd_basis = "none"
 
 
 def total_usd(transfers: list[Transfer]) -> Decimal | None:

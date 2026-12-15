@@ -27,10 +27,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 
 os.environ.setdefault("AZIMUTH_MODE", "live")
-os.environ["AZIMUTH_DATA_MODE"] = "replay"  # identical chain data for both arms
+# The A/B benchmark replays fixtures; the golden set needs live chain data.
+os.environ["AZIMUTH_DATA_MODE"] = "live" if "--golden" in sys.argv else "replay"
 
 from app.agent.context import RunContext  # noqa: E402
-from app.agent.loop import execute  # noqa: E402
+from app.agent.loop import build_result, execute  # noqa: E402
 from app.agent.states import Budget, utcnow  # noqa: E402
 from app.config import BACKEND_DIR, settings  # noqa: E402
 from app.nexus.client import NexusClient  # noqa: E402
@@ -42,6 +43,7 @@ RUNS_PER_ARM = 5
 FIXTURES = BACKEND_DIR / "tests" / "fixtures" / "trongrid"
 OUT = ROOT / "docs" / "EVALUATION.md"
 RAW_OUT = ROOT / "docs" / "eval_runs.json"
+GOLDEN_OUT = ROOT / "docs" / "golden_eval_runs.json"
 
 
 class ProtocolError(RuntimeError):
@@ -348,7 +350,261 @@ def build_report(rows: dict[str, list[dict[str, Any]]], started_at: str,
     return "\n".join(lines)
 
 
+GOLDEN_SET: list[dict[str, Any]] = [
+    {
+        "id": "exploit-evm", "subject": "0x82fc0d5150f3548027e971ec04c065f3c93154eb",
+        "chain": "ethereum", "bucket": "exploit", "expected": "elevated_or_higher",
+        "label_source": "TRM Labs, THORChain exploit analysis, 2026-05-15",
+        "verified_at": "2026-12-15",
+        "evidence_urls": ["https://trmlabs.com/resources/blog/thorchain-exploit-drains-usd-11m-across-at-least-nine-chains-what-trm-knows-now"],
+    },
+    {
+        "id": "exploit-btc", "subject": "bc1ql4u94klk265lnfur2ujk9p6uh52f2a8jhf6f37",
+        "chain": "bitcoin", "bucket": "exploit", "expected": "elevated_or_higher",
+        "label_source": "TRM Labs, THORChain exploit analysis, 2026-05-15",
+        "verified_at": "2026-12-15",
+        "evidence_urls": ["https://trmlabs.com/resources/blog/thorchain-exploit-drains-usd-11m-across-at-least-nine-chains-what-trm-knows-now"],
+    },
+    {
+        "id": "victim-2a", "subject": "TXPryvpXUqruHnx4hbgXrDYKN8wTkfMq73",
+        "chain": "tron", "bucket": "victim", "expected": "elevated_or_higher",
+        "label_source": "Bitquery, TRON drain investigation, 2026-11-23",
+        "verified_at": "2026-12-15",
+        "evidence_urls": ["https://explorer.bitquery.io/tron/tx/0cd0f9f1a5526f222f74fd3c50879e260b78b2c61c90bb5bbe58d5a753ad618b"],
+    },
+    {
+        "id": "victim-25oct", "subject": "TJMn77jsqEw7Tu6qgwQiZ6FEwt4H2JcfvB",
+        "chain": "tron", "bucket": "victim", "expected": "elevated_or_higher",
+        "label_source": "Bitquery, TRON drain investigation (25 Oct drain, tx FF1625CB...)",
+        "verified_at": "2026-12-15",
+        "evidence_urls": ["https://explorer.bitquery.io/tron/tx/FF1625CB54E87A93E5051C53EB8999AEDE30C81E7B7FA5DA474681E44D085967"],
+    },
+    {
+        "id": "collector-fee", "subject": "TUYFAa8hHjeEW6bPqBJ4v3RjQR2uKM1Svk",
+        "chain": "tron", "bucket": "collector", "expected": "elevated_or_higher",
+        "label_source": "Bitquery, TRON drain investigation, 2026-11-23",
+        "verified_at": "2026-12-15",
+        "evidence_urls": ["https://explorer.bitquery.io/tron/address/TUYFAa8hHjeEW6bPqBJ4v3RjQR2uKM1Svk"],
+    },
+    {
+        "id": "collector-tjcy", "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+        "chain": "tron", "bucket": "collector", "expected": "elevated_or_higher",
+        "label_source": "Bitquery, TRON drain investigation, 2026-11-23",
+        "verified_at": "2026-12-15",
+        "evidence_urls": ["https://explorer.bitquery.io/tron/address/TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5"],
+    },
+    {
+        "id": "exchange-binance14", "subject": "0x28c6c06298d514db089934071355e5743bf21d60",
+        "chain": "ethereum", "bucket": "exchange", "expected": "benign",
+        "label_source": "Etherscan public nametag: Binance 14",
+        "verified_at": "2026-12-15",
+        "evidence_urls": ["https://etherscan.io/address/0x28c6c06298d514db089934071355e5743bf21d60"],
+    },
+    {
+        "id": "exchange-bybit", "subject": "TU4vEruvZwLLkSfV9bNw12EJTPvNr7Pvaa",
+        "chain": "tron", "bucket": "exchange", "expected": "benign",
+        "label_source": "Bitquery label: Bybit hot wallet",
+        "verified_at": "2026-12-15",
+        "evidence_urls": ["https://explorer.bitquery.io/tron/address/TU4vEruvZwLLkSfV9bNw12EJTPvNr7Pvaa"],
+    },
+    {
+        "id": "sanctioned-eth", "subject": "0x098b716b8aaf21512996dc57eb0615e2383e2f96",
+        "chain": "ethereum", "bucket": "sanctioned", "expected": "elevated_or_higher",
+        "label_source": "OFAC SDN list (cached 2026-12-15), digital currency address",
+        "verified_at": "2026-12-15",
+        "evidence_urls": ["https://etherscan.io/address/0x098b716b8aaf21512996dc57eb0615e2383e2f96"],
+    },
+    {
+        "id": "sanctioned-eth-2", "subject": "0x12de548f79a50d2bd05481c8515c1ef5183666a9",
+        "chain": "ethereum", "bucket": "sanctioned", "expected": "elevated_or_higher",
+        "label_source": "OFAC SDN list (cached 2026-12-15), digital currency address",
+        "verified_at": "2026-12-15",
+        "evidence_urls": ["https://etherscan.io/address/0x12de548f79a50d2bd05481c8515c1ef5183666a9"],
+    },
+    {
+        "id": "benign-vitalik", "subject": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+        "chain": "ethereum", "bucket": "ordinary", "expected": "benign",
+        "label_source": "Public figure wallet (Vitalik Buterin), widely documented",
+        "verified_at": "2026-12-15",
+        "evidence_urls": ["https://etherscan.io/address/0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045"],
+    },
+    {
+        "id": "benign-ef", "subject": "0xde0B295669a9FD93d5F28D706ab840DA8d5D5c3a",
+        "chain": "ethereum", "bucket": "ordinary", "expected": "benign",
+        "label_source": "Ethereum Foundation multisig, widely documented",
+        "verified_at": "2026-12-15",
+        "evidence_urls": ["https://etherscan.io/address/0xde0B295669a9FD93d5F28D706ab840DA8d5D5c3a"],
+    },
+]
+
+
+def _pct(values: list[float], p: int) -> float:
+    return pct(values, p)
+
+
+async def _run_golden_subject(store: Store, nexus: NexusClient,
+                              entry: dict[str, Any]) -> dict[str, Any]:
+    inv_id = f"golden_{entry['id']}_{int(time.time())}"
+    await store.create_investigation(inv_id, entry["subject"], entry["chain"], utcnow())
+
+    async def emit(_event: str, _data: dict[str, Any]) -> None:
+        return None
+
+    ctx = RunContext(
+        id=inv_id, subject_raw=entry["subject"], mode="live",
+        budget=Budget(max_llm_turns=8, max_tool_calls=40, soft_seconds=120,
+                      hard_seconds=180, synthesis_reserve_seconds=25),
+        store=store, nexus=nexus, emit=emit,
+    )
+    await execute(ctx)
+    result = build_result(ctx, ctx.facts.get("summary_text", ""))
+    claims = result.get("claims") or []
+    cited = sum(1 for claim in claims if claim.get("evidence_ids"))
+    fact_claims = [claim for claim in claims if claim.get("claim_type") == "fact"]
+    fact_cited = sum(1 for claim in fact_claims if claim.get("evidence_ids"))
+    coverage = result.get("coverage") or {}
+    row = {
+        **{k: entry[k] for k in ("id", "subject", "chain", "bucket", "expected", "label_source")},
+        "status": result["status"],
+        "band": result["verdict"].get("band"),
+        "score": result["verdict"].get("score"),
+        "confidence": result["verdict"].get("confidence"),
+        "claims_total": result["metrics"]["claims_total"],
+        "claims_kept": result["metrics"]["claims_kept"],
+        "claims_dropped": result["metrics"]["claims_dropped"],
+        "cited_claims": cited,
+        "fact_claims": len(fact_claims),
+        "fact_cited": fact_cited,
+        "wall_ms": result["metrics"]["wall_clock_ms"],
+        "llm_turns": result["metrics"]["llm_turns"],
+        "tokens_in": result["metrics"]["tokens_in"],
+        "tokens_out": result["metrics"]["tokens_out"],
+        "tokens_cached": result["metrics"]["tokens_cached"],
+        "cost_usd_est": result["metrics"]["cost_usd_est"],
+        "chains_checked": coverage.get("chains_checked", []),
+        "chains_unavailable": [r["chain"] for r in coverage.get("chains_unavailable", [])],
+    }
+    print(f"  {entry['id']:<18} {row['status']:<7} band={str(row['band']):<9} "
+          f"score={str(row['score']):<3} claims={row['claims_kept']}/{row['claims_total']} "
+          f"dropped={row['claims_dropped']} ms={row['wall_ms']} chains={len(row['chains_checked'])}")
+    return row
+
+
+def _summarise_golden(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    completed = [row for row in rows if row["status"] in {"done", "partial"}]
+    kept = sum(row["claims_kept"] for row in completed)
+    cited = sum(row["cited_claims"] for row in completed)
+    benign = [row for row in rows if row["expected"] == "benign"]
+    positives = [row for row in rows if row["expected"] == "elevated_or_higher"]
+    false_positives = [row for row in benign if (row["score"] or 0) >= 50]
+    matched = sum(1 for row in rows
+                  if (row["expected"] == "benign") == ((row["score"] or 0) < 20))
+    fact_claims_total = sum(row.get("fact_claims", 0) for row in completed)
+    fact_cited_total = sum(row.get("fact_cited", 0) for row in completed)
+    walls = [row["wall_ms"] for row in completed]
+    tokens_in = sum(row["tokens_in"] for row in completed)
+    cached = sum(row["tokens_cached"] for row in completed)
+    costs = [row["cost_usd_est"] for row in completed if row["cost_usd_est"] is not None]
+    buckets: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        bucket = buckets.setdefault(row["bucket"], {"n": 0, "scores": [], "bands": {}})
+        bucket["n"] += 1
+        bucket["scores"].append(row["score"] or 0)
+        bucket["bands"][row["band"]] = bucket["bands"].get(row["band"], 0) + 1
+    return {
+        "n": len(rows),
+        "completed": len(completed),
+        "citation_coverage": round(cited / kept, 4) if kept else None,
+        "fact_citation_coverage": round(fact_cited_total / fact_claims_total, 4)
+        if fact_claims_total else None,
+        "claims_kept": kept,
+        "claims_dropped": sum(row["claims_dropped"] for row in completed),
+        "group_match_rate": round(matched / len(rows), 4) if rows else None,
+        "false_positive_rate": round(len(false_positives) / len(benign), 4) if benign else None,
+        "false_positive_subjects": [row["id"] for row in false_positives],
+        "positive_recall": round(sum(1 for row in positives if (row["score"] or 0) >= 20)
+                                 / len(positives), 4) if positives else None,
+        "wall_p50_ms": round(_pct(walls, 50)) if walls else None,
+        "wall_p95_ms": round(_pct(walls, 95)) if walls else None,
+        "mean_llm_turns": round(statistics.fmean([row["llm_turns"] for row in completed]), 2)
+        if completed else None,
+        "cache_hit_rate": round(cached / tokens_in, 4) if tokens_in else None,
+        "total_cost_usd_est": round(sum(costs), 6) if costs else None,
+        "buckets": {name: {"n": data["n"],
+                           "mean_score": round(statistics.fmean(data["scores"]), 1),
+                           "bands": data["bands"]}
+                    for name, data in buckets.items()},
+    }
+
+
+def _print_golden(summary: dict[str, Any], rows: list[dict[str, Any]]) -> None:
+    print("\n=== GOLDEN SET ===")
+    print(f"subjects {summary['n']} · completed {summary['completed']} · "
+          f"claims kept {summary['claims_kept']} · dropped {summary['claims_dropped']}")
+    print(f"citation coverage {summary['citation_coverage']} "
+          f"(facts {summary['fact_citation_coverage']}) · "
+          f"group match {summary['group_match_rate']} · "
+          f"false positives {summary['false_positive_rate']} {summary['false_positive_subjects']}")
+    print(f"wall p50 {summary['wall_p50_ms']} ms · p95 {summary['wall_p95_ms']} ms · "
+          f"mean turns {summary['mean_llm_turns']} · cache {summary['cache_hit_rate']} · "
+          f"cost ${summary['total_cost_usd_est']}")
+    for name, bucket in summary["buckets"].items():
+        print(f"  {name:<12} n={bucket['n']} mean_score={bucket['mean_score']} bands={bucket['bands']}")
+
+
+async def golden_main(report_only: bool) -> None:
+    if report_only:
+        if not GOLDEN_OUT.exists():
+            raise SystemExit(f"no golden runs at {GOLDEN_OUT}")
+        blob = _json.loads(GOLDEN_OUT.read_text(encoding="utf-8"))
+        _print_golden(blob["summary"], blob["rows"])
+        return
+
+    nexus = NexusClient()
+    if not nexus.enabled:
+        raise SystemExit("the golden set needs live inference (FIREWORKS_API_KEY)")
+    store = Store(settings.db_path)
+    await store.init()
+
+    from app.agent.prompts import PROMPT_VERSION
+    from app.agent.llm import PROMPT_FINGERPRINT
+
+    print(f"golden set: {len(GOLDEN_SET)} subjects · prompt {PROMPT_VERSION}")
+    rows: list[dict[str, Any]] = []
+    for entry in GOLDEN_SET:
+        try:
+            rows.append(await _run_golden_subject(store, nexus, entry))
+        except Exception as exc:  # noqa: BLE001
+            print(f"  {entry['id']}: FAILED {type(exc).__name__}: {str(exc)[:120]}")
+            rows.append({
+                **{k: entry[k] for k in ("id", "subject", "chain", "bucket", "expected", "label_source")},
+                "status": "failed", "band": None, "score": None, "confidence": None,
+                "claims_total": 0, "claims_kept": 0, "claims_dropped": 0, "cited_claims": 0,
+                "wall_ms": 0, "llm_turns": 0, "tokens_in": 0, "tokens_out": 0,
+                "tokens_cached": 0, "cost_usd_est": None,
+                "chains_checked": [], "chains_unavailable": [],
+            })
+        await asyncio.sleep(0.4)
+
+    summary = _summarise_golden(rows)
+    GOLDEN_OUT.write_text(_json.dumps({
+        "run_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "prompt_version": PROMPT_VERSION,
+        "prompt_fingerprint": PROMPT_FINGERPRINT,
+        "data_mode": "live",
+        "rows": rows,
+        "summary": summary,
+    }, indent=1), encoding="utf-8")
+    _print_golden(summary, rows)
+    print(f"\nwrote {GOLDEN_OUT}")
+    await store.close()
+    await nexus.aclose()
+
+
 async def main() -> None:
+    if "--golden" in sys.argv:
+        await golden_main(report_only="--report-only" in sys.argv)
+        return
     if "--report-only" in sys.argv:
         if not RAW_OUT.exists():
             raise SystemExit(f"no raw runs at {RAW_OUT}; run the benchmark first")

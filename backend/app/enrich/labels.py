@@ -194,8 +194,12 @@ def annotate(ctx: Any, transfers: list[Transfer], address: str) -> None:
 
 
 def heuristic_label(unique_counterparties: int, transfers: int) -> Label | None:
-    """Volume alone is not evidence of anything; this is a display heuristic."""
-    if unique_counterparties >= 100 and transfers >= 200:
+    """Volume alone is not evidence of anything; this is a display heuristic.
+
+    The threshold is deliberately high so a busy victim wallet is not described
+    as a service. Named labels always take precedence over this.
+    """
+    if unique_counterparties >= 200 and transfers >= 300:
         return Label(address="", chain="", label="high-volume service (heuristic)",
                      cls="service", source="heuristic", note="volume heuristic, not a finding")
     return None

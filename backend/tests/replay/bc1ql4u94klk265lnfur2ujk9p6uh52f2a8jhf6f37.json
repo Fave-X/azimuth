@@ -1,0 +1,917 @@
+{
+ "subject": "bc1ql4u94klk265lnfur2ujk9p6uh52f2a8jhf6f37",
+ "recorded_at": "2026-12-15T15:29:04.839946+00:00",
+ "prompt_version": "v2",
+ "result": {
+  "investigation_id": "rec_case1-btc_1797348467",
+  "created_at": "2026-12-15T15:29:04.836889+00:00",
+  "provenance": {
+   "mode": "live",
+   "measured": [
+    "wall_clock_ms",
+    "latency_ms",
+    "tokens_in",
+    "tokens_out",
+    "model_served",
+    "claims_total",
+    "claims_dropped"
+   ],
+   "estimated": [
+    "cost_usd_est",
+    "risk_score"
+   ],
+   "prompt_fingerprint": "a547932cc578d382"
+  },
+  "subject": {
+   "address": "bc1ql4u94klk265lnfur2ujk9p6uh52f2a8jhf6f37",
+   "chain": "bitcoin",
+   "kind": "address"
+  },
+  "status": "done",
+  "error": null,
+  "verdict": {
+   "score": 30,
+   "band": "elevated",
+   "confidence": "confirmed",
+   "fired": [
+    {
+     "id": "R2",
+     "label": "drain pattern",
+     "weight": 30,
+     "fired": true,
+     "detail": "36.8535043 BTC (100.00% of balance) left in one transfer",
+     "inputs": {
+      "variant": "balance_sweep_only",
+      "pct": 100.0
+     }
+    }
+   ],
+   "checked": [
+    {
+     "id": "R1",
+     "label": "sanctioned counterparty (1 hop)",
+     "weight": 40,
+     "fired": false,
+     "detail": "no OFAC SDN address match among labelled counterparties",
+     "inputs": {}
+    },
+    {
+     "id": "R3",
+     "label": "privacy-bridge exit",
+     "weight": 15,
+     "fired": false,
+     "detail": "no labelled mixer or privacy bridge in the queried data",
+     "inputs": {}
+    },
+    {
+     "id": "R4",
+     "label": "dormancy break",
+     "weight": 10,
+     "fired": false,
+     "detail": "prior activity 0.1 days before outflow",
+     "inputs": {}
+    },
+    {
+     "id": "R5",
+     "label": "fan-out burst",
+     "weight": 10,
+     "fired": false,
+     "detail": "2 outbound transfers; no 10-minute burst of 10+ recipients",
+     "inputs": {}
+    },
+    {
+     "id": "R6",
+     "label": "unlimited approval",
+     "weight": 10,
+     "fired": false,
+     "detail": "0 approval(s) decoded, none unlimited",
+     "inputs": {}
+    },
+    {
+     "id": "R7",
+     "label": "bridge round-trip",
+     "weight": 5,
+     "fired": false,
+     "detail": "no bridge round-trip within 7 days",
+     "inputs": {}
+    },
+    {
+     "id": "R8",
+     "label": "address-poisoning dust",
+     "weight": -5,
+     "fired": false,
+     "detail": "0 dust inbound transfers; ignored because a substantive signal fired",
+     "inputs": {}
+    }
+   ],
+   "weights": {
+    "R1": 40,
+    "R2": 30,
+    "R3": 15,
+    "R4": 10,
+    "R5": 10,
+    "R6": 10,
+    "R7": 5,
+    "R8": -5
+   },
+   "method": "deterministic weighted sum; no model output contributes to the score"
+  },
+  "summary": "The subject address on bitcoin shows two inbound and two outbound transfers on 2026-05-15, with in and out both totalling 40.72778438 BTC and a current balance of 0 BTC. The largest outbound transfer of 36.8535043 BTC went to bc1qdx4vkwde0jqmlzx7g6vyh35jgexxp7nh403ua5, matching the amount received earlier from bc1qt8f467qdkpmuflgwvgvvlr86r0kldnnvm7zhyv. Coverage was limited to bitcoin with no unavailable chains, though sanctions screening was restricted to OFAC SDN exact address match only.",
+  "claims": [
+   {
+    "claim_id": "c1",
+    "text": "The subject address bc1ql4u94klk265lnfur2ujk9p6uh52f2a8jhf6f37 is activated on bitcoin with a native balance of 0 BTC.",
+    "claim_type": "fact",
+    "evidence_ids": [
+     "ev_0001",
+     "ev_0006"
+    ],
+    "derived_from": [],
+    "confidence": "confirmed",
+    "rubric_refs": []
+   },
+   {
+    "claim_id": "c2",
+    "text": "The subject received 36.8535043 BTC from bc1qt8f467qdkpmuflgwvgvvlr86r0kldnnvm7zhyv at 2026-05-15T07:31:47Z in transaction 3f21c6876494e798d51e7f3bc546b5a882e348a9c54250eca8f6b3b2604a5804.",
+    "claim_type": "fact",
+    "evidence_ids": [
+     "ev_0005"
+    ],
+    "derived_from": [],
+    "confidence": "confirmed",
+    "rubric_refs": []
+   },
+   {
+    "claim_id": "c3",
+    "text": "The subject received a further 3.87428008 BTC from bc1qt8f467qdkpmuflgwvgvvlr86r0kldnnvm7zhyv at 2026-05-15T21:00:32Z in transaction 7199089c8313e87eeaa19fb47717ee57f9969bc5c60951ecaee465bb07b2e073.",
+    "claim_type": "fact",
+    "evidence_ids": [
+     "ev_0003"
+    ],
+    "derived_from": [],
+    "confidence": "confirmed",
+    "rubric_refs": []
+   },
+   {
+    "claim_id": "c4",
+    "text": "The subject sent 36.8535043 BTC to bc1qdx4vkwde0jqmlzx7g6vyh35jgexxp7nh403ua5 at 2026-05-15T09:43:37Z in block 949490, transaction 5aa2e8e4cdbec5d6e963f25911ad4864feafe008573073eb655542a5499f376f.",
+    "claim_type": "fact",
+    "evidence_ids": [
+     "ev_0004",
+     "ev_0007"
+    ],
+    "derived_from": [],
+    "confidence": "confirmed",
+    "rubric_refs": [
+     "R2"
+    ]
+   },
+   {
+    "claim_id": "c5",
+    "text": "The subject sent 3.87428008 BTC to bc1qsq0kn3xdrvwtfque3ae8gdd234lfvrr9v3atjc at 2026-05-15T21:21:57Z in transaction 11d2e00c757c7be8f13b88369fbbefaf052b440428e8fc079da3be2ae5c8ef2f.",
+    "claim_type": "fact",
+    "evidence_ids": [
+     "ev_0002"
+    ],
+    "derived_from": [],
+    "confidence": "confirmed",
+    "rubric_refs": []
+   },
+   {
+    "claim_id": "c6",
+    "text": "The largest outbound transfer of 36.8535043 BTC equals 100.00 percent of the balance at the time and moved to a counterparty that had no prior inbound transfers to the subject.",
+    "claim_type": "fact",
+    "evidence_ids": [
+     "ev_0004"
+    ],
+    "derived_from": [],
+    "confidence": "confirmed",
+    "rubric_refs": [
+     "R2"
+    ]
+   },
+   {
+    "claim_id": "c7",
+    "text": "The outbound transfer of 36.8535043 BTC in transaction 5aa2e8e4cdbec5d6e963f25911ad4864feafe008573073eb655542a5499f376f occurred after the matching inbound transfer from bc1qt8f467qdkpmuflgwvgvvlr86r0kldnnvm7zhyv, with no pre-topup within 120s and no co-sweep.",
+    "claim_type": "fact",
+    "evidence_ids": [
+     "ev_0004",
+     "ev_0005"
+    ],
+    "derived_from": [],
+    "confidence": "confirmed",
+    "rubric_refs": [
+     "R2"
+    ]
+   },
+   {
+    "claim_id": "c8",
+    "text": "The pass-through of the full received amount to a single fresh counterparty within the same day is consistent with a drain pattern, and the risk engine fired R2 at score 30 band elevated with confirmed confidence.",
+    "claim_type": "assessment",
+    "evidence_ids": [
+     "ev_0004",
+     "ev_0005"
+    ],
+    "derived_from": [],
+    "confidence": "confirmed",
+    "rubric_refs": [
+     "R2"
+    ]
+   },
+   {
+    "claim_id": "c9",
+    "text": "The counterparty bc1qt8f467qdkpmuflgwvgvvlr86r0kldnnvm7zhyv accounts for both inbound transfers, totalling 40.72778438 BTC across 2 transfers.",
+    "claim_type": "fact",
+    "evidence_ids": [
+     "ev_0003",
+     "ev_0005"
+    ],
+    "derived_from": [],
+    "confidence": "confirmed",
+    "rubric_refs": []
+   },
+   {
+    "claim_id": "c10",
+    "text": "The activity window spans 2026-05-15T07:31:47Z to 2026-05-15T21:21:57Z with a dormancy gap of 0.1 days before the first inbound transfer.",
+    "claim_type": "fact",
+    "evidence_ids": [
+     "ev_0005"
+    ],
+    "derived_from": [],
+    "confidence": "confirmed",
+    "rubric_refs": [
+     "R4"
+    ]
+   },
+   {
+    "claim_id": "c11",
+    "text": "Coverage was limited to bitcoin; no chains were listed as unavailable, but sanctions screening covered only OFAC SDN exact address match, so name-based and other sanctions lists were not checked.",
+    "claim_type": "assessment",
+    "evidence_ids": [],
+    "derived_from": [],
+    "confidence": "unable_to_assess",
+    "rubric_refs": []
+   }
+  ],
+  "validation": {
+   "claims_total": 11,
+   "claims_kept": 11,
+   "claims_dropped": 0,
+   "drop_reasons": {},
+   "dropped": []
+  },
+  "flows": [
+   {
+    "direction": "in",
+    "chain": "bitcoin",
+    "symbol": "BTC",
+    "amount": 36.8535043,
+    "amount_text": "36.8535043",
+    "usd_value": 1658728.32,
+    "usd_basis": "current",
+    "counterparty": "bc1qt8f467qdkpmuflgwvgvvlr86r0kldnnvm7zhyv",
+    "at": "2026-05-15T07:31:47Z",
+    "tx_hash": "3f21c6876494e798d51e7f3bc546b5a882e348a9c54250eca8f6b3b2604a5804",
+    "evidence_id": "ev_0005"
+   },
+   {
+    "direction": "out",
+    "chain": "bitcoin",
+    "symbol": "BTC",
+    "amount": 36.8535043,
+    "amount_text": "36.8535043",
+    "usd_value": 1658728.32,
+    "usd_basis": "current",
+    "counterparty": "bc1qdx4vkwde0jqmlzx7g6vyh35jgexxp7nh403ua5",
+    "at": "2026-05-15T09:43:37Z",
+    "tx_hash": "5aa2e8e4cdbec5d6e963f25911ad4864feafe008573073eb655542a5499f376f",
+    "evidence_id": "ev_0004"
+   },
+   {
+    "direction": "in",
+    "chain": "bitcoin",
+    "symbol": "BTC",
+    "amount": 3.87428008,
+    "amount_text": "3.87428008",
+    "usd_value": 174376.31,
+    "usd_basis": "current",
+    "counterparty": "bc1qt8f467qdkpmuflgwvgvvlr86r0kldnnvm7zhyv",
+    "at": "2026-05-15T21:00:32Z",
+    "tx_hash": "7199089c8313e87eeaa19fb47717ee57f9969bc5c60951ecaee465bb07b2e073",
+    "evidence_id": "ev_0003"
+   },
+   {
+    "direction": "out",
+    "chain": "bitcoin",
+    "symbol": "BTC",
+    "amount": 3.87428008,
+    "amount_text": "3.87428008",
+    "usd_value": 174376.31,
+    "usd_basis": "current",
+    "counterparty": "bc1qsq0kn3xdrvwtfque3ae8gdd234lfvrr9v3atjc",
+    "at": "2026-05-15T21:21:57Z",
+    "tx_hash": "11d2e00c757c7be8f13b88369fbbefaf052b440428e8fc079da3be2ae5c8ef2f",
+    "evidence_id": "ev_0002"
+   }
+  ],
+  "graph": {
+   "nodes": [
+    {
+     "id": "bc1ql4u94klk265lnfur2ujk9p6uh52f2a8jhf6f37",
+     "address": "bc1ql4u94klk265lnfur2ujk9p6uh52f2a8jhf6f37",
+     "hop": 0,
+     "kind": "subject",
+     "label": "subject",
+     "label_class": "subject",
+     "chain": ""
+    },
+    {
+     "id": "bc1qt8f467qdkpmuflgwvgvvlr86r0kldnnvm7zhyv",
+     "address": "bc1qt8f467qdkpmuflgwvgvvlr86r0kldnnvm7zhyv",
+     "hop": 1,
+     "kind": "counterparty",
+     "label": "counterparty",
+     "label_class": "counterparty",
+     "chain": "bitcoin"
+    },
+    {
+     "id": "bc1qdx4vkwde0jqmlzx7g6vyh35jgexxp7nh403ua5",
+     "address": "bc1qdx4vkwde0jqmlzx7g6vyh35jgexxp7nh403ua5",
+     "hop": 1,
+     "kind": "counterparty",
+     "label": "counterparty",
+     "label_class": "counterparty",
+     "chain": "bitcoin"
+    },
+    {
+     "id": "bc1qsq0kn3xdrvwtfque3ae8gdd234lfvrr9v3atjc",
+     "address": "bc1qsq0kn3xdrvwtfque3ae8gdd234lfvrr9v3atjc",
+     "hop": 1,
+     "kind": "counterparty",
+     "label": "counterparty",
+     "label_class": "counterparty",
+     "chain": "bitcoin"
+    }
+   ],
+   "edges": [
+    {
+     "from": "bc1qt8f467qdkpmuflgwvgvvlr86r0kldnnvm7zhyv",
+     "to": "bc1ql4u94klk265lnfur2ujk9p6uh52f2a8jhf6f37",
+     "symbol": "BTC",
+     "chain": "bitcoin",
+     "count": 2,
+     "amount": 40.727784379999996,
+     "usd_value": 1833104.6300000001,
+     "usd_basis": "current",
+     "tx_hashes": [
+      "3f21c6876494e798d51e7f3bc546b5a882e348a9c54250eca8f6b3b2604a5804",
+      "7199089c8313e87eeaa19fb47717ee57f9969bc5c60951ecaee465bb07b2e073"
+     ],
+     "evidence_ids": [
+      "ev_0005",
+      "ev_0003"
+     ]
+    },
+    {
+     "from": "bc1ql4u94klk265lnfur2ujk9p6uh52f2a8jhf6f37",
+     "to": "bc1qdx4vkwde0jqmlzx7g6vyh35jgexxp7nh403ua5",
+     "symbol": "BTC",
+     "chain": "bitcoin",
+     "count": 1,
+     "amount": 36.8535043,
+     "usd_value": 1658728.32,
+     "usd_basis": "current",
+     "tx_hashes": [
+      "5aa2e8e4cdbec5d6e963f25911ad4864feafe008573073eb655542a5499f376f"
+     ],
+     "evidence_ids": [
+      "ev_0004"
+     ]
+    },
+    {
+     "from": "bc1ql4u94klk265lnfur2ujk9p6uh52f2a8jhf6f37",
+     "to": "bc1qsq0kn3xdrvwtfque3ae8gdd234lfvrr9v3atjc",
+     "symbol": "BTC",
+     "chain": "bitcoin",
+     "count": 1,
+     "amount": 3.87428008,
+     "usd_value": 174376.31,
+     "usd_basis": "current",
+     "tx_hashes": [
+      "11d2e00c757c7be8f13b88369fbbefaf052b440428e8fc079da3be2ae5c8ef2f"
+     ],
+     "evidence_ids": [
+      "ev_0002"
+     ]
+    }
+   ]
+  },
+  "timeline": {
+   "symbol": "BTC",
+   "basis": "current",
+   "buckets": [
+    {
+     "date": "2026-05-15",
+     "in": 40.727784379999996,
+     "out": 40.727784379999996,
+     "usd_in": 1833104.6300000001,
+     "usd_out": 1833104.6300000001,
+     "count": 4
+    }
+   ]
+  },
+  "coverage": {
+   "chains_checked": [
+    "bitcoin"
+   ],
+   "chains_attempted": [
+    "bitcoin"
+   ],
+   "chains_unavailable": [],
+   "truncated": {
+    "transfers": false
+   },
+   "degraded": false,
+   "notes": [
+    "sanctions screening: OFAC SDN exact address match only"
+   ]
+  },
+  "fact_sheet": {
+   "subject": {
+    "address": "bc1ql4u94klk265lnfur2ujk9p6uh52f2a8jhf6f37",
+    "chain": "bitcoin",
+    "family": "bitcoin",
+    "activated": true,
+    "created_at": null,
+    "native_balance": 0.0,
+    "native_symbol": "BTC"
+   },
+   "coverage": {
+    "chains_checked": [
+     "bitcoin"
+    ],
+    "chains_attempted": [
+     "bitcoin"
+    ],
+    "chains_unavailable": [],
+    "truncated": {
+     "transfers": false
+    },
+    "degraded": false,
+    "notes": [
+     "sanctions screening: OFAC SDN exact address match only"
+    ]
+   },
+   "counts": {
+    "transfers": 4,
+    "in": 2,
+    "out": 2,
+    "unique_counterparties": 3,
+    "assets": 1,
+    "chains_active": 1
+   },
+   "activity": {
+    "first": "2026-05-15T07:31:47Z",
+    "last": "2026-05-15T21:21:57Z"
+   },
+   "flows": [
+    {
+     "chain": "bitcoin",
+     "symbol": "BTC",
+     "contract": null,
+     "in": 40.72778438,
+     "out": 40.72778438,
+     "net": 0.0,
+     "count_in": 2,
+     "count_out": 2,
+     "usd_in": 1833104.63,
+     "usd_out": 1833104.63,
+     "balance_now": 0.0
+    }
+   ],
+   "largest_outflow": {
+    "tx_hash": "5aa2e8e4cdbec5d6e963f25911ad4864feafe008573073eb655542a5499f376f",
+    "chain": "bitcoin",
+    "block": 949490,
+    "symbol": "BTC",
+    "contract": null,
+    "amount": 36.8535043,
+    "to": "bc1qdx4vkwde0jqmlzx7g6vyh35jgexxp7nh403ua5",
+    "from": "bc1ql4u94klk265lnfur2ujk9p6uh52f2a8jhf6f37",
+    "at": "2026-05-15T09:43:37Z",
+    "pct_of_balance": 100.0,
+    "balance_now": 0.0,
+    "usd_value": 1658728.32,
+    "usd_basis": "current",
+    "evidence_id": "ev_0004"
+   },
+   "top_inflows": [
+    {
+     "chain": "bitcoin",
+     "tx_hash": "3f21c6876494e798d51e7f3bc546b5a882e348a9c54250eca8f6b3b2604a5804",
+     "amount": 36.8535043,
+     "symbol": "BTC",
+     "from": "bc1qt8f467qdkpmuflgwvgvvlr86r0kldnnvm7zhyv",
+     "at": "2026-05-15T07:31:47Z",
+     "evidence_id": "ev_0005"
+    }
+   ],
+   "timing": {
+    "pre_topup_seconds": null,
+    "pre_topup_tx": null,
+    "co_sweep": [],
+    "same_counterparty_seconds": null
+   },
+   "sequence": [],
+   "dormancy": {
+    "gap_days": 0.09155092592592592,
+    "last_before": "2026-05-15T07:31:47Z",
+    "last_before_tx": "3f21c6876494e798d51e7f3bc546b5a882e348a9c54250eca8f6b3b2604a5804",
+    "last_before_chain": "bitcoin",
+    "ignores_dust": true
+   },
+   "counterparties": [
+    {
+     "address": "bc1qt8f467qdkpmuflgwvgvvlr86r0kldnnvm7zhyv",
+     "chain": "bitcoin",
+     "count": 2,
+     "in_count": 2,
+     "out_count": 0,
+     "totals": {
+      "BTC": 40.72778438
+     },
+     "first_seen": "2026-05-15T07:31:47Z",
+     "last_seen": "2026-05-15T21:00:32Z"
+    },
+    {
+     "address": "bc1qdx4vkwde0jqmlzx7g6vyh35jgexxp7nh403ua5",
+     "chain": "bitcoin",
+     "count": 1,
+     "in_count": 0,
+     "out_count": 1,
+     "totals": {
+      "BTC": 36.8535043
+     },
+     "first_seen": "2026-05-15T09:43:37Z",
+     "last_seen": "2026-05-15T09:43:37Z"
+    },
+    {
+     "address": "bc1qsq0kn3xdrvwtfque3ae8gdd234lfvrr9v3atjc",
+     "chain": "bitcoin",
+     "count": 1,
+     "in_count": 0,
+     "out_count": 1,
+     "totals": {
+      "BTC": 3.87428008
+     },
+     "first_seen": "2026-05-15T21:21:57Z",
+     "last_seen": "2026-05-15T21:21:57Z"
+    }
+   ],
+   "approvals": {
+    "count": 0,
+    "unlimited": 0,
+    "spenders": []
+   },
+   "dust": {
+    "tiny_native_in": 0,
+    "trc10_in": 0
+   },
+   "frontier": [],
+   "gaps": [
+    "sanctions screening: OFAC SDN exact address match only"
+   ],
+   "labels": [],
+   "verdict": {
+    "score": 30,
+    "band": "elevated",
+    "confidence": "confirmed",
+    "fired": [
+     {
+      "id": "R2",
+      "label": "drain pattern",
+      "weight": 30,
+      "fired": true,
+      "detail": "36.8535043 BTC (100.00% of balance) left in one transfer",
+      "inputs": {
+       "variant": "balance_sweep_only",
+       "pct": 100.0
+      }
+     }
+    ],
+    "checked": [
+     {
+      "id": "R1",
+      "label": "sanctioned counterparty (1 hop)",
+      "weight": 40,
+      "fired": false,
+      "detail": "no OFAC SDN address match among labelled counterparties",
+      "inputs": {}
+     },
+     {
+      "id": "R3",
+      "label": "privacy-bridge exit",
+      "weight": 15,
+      "fired": false,
+      "detail": "no labelled mixer or privacy bridge in the queried data",
+      "inputs": {}
+     },
+     {
+      "id": "R4",
+      "label": "dormancy break",
+      "weight": 10,
+      "fired": false,
+      "detail": "prior activity 0.1 days before outflow",
+      "inputs": {}
+     },
+     {
+      "id": "R5",
+      "label": "fan-out burst",
+      "weight": 10,
+      "fired": false,
+      "detail": "2 outbound transfers; no 10-minute burst of 10+ recipients",
+      "inputs": {}
+     },
+     {
+      "id": "R6",
+      "label": "unlimited approval",
+      "weight": 10,
+      "fired": false,
+      "detail": "0 approval(s) decoded, none unlimited",
+      "inputs": {}
+     },
+     {
+      "id": "R7",
+      "label": "bridge round-trip",
+      "weight": 5,
+      "fired": false,
+      "detail": "no bridge round-trip within 7 days",
+      "inputs": {}
+     },
+     {
+      "id": "R8",
+      "label": "address-poisoning dust",
+      "weight": -5,
+      "fired": false,
+      "detail": "0 dust inbound transfers; ignored because a substantive signal fired",
+      "inputs": {}
+     }
+    ],
+    "weights": {
+     "R1": 40,
+     "R2": 30,
+     "R3": 15,
+     "R4": 10,
+     "R5": 10,
+     "R6": 10,
+     "R7": 5,
+     "R8": -5
+    },
+    "method": "deterministic weighted sum; no model output contributes to the score"
+   },
+   "summary": "The subject address on bitcoin shows two inbound and two outbound transfers on 2026-05-15, with in and out both totalling 40.72778438 BTC and a current balance of 0 BTC. The largest outbound transfer of 36.8535043 BTC went to bc1qdx4vkwde0jqmlzx7g6vyh35jgexxp7nh403ua5, matching the amount received earlier from bc1qt8f467qdkpmuflgwvgvvlr86r0kldnnvm7zhyv. Coverage was limited to bitcoin with no unavailable chains, though sanctions screening was restricted to OFAC SDN exact address match only.",
+   "summary_text": "The subject address on bitcoin shows two inbound and two outbound transfers on 2026-05-15, with in and out both totalling 40.72778438 BTC and a current balance of 0 BTC. The largest outbound transfer of 36.8535043 BTC went to bc1qdx4vkwde0jqmlzx7g6vyh35jgexxp7nh403ua5, matching the amount received earlier from bc1qt8f467qdkpmuflgwvgvvlr86r0kldnnvm7zhyv. Coverage was limited to bitcoin with no unavailable chains, though sanctions screening was restricted to OFAC SDN exact address match only."
+  },
+  "routing_log": [
+   {
+    "turn": 1,
+    "task": "plan",
+    "lane_requested": "auto",
+    "model_served": "deepseek-v4p1-flash-1017-ultrafast",
+    "prompt_fingerprint": "a547932cc578d382",
+    "tokens_in": 1351,
+    "tokens_out": 188,
+    "tokens_cached": 572,
+    "cache_status": "provider_reported",
+    "latency_ms": 1327,
+    "ttft_ms": null,
+    "cost_usd_est": 0.0018509,
+    "request_id": "chatcmpl-c8fd3b22",
+    "fallback": null,
+    "error": null,
+    "at": "2026-12-15T15:28:08.651189+00:00"
+   },
+   {
+    "turn": 2,
+    "task": "query_gen",
+    "lane_requested": "ultrafast",
+    "model_served": "deepseek-v4p1-flash-1017-ultrafast",
+    "prompt_fingerprint": "a547932cc578d382",
+    "tokens_in": 1333,
+    "tokens_out": 128,
+    "tokens_cached": 378,
+    "cache_status": "provider_reported",
+    "latency_ms": 607,
+    "ttft_ms": null,
+    "cost_usd_est": 0.0017695,
+    "request_id": "chatcmpl-01096c25",
+    "fallback": null,
+    "error": null,
+    "at": "2026-12-15T15:28:09.276637+00:00"
+   },
+   {
+    "turn": 3,
+    "task": "synthesize",
+    "lane_requested": "ultrafast",
+    "model_served": "deepseek-v4p1-flash-1017-ultrafast",
+    "prompt_fingerprint": "a547932cc578d382",
+    "tokens_in": 2412,
+    "tokens_out": 1334,
+    "tokens_cached": 842,
+    "cache_status": "provider_reported",
+    "latency_ms": 2070,
+    "ttft_ms": 1025,
+    "cost_usd_est": 0.0083074,
+    "request_id": "chatcmpl-ea66ecb2",
+    "fallback": null,
+    "error": null,
+    "at": "2026-12-15T15:29:04.715408+00:00"
+   }
+  ],
+  "metrics": {
+   "wall_clock_ms": 76986,
+   "llm_turns": 3,
+   "tool_calls": 5,
+   "claims_total": 11,
+   "claims_kept": 11,
+   "claims_dropped": 0,
+   "tokens_in": 5096,
+   "tokens_out": 1650,
+   "tokens_cached": 1792,
+   "cache_reported_turns": 3,
+   "cost_usd_est": 0.0119278,
+   "cost_basis": "estimated",
+   "models_served": [
+    "deepseek-v4p1-flash-1017-ultrafast"
+   ]
+  },
+  "warnings": [],
+  "notes": [
+   "prompt: v2 (tool schemas changed, provider prompt cache reset)",
+   "summary_source=model"
+  ],
+  "steps": [
+   {
+    "seq": 1,
+    "state": "INTAKE",
+    "at": "2026-12-15T15:27:47.852002+00:00"
+   },
+   {
+    "seq": 2,
+    "state": "PREFETCH",
+    "at": "2026-12-15T15:27:47.859691+00:00"
+   },
+   {
+    "seq": 3,
+    "state": "PLAN",
+    "at": "2026-12-15T15:28:07.315651+00:00"
+   },
+   {
+    "seq": 4,
+    "state": "ACT",
+    "at": "2026-12-15T15:28:09.296653+00:00"
+   },
+   {
+    "seq": 5,
+    "state": "OBSERVE",
+    "at": "2026-12-15T15:29:02.622072+00:00"
+   },
+   {
+    "seq": 6,
+    "state": "DECIDE",
+    "at": "2026-12-15T15:29:02.629949+00:00"
+   },
+   {
+    "seq": 7,
+    "state": "SYNTHESIZE",
+    "at": "2026-12-15T15:29:02.636995+00:00"
+   },
+   {
+    "seq": 8,
+    "state": "VALIDATE",
+    "at": "2026-12-15T15:29:04.731899+00:00"
+   }
+  ]
+ },
+ "evidence": [
+  {
+   "evidence_id": "ev_0001",
+   "kind": "account",
+   "chain": "bitcoin",
+   "subject": "bc1ql4u94klk265lnfur2ujk9p6uh52f2a8jhf6f37",
+   "tx_hash": null,
+   "block": null,
+   "observed_at": "2026-12-15T15:28:06.823122Z",
+   "source_name": "Blockstream (esplora)",
+   "source_url": "https://blockstream.info/api/address/bc1ql4u94klk265lnfur2ujk9p6uh52f2a8jhf6f37",
+   "query": {
+    "path": "account-overview",
+    "chain": "bitcoin"
+   },
+   "payload_sha256": "2a8853ad88ce47311322a730b3cc7dc4a9335f47b2162f2ff063548bc939f6fd",
+   "summary": "account bc1ql4u94klk265lnfur2ujk9p6uh52f2a8jhf6f37 on bitcoin activated=True native=0 BTC tokens=[none]"
+  },
+  {
+   "evidence_id": "ev_0002",
+   "kind": "transfer",
+   "chain": "bitcoin",
+   "subject": "bc1ql4u94klk265lnfur2ujk9p6uh52f2a8jhf6f37",
+   "tx_hash": "11d2e00c757c7be8f13b88369fbbefaf052b440428e8fc079da3be2ae5c8ef2f",
+   "block": 949564,
+   "observed_at": "2026-12-15T15:28:06.823236Z",
+   "source_name": "Blockstream (esplora)",
+   "source_url": "https://mempool.space/tx/11d2e00c757c7be8f13b88369fbbefaf052b440428e8fc079da3be2ae5c8ef2f",
+   "query": {
+    "path": "transfers",
+    "chain": "bitcoin"
+   },
+   "payload_sha256": "002e5d78bbc19974433cab1b6f74c2d2e4f971afb3a684505c167ec2f45ed6f4",
+   "summary": "2026-05-15T21:21:57Z bitcoin out 3.87428008 BTC from bc1ql4u94klk265lnfur2ujk9p6uh52f2a8jhf6f37 to bc1qsq0kn3xdrvwtfque3ae8gdd234lfvrr9v3atjc in 11d2e00c757c7be8f13b88369fbbefaf052b440428e8fc079da3be2ae5c8ef2f"
+  },
+  {
+   "evidence_id": "ev_0003",
+   "kind": "transfer",
+   "chain": "bitcoin",
+   "subject": "bc1ql4u94klk265lnfur2ujk9p6uh52f2a8jhf6f37",
+   "tx_hash": "7199089c8313e87eeaa19fb47717ee57f9969bc5c60951ecaee465bb07b2e073",
+   "block": 949559,
+   "observed_at": "2026-12-15T15:28:06.823296Z",
+   "source_name": "Blockstream (esplora)",
+   "source_url": "https://mempool.space/tx/7199089c8313e87eeaa19fb47717ee57f9969bc5c60951ecaee465bb07b2e073",
+   "query": {
+    "path": "transfers",
+    "chain": "bitcoin"
+   },
+   "payload_sha256": "002e5d78bbc19974433cab1b6f74c2d2e4f971afb3a684505c167ec2f45ed6f4",
+   "summary": "2026-05-15T21:00:32Z bitcoin in 3.87428008 BTC from bc1qt8f467qdkpmuflgwvgvvlr86r0kldnnvm7zhyv to bc1ql4u94klk265lnfur2ujk9p6uh52f2a8jhf6f37 in 7199089c8313e87eeaa19fb47717ee57f9969bc5c60951ecaee465bb07b2e073"
+  },
+  {
+   "evidence_id": "ev_0004",
+   "kind": "transfer",
+   "chain": "bitcoin",
+   "subject": "bc1ql4u94klk265lnfur2ujk9p6uh52f2a8jhf6f37",
+   "tx_hash": "5aa2e8e4cdbec5d6e963f25911ad4864feafe008573073eb655542a5499f376f",
+   "block": 949490,
+   "observed_at": "2026-12-15T15:28:06.823340Z",
+   "source_name": "Blockstream (esplora)",
+   "source_url": "https://mempool.space/tx/5aa2e8e4cdbec5d6e963f25911ad4864feafe008573073eb655542a5499f376f",
+   "query": {
+    "path": "transfers",
+    "chain": "bitcoin"
+   },
+   "payload_sha256": "002e5d78bbc19974433cab1b6f74c2d2e4f971afb3a684505c167ec2f45ed6f4",
+   "summary": "2026-05-15T09:43:37Z bitcoin out 36.8535043 BTC from bc1ql4u94klk265lnfur2ujk9p6uh52f2a8jhf6f37 to bc1qdx4vkwde0jqmlzx7g6vyh35jgexxp7nh403ua5 in 5aa2e8e4cdbec5d6e963f25911ad4864feafe008573073eb655542a5499f376f"
+  },
+  {
+   "evidence_id": "ev_0005",
+   "kind": "transfer",
+   "chain": "bitcoin",
+   "subject": "bc1ql4u94klk265lnfur2ujk9p6uh52f2a8jhf6f37",
+   "tx_hash": "3f21c6876494e798d51e7f3bc546b5a882e348a9c54250eca8f6b3b2604a5804",
+   "block": 949477,
+   "observed_at": "2026-12-15T15:28:06.823381Z",
+   "source_name": "Blockstream (esplora)",
+   "source_url": "https://mempool.space/tx/3f21c6876494e798d51e7f3bc546b5a882e348a9c54250eca8f6b3b2604a5804",
+   "query": {
+    "path": "transfers",
+    "chain": "bitcoin"
+   },
+   "payload_sha256": "002e5d78bbc19974433cab1b6f74c2d2e4f971afb3a684505c167ec2f45ed6f4",
+   "summary": "2026-05-15T07:31:47Z bitcoin in 36.8535043 BTC from bc1qt8f467qdkpmuflgwvgvvlr86r0kldnnvm7zhyv to bc1ql4u94klk265lnfur2ujk9p6uh52f2a8jhf6f37 in 3f21c6876494e798d51e7f3bc546b5a882e348a9c54250eca8f6b3b2604a5804"
+  },
+  {
+   "evidence_id": "ev_0006",
+   "kind": "account",
+   "chain": "bitcoin",
+   "subject": "bc1ql4u94klk265lnfur2ujk9p6uh52f2a8jhf6f37",
+   "tx_hash": null,
+   "block": null,
+   "observed_at": "2026-12-15T15:28:44.202860Z",
+   "source_name": "Blockstream (esplora)",
+   "source_url": "https://blockstream.info/api/address/bc1ql4u94klk265lnfur2ujk9p6uh52f2a8jhf6f37",
+   "query": {
+    "path": "account-overview",
+    "chain": "bitcoin"
+   },
+   "payload_sha256": "7693e0810c6716316111094987a3a66073d578950c42f71ccaa3f6f61e7c228c",
+   "summary": "account bc1ql4u94klk265lnfur2ujk9p6uh52f2a8jhf6f37 on bitcoin activated=True native=0 BTC tokens=[none]"
+  },
+  {
+   "evidence_id": "ev_0007",
+   "kind": "tx",
+   "chain": "bitcoin",
+   "subject": "bc1ql4u94klk265lnfur2ujk9p6uh52f2a8jhf6f37",
+   "tx_hash": "5aa2e8e4cdbec5d6e963f25911ad4864feafe008573073eb655542a5499f376f",
+   "block": 949490,
+   "observed_at": "2026-12-15T15:29:02.599980Z",
+   "source_name": "Blockstream (esplora)",
+   "source_url": "https://mempool.space/tx/5aa2e8e4cdbec5d6e963f25911ad4864feafe008573073eb655542a5499f376f",
+   "query": {
+    "path": "tx",
+    "chain": "bitcoin"
+   },
+   "payload_sha256": "babd67f1a6656ce99e0e3af267863b66063c3e36e7b4880a3a9aa57b2243ce84",
+   "summary": "tx 5aa2e8e4cdbec5d6e963f25911ad4864feafe008573073eb655542a5499f376f on bitcoin block=949490 events=[no events]"
+  }
+ ]
+}

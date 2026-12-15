@@ -1,0 +1,473 @@
+{
+ "run_at": "2026-12-15T15:26:57+00:00",
+ "prompt_version": "v2",
+ "prompt_fingerprint": "a547932cc578d382",
+ "data_mode": "live",
+ "rows": [
+  {
+   "id": "exploit-evm",
+   "subject": "0x82fc0d5150f3548027e971ec04c065f3c93154eb",
+   "chain": "ethereum",
+   "bucket": "exploit",
+   "expected": "elevated_or_higher",
+   "label_source": "TRM Labs, THORChain exploit analysis, 2026-05-15",
+   "status": "done",
+   "band": "low",
+   "score": 15,
+   "confidence": "probable",
+   "claims_total": 14,
+   "claims_kept": 14,
+   "claims_dropped": 0,
+   "cited_claims": 12,
+   "fact_claims": 9,
+   "fact_cited": 9,
+   "wall_ms": 13225,
+   "llm_turns": 3,
+   "tokens_in": 16897,
+   "tokens_out": 2058,
+   "tokens_cached": 1974,
+   "cost_usd_est": 0.0278334,
+   "chains_checked": [
+    "ethereum",
+    "avalanche",
+    "arbitrum",
+    "optimism",
+    "polygon"
+   ],
+   "chains_unavailable": [
+    "bsc",
+    "base",
+    "doge",
+    "litecoin",
+    "bitcoin-cash",
+    "xrp"
+   ]
+  },
+  {
+   "id": "exploit-btc",
+   "subject": "bc1ql4u94klk265lnfur2ujk9p6uh52f2a8jhf6f37",
+   "chain": "bitcoin",
+   "bucket": "exploit",
+   "expected": "elevated_or_higher",
+   "label_source": "TRM Labs, THORChain exploit analysis, 2026-05-15",
+   "status": "done",
+   "band": "elevated",
+   "score": 30,
+   "confidence": "confirmed",
+   "claims_total": 12,
+   "claims_kept": 12,
+   "claims_dropped": 0,
+   "cited_claims": 11,
+   "fact_claims": 10,
+   "fact_cited": 10,
+   "wall_ms": 78554,
+   "llm_turns": 3,
+   "tokens_in": 5121,
+   "tokens_out": 1645,
+   "tokens_cached": 1584,
+   "cost_usd_est": 0.0124008,
+   "chains_checked": [
+    "bitcoin"
+   ],
+   "chains_unavailable": []
+  },
+  {
+   "id": "victim-2a",
+   "subject": "TXPryvpXUqruHnx4hbgXrDYKN8wTkfMq73",
+   "chain": "tron",
+   "bucket": "victim",
+   "expected": "elevated_or_higher",
+   "label_source": "Bitquery, TRON drain investigation, 2026-11-23",
+   "status": "done",
+   "band": "elevated",
+   "score": 40,
+   "confidence": "confirmed",
+   "claims_total": 12,
+   "claims_kept": 12,
+   "claims_dropped": 0,
+   "cited_claims": 11,
+   "fact_claims": 10,
+   "fact_cited": 10,
+   "wall_ms": 7680,
+   "llm_turns": 3,
+   "tokens_in": 12319,
+   "tokens_out": 1862,
+   "tokens_cached": 1470,
+   "cost_usd_est": 0.0219917,
+   "chains_checked": [
+    "tron"
+   ],
+   "chains_unavailable": []
+  },
+  {
+   "id": "victim-25oct",
+   "subject": "TJMn77jsqEw7Tu6qgwQiZ6FEwt4H2JcfvB",
+   "chain": "tron",
+   "bucket": "victim",
+   "expected": "elevated_or_higher",
+   "label_source": "Bitquery, TRON drain investigation (25 Oct drain, tx FF1625CB...)",
+   "status": "done",
+   "band": "elevated",
+   "score": 30,
+   "confidence": "probable",
+   "claims_total": 13,
+   "claims_kept": 13,
+   "claims_dropped": 0,
+   "cited_claims": 13,
+   "fact_claims": 10,
+   "fact_cited": 10,
+   "wall_ms": 7749,
+   "llm_turns": 3,
+   "tokens_in": 12055,
+   "tokens_out": 1923,
+   "tokens_cached": 1484,
+   "cost_usd_est": 0.0219512,
+   "chains_checked": [
+    "tron"
+   ],
+   "chains_unavailable": []
+  },
+  {
+   "id": "collector-fee",
+   "subject": "TUYFAa8hHjeEW6bPqBJ4v3RjQR2uKM1Svk",
+   "chain": "tron",
+   "bucket": "collector",
+   "expected": "elevated_or_higher",
+   "label_source": "Bitquery, TRON drain investigation, 2026-11-23",
+   "status": "done",
+   "band": "elevated",
+   "score": 30,
+   "confidence": "probable",
+   "claims_total": 14,
+   "claims_kept": 14,
+   "claims_dropped": 0,
+   "cited_claims": 14,
+   "fact_claims": 11,
+   "fact_cited": 11,
+   "wall_ms": 8209,
+   "llm_turns": 3,
+   "tokens_in": 12574,
+   "tokens_out": 1952,
+   "tokens_cached": 1646,
+   "cost_usd_est": 0.0225227,
+   "chains_checked": [
+    "tron"
+   ],
+   "chains_unavailable": []
+  },
+  {
+   "id": "collector-tjcy",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "chain": "tron",
+   "bucket": "collector",
+   "expected": "elevated_or_higher",
+   "label_source": "Bitquery, TRON drain investigation, 2026-11-23",
+   "status": "done",
+   "band": "elevated",
+   "score": 40,
+   "confidence": "confirmed",
+   "claims_total": 13,
+   "claims_kept": 13,
+   "claims_dropped": 0,
+   "cited_claims": 12,
+   "fact_claims": 10,
+   "fact_cited": 10,
+   "wall_ms": 8069,
+   "llm_turns": 3,
+   "tokens_in": 11903,
+   "tokens_out": 2128,
+   "tokens_cached": 1562,
+   "cost_usd_est": 0.0230055,
+   "chains_checked": [
+    "tron"
+   ],
+   "chains_unavailable": []
+  },
+  {
+   "id": "exchange-binance14",
+   "subject": "0x28c6c06298d514db089934071355e5743bf21d60",
+   "chain": "ethereum",
+   "bucket": "exchange",
+   "expected": "benign",
+   "label_source": "Etherscan public nametag: Binance 14",
+   "status": "done",
+   "band": "low",
+   "score": 0,
+   "confidence": "probable",
+   "claims_total": 13,
+   "claims_kept": 13,
+   "claims_dropped": 0,
+   "cited_claims": 13,
+   "fact_claims": 10,
+   "fact_cited": 10,
+   "wall_ms": 16459,
+   "llm_turns": 3,
+   "tokens_in": 27399,
+   "tokens_out": 1789,
+   "tokens_cached": 2134,
+   "cost_usd_est": 0.0389564,
+   "chains_checked": [
+    "ethereum",
+    "avalanche",
+    "arbitrum",
+    "optimism",
+    "polygon"
+   ],
+   "chains_unavailable": [
+    "bsc",
+    "base",
+    "doge",
+    "litecoin",
+    "bitcoin-cash",
+    "xrp"
+   ]
+  },
+  {
+   "id": "exchange-bybit",
+   "subject": "TU4vEruvZwLLkSfV9bNw12EJTPvNr7Pvaa",
+   "chain": "tron",
+   "bucket": "exchange",
+   "expected": "benign",
+   "label_source": "Bitquery label: Bybit hot wallet",
+   "status": "done",
+   "band": "low",
+   "score": 0,
+   "confidence": "probable",
+   "claims_total": 14,
+   "claims_kept": 14,
+   "claims_dropped": 0,
+   "cited_claims": 14,
+   "fact_claims": 10,
+   "fact_cited": 10,
+   "wall_ms": 11340,
+   "llm_turns": 3,
+   "tokens_in": 14076,
+   "tokens_out": 1854,
+   "tokens_cached": 1472,
+   "cost_usd_est": 0.0240593,
+   "chains_checked": [
+    "tron"
+   ],
+   "chains_unavailable": []
+  },
+  {
+   "id": "sanctioned-eth",
+   "subject": "0x098b716b8aaf21512996dc57eb0615e2383e2f96",
+   "chain": "ethereum",
+   "bucket": "sanctioned",
+   "expected": "elevated_or_higher",
+   "label_source": "OFAC SDN list (cached 2026-12-15), digital currency address",
+   "status": "done",
+   "band": "high",
+   "score": 70,
+   "confidence": "probable",
+   "claims_total": 14,
+   "claims_kept": 14,
+   "claims_dropped": 0,
+   "cited_claims": 14,
+   "fact_claims": 10,
+   "fact_cited": 10,
+   "wall_ms": 24180,
+   "llm_turns": 3,
+   "tokens_in": 16032,
+   "tokens_out": 1994,
+   "tokens_cached": 2186,
+   "cost_usd_est": 0.0267349,
+   "chains_checked": [
+    "ethereum",
+    "avalanche",
+    "arbitrum",
+    "polygon"
+   ],
+   "chains_unavailable": [
+    "bsc",
+    "base",
+    "optimism",
+    "doge",
+    "litecoin",
+    "bitcoin-cash",
+    "xrp"
+   ]
+  },
+  {
+   "id": "sanctioned-eth-2",
+   "subject": "0x12de548f79a50d2bd05481c8515c1ef5183666a9",
+   "chain": "ethereum",
+   "bucket": "sanctioned",
+   "expected": "elevated_or_higher",
+   "label_source": "OFAC SDN list (cached 2026-12-15), digital currency address",
+   "status": "done",
+   "band": "elevated",
+   "score": 40,
+   "confidence": "probable",
+   "claims_total": 14,
+   "claims_kept": 14,
+   "claims_dropped": 0,
+   "cited_claims": 13,
+   "fact_claims": 10,
+   "fact_cited": 10,
+   "wall_ms": 16809,
+   "llm_turns": 3,
+   "tokens_in": 10458,
+   "tokens_out": 2224,
+   "tokens_cached": 1866,
+   "cost_usd_est": 0.0210304,
+   "chains_checked": [
+    "ethereum",
+    "avalanche",
+    "arbitrum",
+    "polygon"
+   ],
+   "chains_unavailable": [
+    "bsc",
+    "base",
+    "optimism",
+    "doge",
+    "litecoin",
+    "bitcoin-cash",
+    "xrp"
+   ]
+  },
+  {
+   "id": "benign-vitalik",
+   "subject": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+   "chain": "ethereum",
+   "bucket": "ordinary",
+   "expected": "benign",
+   "label_source": "Public figure wallet (Vitalik Buterin), widely documented",
+   "status": "done",
+   "band": "low",
+   "score": 0,
+   "confidence": "probable",
+   "claims_total": 13,
+   "claims_kept": 13,
+   "claims_dropped": 0,
+   "cited_claims": 13,
+   "fact_claims": 10,
+   "fact_cited": 10,
+   "wall_ms": 27699,
+   "llm_turns": 3,
+   "tokens_in": 17881,
+   "tokens_out": 2037,
+   "tokens_cached": 17620,
+   "cost_usd_est": 0.0110946,
+   "chains_checked": [
+    "ethereum",
+    "avalanche",
+    "arbitrum",
+    "polygon"
+   ],
+   "chains_unavailable": [
+    "bsc",
+    "base",
+    "optimism",
+    "doge",
+    "litecoin",
+    "bitcoin-cash",
+    "xrp"
+   ]
+  },
+  {
+   "id": "benign-ef",
+   "subject": "0xde0B295669a9FD93d5F28D706ab840DA8d5D5c3a",
+   "chain": "ethereum",
+   "bucket": "ordinary",
+   "expected": "benign",
+   "label_source": "Ethereum Foundation multisig, widely documented",
+   "status": "done",
+   "band": "low",
+   "score": 0,
+   "confidence": "unable_to_assess",
+   "claims_total": 11,
+   "claims_kept": 11,
+   "claims_dropped": 0,
+   "cited_claims": 11,
+   "fact_claims": 6,
+   "fact_cited": 6,
+   "wall_ms": 14929,
+   "llm_turns": 3,
+   "tokens_in": 3066,
+   "tokens_out": 1033,
+   "tokens_cached": 2364,
+   "cost_usd_est": 0.0058575,
+   "chains_checked": [
+    "ethereum",
+    "avalanche",
+    "arbitrum",
+    "polygon"
+   ],
+   "chains_unavailable": [
+    "bsc",
+    "base",
+    "optimism",
+    "doge",
+    "litecoin",
+    "bitcoin-cash",
+    "xrp"
+   ]
+  }
+ ],
+ "summary": {
+  "n": 12,
+  "completed": 12,
+  "citation_coverage": 0.9618,
+  "fact_citation_coverage": 1.0,
+  "claims_kept": 157,
+  "claims_dropped": 0,
+  "group_match_rate": 0.9167,
+  "false_positive_rate": 0.0,
+  "false_positive_subjects": [],
+  "positive_recall": 0.875,
+  "wall_p50_ms": 13225,
+  "wall_p95_ms": 78554,
+  "mean_llm_turns": 3.0,
+  "cache_hit_rate": 0.2338,
+  "total_cost_usd_est": 0.257438,
+  "buckets": {
+   "exploit": {
+    "n": 2,
+    "mean_score": 22.5,
+    "bands": {
+     "low": 1,
+     "elevated": 1
+    }
+   },
+   "victim": {
+    "n": 2,
+    "mean_score": 35.0,
+    "bands": {
+     "elevated": 2
+    }
+   },
+   "collector": {
+    "n": 2,
+    "mean_score": 35.0,
+    "bands": {
+     "elevated": 2
+    }
+   },
+   "exchange": {
+    "n": 2,
+    "mean_score": 0.0,
+    "bands": {
+     "low": 2
+    }
+   },
+   "sanctioned": {
+    "n": 2,
+    "mean_score": 55.0,
+    "bands": {
+     "high": 1,
+     "elevated": 1
+    }
+   },
+   "ordinary": {
+    "n": 2,
+    "mean_score": 0.0,
+    "bands": {
+     "low": 2
+    }
+   }
+  }
+ }
+}

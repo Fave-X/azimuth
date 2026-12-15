@@ -50,7 +50,7 @@ def _balance_for(ctx: RunContext, chain: str, symbol: str,
             return b.amount
     # A TRON overview lists every TRC-20 balance, so a missing token is a real
     # zero. Other adapters do not enumerate token balances, so it is unknown.
-    if ov.token_balances:
+    if ov.chain.value == "tron" or ov.token_balances:
         return Decimal(0)
     return None
 

@@ -19,6 +19,7 @@ from app.api.schemas import AskRequest, InvestigateRequest, InvestigateResponse
 from app.api.sse import encode, hub
 from app.config import settings
 from app.enrich import labels as label_store
+from app import replay as replay_store
 
 router = APIRouter(prefix="/api")
 
@@ -88,8 +89,41 @@ async def investigate(req: InvestigateRequest, request: Request) -> InvestigateR
 
     inv_id = "inv_" + secrets.token_hex(8)
     store = request.app.state.store
+
+    # Zero-key replay: serve the recorded bundle directly, no network at all.
+    bundle = None
+    if mode == "replay" and not nexus.enabled:
+        bundle = replay_store.load(subject.address)
+        if bundle is None:
+            raise HTTPException(
+                status_code=409,
+                detail="replay mode has no recorded run for this subject; "
+                       "use a demo case or run with a Fireworks key")
+
     await store.create_investigation(inv_id, subject.address, subject.chain, utcnow())
     hub.create(inv_id)
+
+    if bundle is not None:
+        result = replay_store.materialise(bundle, inv_id)
+        for ev in bundle.get("evidence", []):
+            if ev.get("evidence_id"):
+                await store.save_evidence(inv_id, ev["evidence_id"], ev)
+        for entry in result.get("routing_log", []):
+            await store.save_routing(inv_id, int(entry.get("turn") or 0), entry)
+        for claim in result.get("claims", []):
+            await store.save_claim(inv_id, claim.get("claim_id", ""), claim)
+        await store.save_result(inv_id, result, result.get("status", "done"), utcnow())
+        await hub.publish(inv_id, "done", {
+            "status": result.get("status", "done"),
+            "metrics": result.get("metrics"),
+            "investigation_id": inv_id,
+            "replay": True,
+        })
+        return InvestigateResponse(
+            investigation_id=inv_id,
+            stream=f"/api/investigations/{inv_id}/stream",
+            mode="replay",
+        )
 
     budget = Budget(
         max_llm_turns=settings.max_llm_turns,

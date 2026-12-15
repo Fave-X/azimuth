@@ -152,6 +152,7 @@ def build_result(ctx: RunContext, summary: str) -> dict[str, Any]:
             "kind": subject.kind if subject else "unknown",
         },
         "status": ctx.status,
+        "error": ctx.error,
         "verdict": ctx.verdict,
         "summary": summary,
         "claims": ctx.claims,

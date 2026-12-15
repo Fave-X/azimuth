@@ -22,6 +22,7 @@ from app.adapters.base import (
     ChainAdapter,
     Direction,
     NormalizedTx,
+    SourceMeta,
     Transfer,
     TransferPage,
 )
@@ -50,7 +51,26 @@ class BitcoinAdapter(ChainAdapter):
 
     def __init__(self) -> None:
         self.http = HttpSource(name="mempool", base_url="https://mempool.space",
-                               cache_ttl_s=settings.cache_ttl_transfers_s, rate_per_s=2.0)
+                               cache_ttl_s=settings.cache_ttl_transfers_s, rate_per_s=2.0,
+                               timeout_s=8.0, attempts=2)
+        # Esplora-compatible fallback: mempool.space has been unreachable from
+        # some networks, and Blockstream serves the same paths.
+        self.fallback = HttpSource(name="blockstream", base_url="https://blockstream.info",
+                                   cache_ttl_s=settings.cache_ttl_transfers_s, rate_per_s=1.5,
+                                   timeout_s=12.0, attempts=2)
+
+    async def aclose(self) -> None:
+        await self.http.aclose()
+        await self.fallback.aclose()
+
+    async def _get(self, path: str, ttl_s: int | None = None):
+        try:
+            return await self.http.get_json(path, ttl_s=ttl_s)
+        except Exception:  # noqa: BLE001
+            payload, meta = await self.fallback.get_json(path, ttl_s=ttl_s)
+            return payload, SourceMeta(
+                name="Blockstream (esplora)", url=meta.url, fetched_at=meta.fetched_at,
+                cache_hit=meta.cache_hit, payload_sha256=meta.payload_sha256)
 
     def explorer_tx_url(self, tx_hash: str) -> str:
         return f"https://mempool.space/tx/{tx_hash}"
@@ -63,10 +83,10 @@ class BitcoinAdapter(ChainAdapter):
 
     async def address_overview(self, address: str) -> AdapterResult:
         try:
-            payload, meta = await self.http.get_json(f"/api/address/{address}",
-                                                     ttl_s=settings.cache_ttl_account_s)
+            payload, meta = await self._get(f"/api/address/{address}",
+                                            ttl_s=settings.cache_ttl_account_s)
         except Exception as exc:  # noqa: BLE001
-            return result_from_error(exc, source="mempool")
+            return result_from_error(exc, source="bitcoin")
         stats = payload.get("chain_stats") or {}
         funded = int(stats.get("funded_txo_sum") or 0)
         spent = int(stats.get("spent_txo_sum") or 0)
@@ -94,9 +114,9 @@ class BitcoinAdapter(ChainAdapter):
         if cursor:
             path += f"/{cursor}"
         try:
-            rows, meta = await self.http.get_json(path)
+            rows, meta = await self._get(path)
         except Exception as exc:  # noqa: BLE001
-            return result_from_error(exc, source="mempool")
+            return result_from_error(exc, source="bitcoin")
 
         transfers: list[Transfer] = []
         for tx in rows or []:
@@ -166,9 +186,9 @@ class BitcoinAdapter(ChainAdapter):
 
     async def tx(self, tx_hash: str) -> AdapterResult:
         try:
-            payload, meta = await self.http.get_json(f"/api/tx/{tx_hash}")
+            payload, meta = await self._get(f"/api/tx/{tx_hash}")
         except Exception as exc:  # noqa: BLE001
-            return result_from_error(exc, source="mempool")
+            return result_from_error(exc, source="bitcoin")
         status = payload.get("status") or {}
         return AdapterResult(ok=True, source=meta, data=NormalizedTx(
             chain=Chain.BITCOIN, tx_hash=tx_hash,
