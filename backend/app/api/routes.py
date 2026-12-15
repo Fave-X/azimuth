@@ -10,7 +10,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
 from app.adapters.registry import registry
-from app.agent import intake, loop
+from app.agent import followup, intake, loop
 from app.agent.context import RunContext
 from app.agent.prompts import PROMPT_VERSION
 from app.agent.states import Budget, utcnow
@@ -170,11 +170,12 @@ async def get_evidence(inv_id: str, evidence_id: str, request: Request) -> dict[
 
 
 @router.post("/investigations/{inv_id}/ask")
-async def ask(inv_id: str, req: AskRequest) -> dict[str, Any]:
-    raise HTTPException(
-        status_code=501,
-        detail="follow-up questions land in Phase 2b; the evidence store is already in place",
-    )
+async def ask(inv_id: str, req: AskRequest, request: Request) -> dict[str, Any]:
+    try:
+        return await followup.answer(request.app.state.store, inv_id, req.question,
+                                     request.app.state.nexus)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="unknown investigation") from exc
 
 
 @router.get("/health")

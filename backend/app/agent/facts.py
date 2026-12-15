@@ -356,7 +356,7 @@ def render_digest(facts: dict[str, Any]) -> str:
         lines.append(
             f"LARGEST_OUTFLOW chain={lo['chain']} amount={fmt_amount(lo['amount'])} {lo['symbol']} "
             f"to={lo['to']} at={_iso(lo['at'])} block={lo['block']} "
-            f"pct_of_balance={pct} balance_now={balance}{usd} "
+            f"share_of_balance_pct={pct} balance_now={balance}{usd} "
             f"tx={lo['tx_hash']} evidence={lo['evidence_id']}")
 
     t = facts["timing"]

@@ -65,8 +65,19 @@ Requirements:
 - Do not use the words: thief, thieves, hacker, stole, stolen, launderer, scammer, fraudster, criminal."""
 
 REPAIR_INSTRUCTION = """Task: repair the report.
-
 The previous attempt had claims removed by the citation validator. Rewrite the claims so that every factual claim cites only the evidence ids listed as valid, and every number appears verbatim in the fact sheet. Return the same JSON shape as before. Do not add new claims about material that is not in the fact sheet."""
+
+FOLLOWUP_INSTRUCTION = """Task: answer a follow-up question using only the stored evidence from this investigation.
+
+Return JSON with exactly these fields:
+{"answer": string, "claims": [{"text": string, "claim_type": "fact"|"inference"|"assessment", "evidence_ids": [string], "confidence": "confirmed"|"probable"|"unverified"|"unable_to_assess"}], "refused": boolean}
+
+Rules:
+- If the stored evidence does not contain the answer, set refused=true and write one sentence saying the stored evidence does not contain it. Do not guess, and do not answer from general knowledge.
+- Cite evidence ids exactly, e.g. "ev_0004". Every fact claim needs at least one.
+- Every number must appear in the stored fact sheet or evidence summaries.
+- No identity, intent, or attribution. Describe behaviour only.
+- No emoji, no advice, no speculation. 2 to 5 sentences."""
 
 FROZEN_PROMPTS = {
     "system": SYSTEM_PROMPT,
@@ -74,4 +85,5 @@ FROZEN_PROMPTS = {
     "query_gen": QUERY_INSTRUCTION,
     "synthesize": SYNTHESIS_INSTRUCTION,
     "repair": REPAIR_INSTRUCTION,
+    "followup": FOLLOWUP_INSTRUCTION,
 }

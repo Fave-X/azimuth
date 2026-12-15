@@ -163,7 +163,7 @@ def build_result(ctx: RunContext, summary: str) -> dict[str, Any]:
             "dropped": ctx.validation.get("dropped", []),
         },
         "flows": describe_flow(transfers),
-        "graph": build_graph(subject.address if subject else "", transfers),
+        "graph": build_graph(subject.address if subject else "", transfers, ctx.labels),
         "timeline": build_timeline(transfers),
         "coverage": ctx.coverage,
         "fact_sheet": to_jsonable(ctx.facts),

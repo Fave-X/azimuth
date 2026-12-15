@@ -290,3 +290,36 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   .routing { padding: 10px 12px; }
   .input-row { flex-direction: column; }
 }
+
+/* ------------------------------------------------------- multi-chain bits */
+.chain-chip {
+  align-self: center; font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em;
+  color: var(--mint); border: 1px solid #2dd4bf44; background: #0d2a2a;
+  border-radius: 999px; padding: 6px 10px; white-space: nowrap;
+}
+.flowgraph {
+  height: 340px; border: 1px solid var(--line); border-radius: 12px;
+  overflow: hidden; background: #0b1219;
+}
+.flowgraph .react-flow__controls button {
+  background: #111821; color: var(--text); border-bottom: 1px solid var(--line);
+}
+.chart { height: 190px; }
+
+.followup-form { display: flex; gap: 8px; margin: 10px 0 4px; }
+.followup-form input {
+  flex: 1; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px;
+  color: var(--text); padding: 9px 12px; font-size: 13px; outline: none;
+}
+.followup-form input:focus { border-color: #2dd4bf88; }
+.followup-form button { padding: 9px 16px; }
+.followup-turns { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.followup-turn {
+  border: 1px solid var(--line); border-left: 2px solid #2dd4bf66; border-radius: 8px;
+  padding: 10px 12px; background: #0d141c;
+}
+.followup-turn.refused { border-left-color: #fbbf2488; }
+.followup-turn .question { margin: 0 0 6px; font-weight: 600; font-size: 13px; }
+.followup-turn .answer { margin: 0; font-size: 13px; }
+.followup-turn footer { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.refusal-note { margin: 6px 0 0; font-size: 11.5px; color: var(--amber); }

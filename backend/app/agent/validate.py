@@ -82,6 +82,18 @@ def allowed_numbers(ctx: RunContext) -> set[Decimal]:
     return values
 
 
+def numbers_from(value: Any) -> set[Decimal]:
+    out: set[Decimal] = set()
+    _collect_numbers(value, out)
+    return out
+
+
+def numbers_from_text(text: str) -> set[Decimal]:
+    out: set[Decimal] = set()
+    _collect_numbers(ADDRESS_RE.sub(" ", text or ""), out)
+    return out
+
+
 def _number_grounded(token: str, allowed: set[Decimal]) -> bool:
     try:
         value = Decimal(token.replace(",", ""))

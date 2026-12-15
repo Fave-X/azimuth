@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from app.adapters.registry import registry
 from app.api.routes import router
 from app.config import ROOT_DIR, settings
+from app.enrich import labels
 from app.nexus.client import NexusClient
 from app.store.db import Store
 
@@ -25,6 +26,8 @@ async def lifespan(app: FastAPI):
     app.state.store = store
     app.state.nexus = NexusClient()
     app.state.tasks = {}
+    # Warm the OFAC SDN cache in the background; never block startup on it.
+    asyncio.create_task(asyncio.to_thread(labels.load))
     try:
         yield
     finally:

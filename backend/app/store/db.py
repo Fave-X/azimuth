@@ -141,6 +141,15 @@ class Store:
             row = await cur.fetchone()
         return json.loads(row["payload_json"]) if row else None
 
+    async def list_evidence(self, inv_id: str) -> list[dict[str, Any]]:
+        assert self._db is not None
+        async with self._lock:
+            cur = await self._db.execute(
+                "SELECT payload_json FROM evidence WHERE inv_id=? ORDER BY evidence_id",
+                (inv_id,))
+            rows = await cur.fetchall()
+        return [json.loads(row["payload_json"]) for row in rows]
+
     async def list_steps(self, inv_id: str) -> list[dict[str, Any]]:
         assert self._db is not None
         async with self._lock:

@@ -2,7 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import CoverageBadges from "./components/CoverageBadges";
 import ClaimCard from "./components/ClaimCard";
 import EvidenceDrawer from "./components/EvidenceDrawer";
+import FlowGraph from "./components/FlowGraph";
+import FollowUpBox from "./components/FollowUpBox";
 import RoutingLog from "./components/RoutingLog";
+import Timeline from "./components/Timeline";
 import VerdictCard from "./components/VerdictCard";
 import { getDemoCases, getEvidence, getHealth, getResult, startInvestigation } from "./api/client";
 import type {
@@ -13,7 +16,7 @@ import type {
   InvestigationResult,
   RoutingEntry,
 } from "./api/types";
-import { explorerTx, fmtAmount, fmtMs, fmtTime, shortAddr } from "./lib/format";
+import { detectChain, fmtMs, fmtTime } from "./lib/format";
 
 const STATES = ["INTAKE", "PREFETCH", "PLAN", "ACT", "OBSERVE", "DECIDE", "SYNTHESIZE", "VALIDATE"];
 
@@ -122,8 +125,13 @@ export default function App() {
     [invId],
   );
 
+  const onFollowupRouting = useCallback((entry: RoutingEntry) => {
+    setResult((prev) => (prev ? { ...prev, routing_log: [...prev.routing_log, entry] } : prev));
+  }, []);
+
   const entries = result?.routing_log ?? routing;
   const claims = result?.claims ?? liveClaims;
+  const chainHint = useMemo(() => detectChain(subject), [subject]);
   const activeIndex = useMemo(() => {
     const last = states[states.length - 1];
     return last ? STATES.indexOf(last) : -1;
@@ -153,8 +161,9 @@ export default function App() {
         <section className="hero">
           <h2>Investigate a wallet</h2>
           <p className="lede">
-            Azimuth queries public chain data, traces the largest outflows, scores the behaviour
-            against a published rubric, and writes a report in which every fact cites a transaction.
+            Azimuth queries public chain data across TRON, EVM, Bitcoin and Solana, traces the
+            largest outflows, scores the behaviour against a published rubric, and writes a report
+            in which every fact cites a transaction.
           </p>
           <form
             className="input-row"
@@ -166,10 +175,11 @@ export default function App() {
             <input
               value={subject}
               onChange={(event) => setSubject(event.target.value)}
-              placeholder="TRON address (T…)"
+              placeholder="TRON (T…), EVM (0x…), Bitcoin (bc1…), Solana (base58)"
               spellCheck={false}
               aria-label="Address to investigate"
             />
+            <span className="chain-chip">{chainHint}</span>
             <button type="submit" disabled={phase === "running" || subject.trim().length < 10}>
               {phase === "running" ? "Investigating…" : "Investigate"}
             </button>
@@ -187,7 +197,7 @@ export default function App() {
                 }}
               >
                 {demo.label}
-                {!demo.available && <span className="demo-tag">2b</span>}
+                {!demo.available && <span className="demo-tag">soon</span>}
               </button>
             ))}
           </div>
@@ -200,9 +210,7 @@ export default function App() {
             {STATES.map((state, index) => (
               <li
                 key={state}
-                className={
-                  index < activeIndex ? "done" : index === activeIndex ? "active" : "pending"
-                }
+                className={index < activeIndex ? "done" : index === activeIndex ? "active" : "pending"}
               >
                 <span className="dot" />
                 {state}
@@ -212,121 +220,101 @@ export default function App() {
         )}
 
         {result && (
-          <>
-            <div className="result-grid">
-              <div className="col">
-                <VerdictCard
-                  verdict={result.verdict}
-                  address={result.subject.address}
-                  chain={result.subject.chain}
-                  createdAt={result.created_at}
-                  status={result.status}
+          <div className="result-grid">
+            <div className="col">
+              <VerdictCard
+                verdict={result.verdict}
+                address={result.subject.address}
+                chain={result.subject.chain}
+                createdAt={result.created_at}
+                status={result.status}
+              />
+
+              <section className="panel">
+                <h3>Summary</h3>
+                <p className="summary-text">{result.summary}</p>
+                <div className="metric-strip">
+                  <span><b>{fmtMs(result.metrics.wall_clock_ms)}</b> wall clock</span>
+                  <span><b>{result.metrics.llm_turns}</b> LLM turns</span>
+                  <span><b>{result.metrics.tool_calls}</b> tool calls</span>
+                  <span><b>{result.metrics.claims_kept}</b> claims</span>
+                  <span><b>{result.metrics.claims_dropped}</b> dropped</span>
+                </div>
+                {result.validation.claims_dropped > 0 && (
+                  <p className="validator-note">
+                    The citation validator removed {result.validation.claims_dropped} claim
+                    {result.validation.claims_dropped === 1 ? "" : "s"} before display
+                    {Object.keys(result.validation.drop_reasons).length > 0 &&
+                      ` (${Object.entries(result.validation.drop_reasons)
+                        .map(([reason, count]) => `${reason} ×${count}`)
+                        .join(", ")})`}
+                    .
+                  </p>
+                )}
+              </section>
+
+              <section className="panel">
+                <h3>Claims</h3>
+                <div className="claims">
+                  {claims.map((claim) => (
+                    <ClaimCard key={claim.claim_id} claim={claim} onEvidence={openEvidence} />
+                  ))}
+                  {claims.length === 0 && <p className="muted">no claim survived validation</p>}
+                </div>
+              </section>
+
+              {invId && (
+                <FollowUpBox
+                  invId={invId}
+                  onEvidence={openEvidence}
+                  onRouting={onFollowupRouting}
                 />
-
-                <section className="panel">
-                  <h3>Summary</h3>
-                  <p className="summary-text">{result.summary}</p>
-                  <div className="metric-strip">
-                    <span><b>{fmtMs(result.metrics.wall_clock_ms)}</b> wall clock</span>
-                    <span><b>{result.metrics.llm_turns}</b> LLM turns</span>
-                    <span><b>{result.metrics.tool_calls}</b> tool calls</span>
-                    <span><b>{result.metrics.claims_kept}</b> claims</span>
-                    <span><b>{result.metrics.claims_dropped}</b> dropped</span>
-                  </div>
-                  {result.validation.claims_dropped > 0 && (
-                    <p className="validator-note">
-                      The citation validator removed {result.validation.claims_dropped} claim
-                      {result.validation.claims_dropped === 1 ? "" : "s"} before display
-                      {Object.keys(result.validation.drop_reasons).length > 0 &&
-                        ` (${Object.entries(result.validation.drop_reasons)
-                          .map(([reason, count]) => `${reason} ×${count}`)
-                          .join(", ")})`}
-                      .
-                    </p>
-                  )}
-                </section>
-
-                <section className="panel">
-                  <h3>Claims</h3>
-                  <div className="claims">
-                    {claims.map((claim) => (
-                      <ClaimCard key={claim.claim_id} claim={claim} onEvidence={openEvidence} />
-                    ))}
-                    {claims.length === 0 && <p className="muted">no claim survived validation</p>}
-                  </div>
-                </section>
-              </div>
-
-              <div className="col">
-                <CoverageBadges coverage={result.coverage} />
-
-                <section className="panel">
-                  <h3>Largest flows</h3>
-                  <ul className="flows">
-                    {result.flows.map((flow) => (
-                      <li key={`${flow.tx_hash}-${flow.amount}`}>
-                        <span className={`dir dir-${flow.direction}`}>
-                          {flow.direction === "out" ? "→" : "←"}
-                        </span>
-                        <span className="amount mono">
-                          {fmtAmount(flow.amount)} {flow.symbol}
-                        </span>
-                        <span className="muted mono">{shortAddr(flow.counterparty, 8, 6)}</span>
-                        <a
-                          className="tx-link mono"
-                          href={explorerTx(result.subject.chain, flow.tx_hash)}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          {flow.tx_hash.slice(0, 10)}…
-                        </a>
-                      </li>
-                    ))}
-                    {result.flows.length === 0 && <li className="muted">no transfers</li>}
-                  </ul>
-                </section>
-
-                <section className="panel">
-                  <h3>Activity ({result.timeline.symbol ?? "—"})</h3>
-                  <div className="timeline">
-                    {result.timeline.buckets.slice(-24).map((bucket) => {
-                      const max = Math.max(
-                        ...result.timeline.buckets.map((b) => Math.max(b.in, b.out)),
-                        1,
-                      );
-                      return (
-                        <div key={bucket.date} className="bar-group" title={`${bucket.date} · in ${bucket.in} · out ${bucket.out}`}>
-                          <div className="bar bar-in" style={{ height: `${(bucket.in / max) * 100}%` }} />
-                          <div className="bar bar-out" style={{ height: `${(bucket.out / max) * 100}%` }} />
-                        </div>
-                      );
-                    })}
-                    {result.timeline.buckets.length === 0 && <p className="muted">no activity</p>}
-                  </div>
-                  <p className="muted small">
-                    {result.timeline.buckets.length} day{bucketSuffix(result.timeline.buckets.length)} with activity
-                  </p>
-                </section>
-
-                <section className="panel">
-                  <h3>Run notes</h3>
-                  <ul className="notes">
-                    {result.notes.map((note) => (
-                      <li key={note}>{note}</li>
-                    ))}
-                    {result.warnings.map((warning) => (
-                      <li key={warning} className="warn">{warning}</li>
-                    ))}
-                  </ul>
-                  <p className="muted small">
-                    {health?.prompt_version ? `prompt ${health.prompt_version} · ` : ""}
-                    {result.metrics.models_served.join(" · ")}
-                  </p>
-                  <p className="muted small">started {fmtTime(result.created_at)}</p>
-                </section>
-              </div>
+              )}
             </div>
-          </>
+
+            <div className="col">
+              <CoverageBadges coverage={result.coverage} />
+
+              <section className="panel">
+                <h3>Fund flow</h3>
+                <FlowGraph
+                  nodes={result.graph.nodes}
+                  edges={result.graph.edges}
+                  onEvidence={openEvidence}
+                />
+                <p className="muted small">
+                  Edge width scales with log(value); colour marks the asset. Click an edge for its
+                  evidence.
+                </p>
+              </section>
+
+              <section className="panel">
+                <h3>Activity</h3>
+                <Timeline
+                  symbol={result.timeline.symbol}
+                  basis={result.timeline.basis}
+                  buckets={result.timeline.buckets}
+                />
+              </section>
+
+              <section className="panel">
+                <h3>Run notes</h3>
+                <ul className="notes">
+                  {result.notes.map((note) => (
+                    <li key={note}>{note}</li>
+                  ))}
+                  {result.warnings.map((warning) => (
+                    <li key={warning} className="warn">{warning}</li>
+                  ))}
+                </ul>
+                <p className="muted small">
+                  {health?.prompt_version ? `prompt ${health.prompt_version} · ` : ""}
+                  {result.metrics.models_served.join(" · ")}
+                </p>
+                <p className="muted small">started {fmtTime(result.created_at)}</p>
+              </section>
+            </div>
+          </div>
         )}
       </main>
 
@@ -343,8 +331,4 @@ export default function App() {
       />
     </div>
   );
-}
-
-function bucketSuffix(count: number): string {
-  return count === 1 ? "" : "s";
 }

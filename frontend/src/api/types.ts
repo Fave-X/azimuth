@@ -54,13 +54,48 @@ export type Verdict = {
 
 export type Flow = {
   direction: "in" | "out" | "self";
+  chain: string;
   symbol: string;
   amount: number;
   amount_text: string;
+  usd_value: number | null;
+  usd_basis: string;
   counterparty: string;
   at: string;
   tx_hash: string;
   evidence_id: string;
+};
+
+export type GraphNode = {
+  id: string;
+  address: string;
+  hop: number;
+  kind: string;
+  label: string;
+  label_class: string;
+  chain: string;
+};
+
+export type GraphEdge = {
+  from: string;
+  to: string;
+  symbol: string;
+  chain: string;
+  count: number;
+  amount: number;
+  usd_value: number | null;
+  usd_basis: string;
+  tx_hashes: string[];
+  evidence_ids: string[];
+};
+
+export type TimelineBucket = {
+  date: string;
+  in: number;
+  out: number;
+  usd_in: number;
+  usd_out: number;
+  count: number;
 };
 
 export type Metrics = {
@@ -94,25 +129,15 @@ export type InvestigationResult = {
     dropped: { claim_id: string; reason: string; text: string }[];
   };
   flows: Flow[];
-  graph: {
-    nodes: { id: string; hop: number; kind: string; label: string }[];
-    edges: {
-      from: string;
-      to: string;
-      symbol: string;
-      count: number;
-      amount: number;
-      tx_hashes: string[];
-      evidence_ids: string[];
-    }[];
-  };
-  timeline: { symbol: string | null; buckets: { date: string; in: number; out: number; count: number }[] };
+  graph: { nodes: GraphNode[]; edges: GraphEdge[] };
+  timeline: { symbol: string | null; basis: string; buckets: TimelineBucket[] };
   coverage: Coverage;
   routing_log: RoutingEntry[];
   metrics: Metrics;
   warnings: string[];
   notes: string[];
   steps: { seq: number; state: string; at: string }[];
+  followups?: { question: string; answer: string; refused: boolean; at: string }[];
 };
 
 export type Evidence = {
@@ -128,6 +153,16 @@ export type Evidence = {
   query: Record<string, unknown>;
   payload_sha256: string;
   summary: string;
+};
+
+export type FollowUpResponse = {
+  investigation_id: string;
+  answer: string;
+  claims: Claim[];
+  evidence_ids: string[];
+  refused: boolean;
+  refusal_reason: string | null;
+  routing: RoutingEntry | null;
 };
 
 export type DemoCase = {
@@ -146,4 +181,5 @@ export type Health = {
   keys: Record<string, boolean>;
   lanes: { auto: string; fast: string };
   prompt_version: string;
+  sanctions?: { available: boolean; fetched_at: string | null; counts: Record<string, number> };
 };
