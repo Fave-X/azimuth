@@ -1,4 +1,17 @@
-# Evaluation — latency A/B (synthesize lane)
+# Evaluation
+
+Two measurements, kept separate on purpose:
+
+1. **Latency A/B (prompt v1, commit `37f673e`)** — the same synthesis call on the `auto` lane versus the Ultra-fast pin, replayed over identical fixtures.
+2. **12-subject golden set (prompt v2, commit `7287177`)** — live investigations across EVM, TRON and Bitcoin, scored by the deterministic rubric.
+
+Prompt/tool version disclosure (D17): the A/B benchmark ran on the **v1** frozen prefix with fingerprint `0e68e8b09a0dab42`. Stage 2b-1 added multi-chain tool schemas and bumped the frozen prefix to **v2**, fingerprint `a547932cc578d382`. That bump resets the provider prompt cache by design; the v1 cache numbers below are not comparable to v2 runs.
+
+Every table on this page is generated from `docs/eval_runs.json` and `docs/golden_eval_runs.json` by `scripts/run_eval.py --docs`. No number is hand-typed.
+
+---
+
+## Part 1 — Latency A/B (prompt v1)
 
 Run date: **2026-12-15T12:01:30+00:00** · subject `TXPryvpXUqruHnx4hbgXrDYKN8wTkfMq73` · 5 runs per arm, alternating A,B,A,B,…
 
@@ -76,3 +89,74 @@ If cost is the binding constraint rather than latency, auto's `glm-5p3-flash` pa
 - Input token counts differ between models for the same prompt text (different tokenizers). Costs are computed per served model, so this is a billing difference, not a prompt difference; the prompt fingerprint is identical.
 - The Ultra-fast pin is a premium mode: it is faster per token but priced higher. The cost column is the trade, not a footnote.
 - Provider queueing and warm-up still contribute variance; alternating order reduces but does not remove it.
+
+## Part 2 — 12-subject golden set (prompt v2)
+
+Run date: **2026-12-15T15:26:57+00:00** · prompt **v2** · fingerprint `a547932cc578d382` · data mode `live`
+
+Expected groups: `benign` means a score below 20; `elevated_or_higher` means 20 or above. Labels come from the cited public source per row, never from model output.
+
+| id | chain | bucket | expected | status | band | score | confidence | claims kept/total | dropped | fact claims cited | wall ms | turns | cost est. |
+|---|---|---|---|---|---|---:|---|---|---:|---|---:|---:|---:|
+| exploit-evm | ethereum | exploit | elevated_or_higher | done | low | 15 | probable | 14/14 | 0 | 9/9 | 13,225 | 3 | $0.027833 |
+| exploit-btc | bitcoin | exploit | elevated_or_higher | done | elevated | 30 | confirmed | 12/12 | 0 | 10/10 | 78,554 | 3 | $0.012401 |
+| victim-2a | tron | victim | elevated_or_higher | done | elevated | 40 | confirmed | 12/12 | 0 | 10/10 | 7,680 | 3 | $0.021992 |
+| victim-25oct | tron | victim | elevated_or_higher | done | elevated | 30 | probable | 13/13 | 0 | 10/10 | 7,749 | 3 | $0.021951 |
+| collector-fee | tron | collector | elevated_or_higher | done | elevated | 30 | probable | 14/14 | 0 | 11/11 | 8,209 | 3 | $0.022523 |
+| collector-tjcy | tron | collector | elevated_or_higher | done | elevated | 40 | confirmed | 13/13 | 0 | 10/10 | 8,069 | 3 | $0.023006 |
+| exchange-binance14 | ethereum | exchange | benign | done | low | 0 | probable | 13/13 | 0 | 10/10 | 16,459 | 3 | $0.038956 |
+| exchange-bybit | tron | exchange | benign | done | low | 0 | probable | 14/14 | 0 | 10/10 | 11,340 | 3 | $0.024059 |
+| sanctioned-eth | ethereum | sanctioned | elevated_or_higher | done | high | 70 | probable | 14/14 | 0 | 10/10 | 24,180 | 3 | $0.026735 |
+| sanctioned-eth-2 | ethereum | sanctioned | elevated_or_higher | done | elevated | 40 | probable | 14/14 | 0 | 10/10 | 16,809 | 3 | $0.021030 |
+| benign-vitalik | ethereum | ordinary | benign | done | low | 0 | probable | 13/13 | 0 | 10/10 | 27,699 | 3 | $0.011095 |
+| benign-ef | ethereum | ordinary | benign | done | low | 0 | unable_to_assess | 11/11 | 0 | 6/6 | 14,929 | 3 | $0.005857 |
+
+### Golden-set metrics
+
+| metric | value | provenance |
+|---|---:|---|
+| subjects completed | 12/12 | measured |
+| claims kept / dropped | 157 / 0 | measured |
+| fact-claim citation coverage | 1.0 | measured |
+| all-claim citation coverage | 0.9618 | measured |
+| group match rate | 0.9167 | measured |
+| positive recall (score ≥ 20) | 0.875 | measured |
+| false-positive rate (benign ≥ 50) | 0.0 | measured |
+| wall p50 / p95 | 13225 ms / 78554 ms | measured |
+| mean LLM turns | 3.0 | measured |
+| cache-hit rate | 0.2338 | measured (provider-reported) |
+| total cost | $0.257438 | estimated |
+
+### Verdict distribution by bucket
+
+| bucket | n | mean score | bands |
+|---|---:|---:|---|
+| exploit | 2 | 22.5 | elevated×1, low×1 |
+| victim | 2 | 35.0 | elevated×2 |
+| collector | 2 | 35.0 | elevated×2 |
+| exchange | 2 | 0.0 | low×2 |
+| sanctioned | 2 | 55.0 | elevated×1, high×1 |
+| ordinary | 2 | 0.0 | low×2 |
+
+### Rubric calibration observation
+
+The current rubric misses the expected group on 1 of 12 subjects: `exploit-evm` scored 15 (low). No weight was changed to move any case.
+
+Known structural gaps that explain the misses without tuning: a single mixer exit carries R3 at 15, below the 20 elevated threshold; token-balance share is unknown on EVM free-tier data, so R2 cannot fire on token outflows there; the rubric scores observed behaviour, not external attribution.
+
+### Measured vs estimated (golden set)
+
+| field | provenance |
+|---|---|
+| status, band, score, confidence | deterministic rubric output |
+| claims kept/dropped, fact citation | measured |
+| wall ms, LLM turns, tokens, cache status | measured |
+| cost est. | estimated from the price table |
+
+### Limits of the golden set
+
+- 12 subjects, hand-labelled; small n, and labels are public-source labels, not adjudicated ground truth.
+- `auto` may route different turns to different models; the per-run model ids are in the raw JSON (`docs/golden_eval_runs.json`).
+- Chain-data latency is live and therefore includes provider variance; p95 is dominated by a Bitcoin run that fell back to Blockstream after mempool.space connect timeouts.
+- The set mixes EVM, TRON and Bitcoin; it does not cover Solana or THORChain as subjects.
+- Sanctioned coverage is two OFAC Ethereum addresses. A TRON sanctioned address was inactive, and a Bitcoin candidate could not be verified while mempool.space was unreachable; the substitution is recorded here rather than presented as an ETH+BTC pair.

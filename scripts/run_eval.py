@@ -44,6 +44,7 @@ FIXTURES = BACKEND_DIR / "tests" / "fixtures" / "trongrid"
 OUT = ROOT / "docs" / "EVALUATION.md"
 RAW_OUT = ROOT / "docs" / "eval_runs.json"
 GOLDEN_OUT = ROOT / "docs" / "golden_eval_runs.json"
+EVAL_OUT = ROOT / "docs" / "EVALUATION.md"
 
 
 class ProtocolError(RuntimeError):
@@ -601,7 +602,148 @@ async def golden_main(report_only: bool) -> None:
     await nexus.aclose()
 
 
+def build_golden_report(blob: dict[str, Any]) -> str:
+    rows = blob["rows"]
+    summary = blob["summary"]
+    lines: list[str] = []
+    lines.append("## Part 2 — 12-subject golden set (prompt v2)")
+    lines.append("")
+    lines.append(f"Run date: **{blob['run_at']}** · prompt **{blob['prompt_version']}** · "
+                 f"fingerprint `{blob['prompt_fingerprint']}` · data mode `{blob['data_mode']}`")
+    lines.append("")
+    lines.append("Expected groups: `benign` means a score below 20; `elevated_or_higher` means 20 "
+                 "or above. Labels come from the cited public source per row, never from model "
+                 "output.")
+    lines.append("")
+    lines.append("| id | chain | bucket | expected | status | band | score | confidence | claims kept/total | dropped | fact claims cited | wall ms | turns | cost est. |")
+    lines.append("|---|---|---|---|---|---|---:|---|---|---:|---|---:|---:|---:|")
+    for row in rows:
+        lines.append(
+            f"| {row['id']} | {row['chain']} | {row['bucket']} | {row['expected']} | "
+            f"{row['status']} | {row['band']} | {row['score']} | {row['confidence']} | "
+            f"{row['claims_kept']}/{row['claims_total']} | {row['claims_dropped']} | "
+            f"{row.get('fact_cited', 0)}/{row.get('fact_claims', 0)} | {row['wall_ms']:,} | "
+            f"{row['llm_turns']} | ${row['cost_usd_est']:.6f} |"
+            if row.get("cost_usd_est") is not None else
+            f"| {row['id']} | {row['chain']} | {row['bucket']} | {row['expected']} | "
+            f"{row['status']} | {row['band']} | {row['score']} | {row['confidence']} | "
+            f"{row['claims_kept']}/{row['claims_total']} | {row['claims_dropped']} | "
+            f"{row.get('fact_cited', 0)}/{row.get('fact_claims', 0)} | {row['wall_ms']:,} | "
+            f"{row['llm_turns']} | n/a |")
+    lines.append("")
+    lines.append("### Golden-set metrics")
+    lines.append("")
+    lines.append("| metric | value | provenance |")
+    lines.append("|---|---:|---|")
+    lines.append(f"| subjects completed | {summary['completed']}/{summary['n']} | measured |")
+    lines.append(f"| claims kept / dropped | {summary['claims_kept']} / {summary['claims_dropped']} | measured |")
+    lines.append(f"| fact-claim citation coverage | {summary['fact_citation_coverage']} | measured |")
+    lines.append(f"| all-claim citation coverage | {summary['citation_coverage']} | measured |")
+    lines.append(f"| group match rate | {summary['group_match_rate']} | measured |")
+    lines.append(f"| positive recall (score ≥ 20) | {summary['positive_recall']} | measured |")
+    lines.append(f"| false-positive rate (benign ≥ 50) | {summary['false_positive_rate']} | measured |")
+    lines.append(f"| wall p50 / p95 | {summary['wall_p50_ms']} ms / {summary['wall_p95_ms']} ms | measured |")
+    lines.append(f"| mean LLM turns | {summary['mean_llm_turns']} | measured |")
+    lines.append(f"| cache-hit rate | {summary['cache_hit_rate']} | measured (provider-reported) |")
+    lines.append(f"| total cost | ${summary['total_cost_usd_est']} | estimated |")
+    lines.append("")
+    lines.append("### Verdict distribution by bucket")
+    lines.append("")
+    lines.append("| bucket | n | mean score | bands |")
+    lines.append("|---|---:|---:|---|")
+    for name, bucket in summary["buckets"].items():
+        bands = ", ".join(f"{band}×{count}" for band, count in sorted(bucket["bands"].items(),
+                                                                     key=lambda kv: str(kv[0])))
+        lines.append(f"| {name} | {bucket['n']} | {bucket['mean_score']} | {bands} |")
+    lines.append("")
+    misses = [row for row in rows
+              if (row["expected"] == "benign") != ((row["score"] or 0) < 20)]
+    lines.append("### Rubric calibration observation")
+    lines.append("")
+    if misses:
+        lines.append("The current rubric misses the expected group on "
+                     f"{len(misses)} of {len(rows)} subjects: "
+                     + "; ".join(f"`{row['id']}` scored {row['score']} ({row['band']})" for row in misses)
+                     + ". No weight was changed to move any case.")
+    else:
+        lines.append("No group miss on this set. No weight was changed to achieve it.")
+    lines.append("")
+    lines.append("Known structural gaps that explain the misses without tuning: a single mixer exit "
+                 "carries R3 at 15, below the 20 elevated threshold; token-balance share is unknown "
+                 "on EVM free-tier data, so R2 cannot fire on token outflows there; the rubric "
+                 "scores observed behaviour, not external attribution.")
+    lines.append("")
+    lines.append("### Measured vs estimated (golden set)")
+    lines.append("")
+    lines.append("| field | provenance |")
+    lines.append("|---|---|")
+    lines.append("| status, band, score, confidence | deterministic rubric output |")
+    lines.append("| claims kept/dropped, fact citation | measured |")
+    lines.append("| wall ms, LLM turns, tokens, cache status | measured |")
+    lines.append("| cost est. | estimated from the price table |")
+    lines.append("")
+    lines.append("### Limits of the golden set")
+    lines.append("")
+    lines.append("- 12 subjects, hand-labelled; small n, and labels are public-source labels, not "
+                 "adjudicated ground truth.")
+    lines.append("- `auto` may route different turns to different models; the per-run model ids are "
+                 "in the raw JSON (`docs/golden_eval_runs.json`).")
+    lines.append("- Chain-data latency is live and therefore includes provider variance; p95 is "
+                 "dominated by a Bitcoin run that fell back to Blockstream after mempool.space "
+                 "connect timeouts.")
+    lines.append("- The set mixes EVM, TRON and Bitcoin; it does not cover Solana or THORChain as "
+                 "subjects.")
+    lines.append("- Sanctioned coverage is two OFAC Ethereum addresses. A TRON sanctioned address "
+                 "was inactive, and a Bitcoin candidate could not be verified while mempool.space "
+                 "was unreachable; the substitution is recorded here rather than presented as an "
+                 "ETH+BTC pair.")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def build_evaluation_docs() -> str:
+    ab = _json.loads(RAW_OUT.read_text(encoding="utf-8"))
+    golden = _json.loads(GOLDEN_OUT.read_text(encoding="utf-8"))
+    ab_report = build_report(ab["rows"], ab["started_at"], ab["fingerprint"], ab["manifest"])
+    ab_body = ab_report.split("\n", 1)[1] if "\n" in ab_report else ab_report
+
+    header = [
+        "# Evaluation",
+        "",
+        "Two measurements, kept separate on purpose:",
+        "",
+        "1. **Latency A/B (prompt v1, commit `37f673e`)** — the same synthesis call on the `auto` "
+        "lane versus the Ultra-fast pin, replayed over identical fixtures.",
+        "2. **12-subject golden set (prompt v2, commit `7287177`)** — live investigations across "
+        "EVM, TRON and Bitcoin, scored by the deterministic rubric.",
+        "",
+        "Prompt/tool version disclosure (D17): the A/B benchmark ran on the **v1** frozen prefix "
+        "with fingerprint `0e68e8b09a0dab42`. Stage 2b-1 added multi-chain tool schemas and bumped "
+        "the frozen prefix to **v2**, fingerprint `a547932cc578d382`. That bump resets the provider "
+        "prompt cache by design; the v1 cache numbers below are not comparable to v2 runs.",
+        "",
+        "Every table on this page is generated from `docs/eval_runs.json` and "
+        "`docs/golden_eval_runs.json` by `scripts/run_eval.py --docs`. No number is hand-typed.",
+        "",
+        "---",
+        "",
+        "## Part 1 — Latency A/B (prompt v1)",
+        "",
+    ]
+    return "\n".join(header) + ab_body + "\n" + build_golden_report(golden)
+
+
+async def docs_main() -> None:
+    if not RAW_OUT.exists() or not GOLDEN_OUT.exists():
+        raise SystemExit("both eval JSON files are required")
+    EVAL_OUT.write_text(build_evaluation_docs(), encoding="utf-8")
+    print(f"wrote {EVAL_OUT}")
+
+
 async def main() -> None:
+    if "--docs" in sys.argv:
+        await docs_main()
+        return
     if "--golden" in sys.argv:
         await golden_main(report_only="--report-only" in sys.argv)
         return
