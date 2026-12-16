@@ -1,5 +1,6 @@
 import {
   AlertTriangle,
+  Clock,
   Download,
   FileCheck,
   FileJson,
@@ -10,7 +11,7 @@ import {
   Wallet,
 } from "lucide-react";
 import type { FactSheetFlow, InvestigationResult } from "../api/types";
-import { fmtCost, fmtMs, fmtTime } from "../lib/format";
+import { fmtAmount, fmtCost, fmtDateTimeParts, fmtMs, fmtTime } from "../lib/format";
 import CopyButton from "./CopyButton";
 import CoverageScore from "./CoverageScore";
 import TokenSummaryTable, { type SelectedFlow } from "./TokenSummaryTable";
@@ -63,6 +64,49 @@ function humanize(value: string): string {
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }
 
+function latestActivity(result: InvestigationResult): {
+  timestamp: string;
+  direction: "in" | "out" | "self" | "tx";
+  amount: number;
+  symbol: string;
+} | null {
+  const candidates: { timestamp: string; direction: "in" | "out" | "self" | "tx"; amount: number; symbol: string }[] = [];
+  for (const transfer of result.transfers ?? []) {
+    if (transfer.timestamp) {
+      candidates.push({
+        timestamp: transfer.timestamp,
+        direction: transfer.direction,
+        amount: transfer.amount,
+        symbol: transfer.symbol,
+      });
+    }
+  }
+  for (const flow of result.flows ?? []) {
+    if (flow.at) {
+      candidates.push({
+        timestamp: flow.at,
+        direction: flow.direction,
+        amount: flow.amount,
+        symbol: flow.symbol,
+      });
+    }
+  }
+  if (candidates.length === 0 && result.tx?.timestamp) {
+    return {
+      timestamp: result.tx.timestamp,
+      direction: "tx",
+      amount: result.tx.value ?? 0,
+      symbol: result.tx.symbol ?? "",
+    };
+  }
+  if (candidates.length === 0) return null;
+  return candidates.reduce((latest, candidate) => {
+    const latestMs = new Date(latest.timestamp).getTime();
+    const candidateMs = new Date(candidate.timestamp).getTime();
+    return candidateMs > latestMs ? candidate : latest;
+  });
+}
+
 export default function ReportHeader({
   result,
   selectedFlow,
@@ -74,6 +118,16 @@ export default function ReportHeader({
   const BandIcon = band.icon;
   const isTx = result.subject.kind === "tx";
   const claimsDropped = result.validation.claims_dropped;
+  const latest = latestActivity(result);
+  const latestWhen = latest ? fmtDateTimeParts(latest.timestamp) : null;
+  const latestDirection =
+    latest?.direction === "in"
+      ? { label: "Inbound", tone: "border-az-safe-border bg-az-safe-soft text-az-safe" }
+      : latest?.direction === "out"
+        ? { label: "Outbound", tone: "border-az-coral-border bg-az-coral-soft text-az-coral" }
+        : latest?.direction === "self"
+          ? { label: "Self", tone: "border-az-hairline bg-white text-az-muted" }
+          : { label: "Transaction", tone: "border-az-indigo/15 bg-az-indigo-soft text-az-indigo-tint" };
 
   return (
     <header className="border-b border-az-hairline px-5 py-6 sm:px-7 sm:py-7">
@@ -144,6 +198,24 @@ export default function ReportHeader({
         </span>
         <CopyButton value={result.subject.address} label="Copy" />
       </div>
+
+      {latest && latestWhen && (
+        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-az-hairline bg-az-subtle px-3.5 py-2.5 text-xs text-az-body">
+          <span className="inline-flex items-center gap-1.5 font-semibold text-az-ink">
+            <Clock size={14} strokeWidth={1.5} className="text-az-indigo" />
+            Latest activity
+          </span>
+          <span className="font-mono text-az-body tabular-nums">
+            {latestWhen.date} · {latestWhen.time}
+          </span>
+          <span className={`rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-semibold ${latestDirection.tone}`}>
+            {latestDirection.label}
+          </span>
+          <span className="font-mono font-semibold text-az-ink tabular-nums">
+            {fmtAmount(latest.amount)} {latest.symbol}
+          </span>
+        </div>
+      )}
 
       <section className="mt-6">
         <h2 className="text-sm font-semibold text-az-ink">Executive summary</h2>

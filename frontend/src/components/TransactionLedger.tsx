@@ -24,6 +24,14 @@ type Props = {
   labels: Record<string, CounterpartyLabel>;
 };
 
+type SortMode = "newest" | "oldest" | "largest";
+
+const SORT_OPTIONS: { id: SortMode; label: string }[] = [
+  { id: "newest", label: "Newest first" },
+  { id: "oldest", label: "Oldest first" },
+  { id: "largest", label: "Largest amount" },
+];
+
 function timestampMs(value: string | null | undefined): number {
   if (!value) return 0;
   const parsed = new Date(value).getTime();
@@ -49,6 +57,7 @@ export default function TransactionLedger({
 }: Props) {
   const [query, setQuery] = useState("");
   const [visibleCount, setVisibleCount] = useState(25);
+  const [sortMode, setSortMode] = useState<SortMode>("newest");
 
   const usingFallback = !(transfers && transfers.length > 0) && fallbackFlows.length > 0;
 
@@ -71,10 +80,17 @@ export default function TransactionLedger({
     }));
   }, [transfers, fallbackFlows, subjectAddress]);
 
-  const sortedRows = useMemo(
-    () => [...rows].sort((a, b) => timestampMs(b.timestamp) - timestampMs(a.timestamp)),
-    [rows],
-  );
+  const sortedRows = useMemo(() => {
+    const copy = [...rows];
+    if (sortMode === "largest") {
+      copy.sort((a, b) => b.amount - a.amount || timestampMs(b.timestamp) - timestampMs(a.timestamp));
+    } else if (sortMode === "oldest") {
+      copy.sort((a, b) => timestampMs(a.timestamp) - timestampMs(b.timestamp));
+    } else {
+      copy.sort((a, b) => timestampMs(b.timestamp) - timestampMs(a.timestamp));
+    }
+    return copy;
+  }, [rows, sortMode]);
 
   const normalizedQuery = query.trim().toLowerCase();
 
@@ -112,7 +128,7 @@ export default function TransactionLedger({
 
   useEffect(() => {
     setVisibleCount(25);
-  }, [normalizedQuery, selectedFlow?.chain, selectedFlow?.symbol]);
+  }, [normalizedQuery, selectedFlow?.chain, selectedFlow?.symbol, sortMode]);
 
   const visibleRows = filtered.slice(0, visibleCount);
   const remaining = filtered.length - visibleRows.length;
@@ -141,7 +157,7 @@ export default function TransactionLedger({
           </span>
         </div>
 
-        <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="mt-3 flex flex-col gap-2 lg:flex-row lg:items-center">
           <div className="relative min-w-0 flex-1">
             <Search
               size={15}
@@ -165,6 +181,32 @@ export default function TransactionLedger({
                 <X size={14} strokeWidth={1.5} />
               </button>
             )}
+          </div>
+
+          <div
+            className="inline-flex shrink-0 rounded-xl border border-az-hairline bg-az-subtle p-1"
+            role="group"
+            aria-label="Sort transactions"
+          >
+            {SORT_OPTIONS.map((option) => {
+              const active = sortMode === option.id;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setSortMode(option.id)}
+                  className={[
+                    "rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition-colors",
+                    active
+                      ? "border border-az-hairline bg-white text-az-indigo-tint shadow-sm"
+                      : "border border-transparent text-az-muted hover:text-az-ink",
+                  ].join(" ")}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
           </div>
 
           {selectedFlow && (
@@ -256,15 +298,20 @@ export default function TransactionLedger({
                       </td>
 
                       <td className="whitespace-nowrap px-4 py-3">
-                        <div className="font-mono text-xs font-semibold text-az-ink tabular-nums">
-                          {fmtAmount(row.amount)}{" "}
-                          <span className="font-medium text-az-body">{row.symbol}</span>
+                        <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 font-mono text-xs tabular-nums">
+                          <span className="font-semibold text-az-ink">
+                            {fmtAmount(row.amount)}{" "}
+                            <span className="font-medium text-az-body">{row.symbol}</span>
+                          </span>
+                          {row.usd_value !== null && (
+                            <span
+                              className="text-[11px] text-az-muted"
+                              title="Current spot USD value"
+                            >
+                              · {fmtUsd(row.usd_value)}
+                            </span>
+                          )}
                         </div>
-                        {row.usd_value !== null && (
-                          <div className="mt-0.5 font-mono text-[11px] text-az-muted tabular-nums">
-                            {fmtUsd(row.usd_value)} spot
-                          </div>
-                        )}
                       </td>
 
                       <td className="px-4 py-3">

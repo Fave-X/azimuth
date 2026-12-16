@@ -1,6 +1,6 @@
 import { Coins } from "lucide-react";
 import type { FactSheetFlow } from "../api/types";
-import { chainDisplay, fmtAmount, fmtSignedAmount, shortAddr } from "../lib/format";
+import { chainDisplay, fmtAmount, fmtSignedAmount, fmtUsd, shortAddr } from "../lib/format";
 
 export type SelectedFlow = { chain: string; symbol: string };
 
@@ -9,6 +9,9 @@ type Props = {
   selectedFlow: SelectedFlow | null;
   onSelectFlow: (flow: FactSheetFlow) => void;
 };
+
+const usdCell = (value: number | null | undefined): string =>
+  value === null || value === undefined ? "—" : fmtUsd(value);
 
 export default function TokenSummaryTable({ flows, selectedFlow, onSelectFlow }: Props) {
   if (flows.length === 0) {
@@ -30,22 +33,40 @@ export default function TokenSummaryTable({ flows, selectedFlow, onSelectFlow }:
           Token summary
         </h3>
         <p className="text-xs text-az-muted">
-          Click a token row to filter the transaction ledger below.
+          USD columns are current spot estimates · — means unpriced · click a row to filter the ledger.
         </p>
       </div>
 
       <div className="max-h-80 overflow-auto rounded-xl border border-az-hairline">
-        <table className="w-full min-w-[660px] border-collapse text-left text-xs">
+        <table className="w-full min-w-[900px] border-collapse text-left text-xs">
           <thead className="sticky top-0 z-10 bg-az-subtle text-[11px] text-az-muted">
             <tr>
-              <th className="border-b border-az-hairline px-3 py-2.5 font-semibold">Token</th>
-              <th className="border-b border-az-hairline px-3 py-2.5 font-semibold">Chain</th>
-              <th className="border-b border-az-hairline px-3 py-2.5 text-right font-semibold">Total In</th>
-              <th className="border-b border-az-hairline px-3 py-2.5 text-right font-semibold">Total Out</th>
-              <th className="border-b border-az-hairline px-3 py-2.5 text-right font-semibold">
+              <th className="border-b border-az-hairline px-2.5 py-2.5 font-semibold">Token</th>
+              <th className="border-b border-az-hairline px-2.5 py-2.5 font-semibold">Chain</th>
+              <th className="border-b border-az-hairline px-2.5 py-2.5 text-right font-semibold">Total In</th>
+              <th
+                className="border-b border-az-hairline px-2.5 py-2.5 text-right font-semibold"
+                title="Current spot USD value of inbound transfers"
+              >
+                USD In
+              </th>
+              <th className="border-b border-az-hairline px-2.5 py-2.5 text-right font-semibold">Total Out</th>
+              <th
+                className="border-b border-az-hairline px-2.5 py-2.5 text-right font-semibold"
+                title="Current spot USD value of outbound transfers"
+              >
+                USD Out
+              </th>
+              <th className="border-b border-az-hairline px-2.5 py-2.5 text-right font-semibold">
                 Net / Remaining
               </th>
-              <th className="border-b border-az-hairline px-3 py-2.5 text-right font-semibold">Transfers</th>
+              <th
+                className="border-b border-az-hairline px-2.5 py-2.5 text-right font-semibold"
+                title="Current spot USD value of the remaining balance when known"
+              >
+                Est. Value
+              </th>
+              <th className="border-b border-az-hairline px-2.5 py-2.5 text-right font-semibold">Transfers</th>
             </tr>
           </thead>
           <tbody>
@@ -79,24 +100,30 @@ export default function TokenSummaryTable({ flows, selectedFlow, onSelectFlow }:
                     active ? "bg-az-indigo-soft" : "bg-white hover:bg-az-subtle",
                   ].join(" ")}
                 >
-                  <td className="px-3 py-2.5">
+                  <td className="px-2.5 py-2.5">
                     <span className="font-mono text-xs font-semibold text-az-ink">{flow.symbol}</span>
                     {flow.contract ? (
-                      <span className="ml-1.5 font-mono text-[10px] text-az-muted">
+                      <span className="block font-mono text-[10px] text-az-muted">
                         {shortAddr(flow.contract, 6, 4)}
                       </span>
                     ) : null}
                   </td>
-                  <td className="whitespace-nowrap px-3 py-2.5 text-az-body">
+                  <td className="whitespace-nowrap px-2.5 py-2.5 text-az-body">
                     {chainDisplay(flow.chain)}
                   </td>
-                  <td className="whitespace-nowrap px-3 py-2.5 text-right font-mono text-az-ink tabular-nums">
+                  <td className="whitespace-nowrap px-2.5 py-2.5 text-right font-mono text-az-ink tabular-nums">
                     {fmtAmount(flow.in)}
                   </td>
-                  <td className="whitespace-nowrap px-3 py-2.5 text-right font-mono text-az-ink tabular-nums">
+                  <td className="whitespace-nowrap px-2.5 py-2.5 text-right font-mono text-az-body tabular-nums">
+                    {usdCell(flow.usd_in)}
+                  </td>
+                  <td className="whitespace-nowrap px-2.5 py-2.5 text-right font-mono text-az-ink tabular-nums">
                     {fmtAmount(flow.out)}
                   </td>
-                  <td className="whitespace-nowrap px-3 py-2.5 text-right">
+                  <td className="whitespace-nowrap px-2.5 py-2.5 text-right font-mono text-az-body tabular-nums">
+                    {usdCell(flow.usd_out)}
+                  </td>
+                  <td className="whitespace-nowrap px-2.5 py-2.5 text-right">
                     <div className={`font-mono font-semibold tabular-nums ${netTone}`}>
                       {fmtSignedAmount(flow.net)}
                     </div>
@@ -106,10 +133,13 @@ export default function TokenSummaryTable({ flows, selectedFlow, onSelectFlow }:
                         : `Remaining ${fmtAmount(flow.balance_now)}`}
                     </div>
                   </td>
-                  <td className="whitespace-nowrap px-3 py-2.5 text-right font-mono text-az-muted tabular-nums">
+                  <td className="whitespace-nowrap px-2.5 py-2.5 text-right font-mono text-az-body tabular-nums">
+                    {usdCell(flow.usd_balance_now)}
+                  </td>
+                  <td className="whitespace-nowrap px-2.5 py-2.5 text-right font-mono text-az-muted tabular-nums">
                     {flow.count_in + flow.count_out}
-                    <span className="ml-1 text-[10px]">
-                      ({flow.count_in} in / {flow.count_out} out)
+                    <span className="block text-[10px]">
+                      {flow.count_in} in / {flow.count_out} out
                     </span>
                   </td>
                 </tr>

@@ -55,6 +55,21 @@ def _balance_for(ctx: RunContext, chain: str, symbol: str,
     return None
 
 
+def _balance_usd_for(ctx: RunContext, chain: str, symbol: str,
+                     contract: str | None) -> Decimal | None:
+    ov = ctx.overviews.get(chain)
+    if ov is None:
+        return None
+    if symbol == ov.native_symbol:
+        return ov.native_usd_value
+    for b in ov.token_balances:
+        if contract and b.asset.contract == contract:
+            return b.usd_value
+        if not contract and b.asset.symbol == symbol:
+            return b.usd_value
+    return None
+
+
 def _pick_largest_outflow(outs: list[Transfer]) -> Transfer | None:
     if not outs:
         return None
@@ -104,6 +119,20 @@ def build(ctx: RunContext) -> dict[str, Any]:
     flow_rows = []
     for (chain, symbol, contract), row in sorted(
             flows.items(), key=lambda kv: kv[1]["out"], reverse=True):
+        has_usd = row["has_usd"]
+        balance_now = _balance_for(ctx, chain, symbol, contract)
+        balance_usd = _balance_usd_for(ctx, chain, symbol, contract)
+        if balance_usd is None and balance_now is not None and has_usd:
+            if balance_now == 0:
+                balance_usd = Decimal("0.00")
+            else:
+                unit_price = None
+                if row["in"] > 0 and row["usd_in"] > 0:
+                    unit_price = row["usd_in"] / row["in"]
+                elif row["out"] > 0 and row["usd_out"] > 0:
+                    unit_price = row["usd_out"] / row["out"]
+                if unit_price is not None:
+                    balance_usd = (balance_now * unit_price).quantize(Decimal("0.01"))
         flow_rows.append({
             "chain": chain,
             "symbol": symbol,
@@ -113,9 +142,12 @@ def build(ctx: RunContext) -> dict[str, Any]:
             "net": row["in"] - row["out"],
             "count_in": row["count_in"],
             "count_out": row["count_out"],
-            "usd_in": row["usd_in"] if row["has_usd"] else None,
-            "usd_out": row["usd_out"] if row["has_usd"] else None,
-            "balance_now": _balance_for(ctx, chain, symbol, contract),
+            "usd_in": row["usd_in"] if has_usd else None,
+            "usd_out": row["usd_out"] if has_usd else None,
+            "usd_net": (row["usd_in"] - row["usd_out"]) if has_usd else None,
+            "usd_basis": "current" if has_usd else "none",
+            "balance_now": balance_now,
+            "usd_balance_now": balance_usd,
         })
 
     largest = _pick_largest_outflow(outs)
@@ -352,7 +384,12 @@ def render_digest(facts: dict[str, Any]) -> str:
         balance = "unknown" if f["balance_now"] is None else fmt_amount(f["balance_now"])
         usd = ""
         if f.get("usd_out") is not None:
-            usd = f" usd_out={f['usd_out']:.2f} usd_in={(f.get('usd_in') or 0):.2f}"
+            usd = (
+                f" usd_out={f['usd_out']:.2f} usd_in={(f.get('usd_in') or 0):.2f}"
+                f" usd_net={(f.get('usd_net') or 0):.2f}"
+            )
+        if f.get("usd_balance_now") is not None:
+            usd += f" usd_balance_now={f['usd_balance_now']:.2f}"
         lines.append(
             f"FLOW chain={f['chain']} {f['symbol']} in={fmt_amount(f['in'])} "
             f"out={fmt_amount(f['out'])} net={fmt_amount(f['net'])} "

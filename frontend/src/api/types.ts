@@ -99,7 +99,10 @@ export type FactSheetFlow = {
   count_out: number;
   usd_in: number | null;
   usd_out: number | null;
+  usd_net?: number | null;
+  usd_basis?: string;
   balance_now: number | null;
+  usd_balance_now?: number | null;
 };
 
 export type FactSheet = {

@@ -99,6 +99,7 @@ class AddressOverview(BaseModel):
     chain: Chain
     native_symbol: str = "TRX"
     native_balance: Decimal = Decimal(0)
+    native_usd_value: Decimal | None = None
     activated: bool = False
     created_at: datetime | None = None
     token_balances: list[TokenBalance] = Field(default_factory=list)

@@ -2,6 +2,7 @@ import {
   Activity,
   AlertTriangle,
   ArrowDownLeft,
+  ArrowLeft,
   ArrowLeftRight,
   ArrowRight,
   ArrowUpRight,
@@ -63,6 +64,18 @@ const RIBBON_STEPS = ["Paste address", "Scan chains", "Cited report"];
 
 type Phase = "idle" | "running" | "done" | "error";
 type TabId = "overview" | "flow" | "ask";
+
+type HistorySnapshot = {
+  subject: string;
+  inputValue: string;
+  phase: Phase;
+  invId: string | null;
+  mode: string;
+  result: InvestigationResult | null;
+  activeTab: TabId;
+  trail: TrailEntry[];
+  selectedFlow: SelectedFlow | null;
+};
 
 const TABS: { id: TabId; label: string; icon: typeof FileText }[] = [
   { id: "overview", label: "Overview & Proof", icon: FileText },
@@ -166,6 +179,20 @@ export default function App() {
   const bundlesRef = useRef<Record<string, ReplayBundle>>({});
   const sourceRef = useRef<EventSource | null>(null);
   const runSeq = useRef(0);
+  const [historyIndex, setHistoryIndex] = useState(0);
+  const historyIndexRef = useRef(0);
+  const pagesRef = useRef<HistorySnapshot[]>([{
+    subject: "",
+    inputValue: "TXPryvpXUqruHnx4hbgXrDYKN8wTkfMq73",
+    phase: "idle",
+    invId: null,
+    mode: "",
+    result: null,
+    activeTab: "overview",
+    trail: [],
+    selectedFlow: null,
+  }]);
+  const currentSnapshotRef = useRef<HistorySnapshot>(pagesRef.current[0]);
 
   useEffect(() => {
     if (STATIC_MODE) {
@@ -176,6 +203,27 @@ export default function App() {
     getDemoCases().then(setDemos).catch(() => setDemos([]));
     return () => sourceRef.current?.close();
   }, []);
+
+  useEffect(() => {
+    const investigatedSubject =
+      phase === "idle"
+        ? ""
+        : result?.subject.address ?? trail[trail.length - 1]?.subject ?? subject;
+    const snapshot: HistorySnapshot = {
+      subject: investigatedSubject,
+      inputValue: phase === "idle" ? subject : investigatedSubject,
+      phase,
+      invId,
+      mode,
+      result,
+      activeTab,
+      trail,
+      selectedFlow,
+    };
+    currentSnapshotRef.current = snapshot;
+    const index = historyIndexRef.current;
+    if (pagesRef.current[index]) pagesRef.current[index] = snapshot;
+  }, [subject, phase, invId, mode, result, activeTab, trail, selectedFlow]);
 
   const addTrace = useCallback((item: Omit<TraceItem, "id">, replaceTool?: string) => {
     const base = replaceTool
@@ -212,6 +260,59 @@ export default function App() {
     setTrace(next);
   }, []);
 
+  const restoreSnapshot = useCallback((snapshot: HistorySnapshot) => {
+    ++runSeq.current;
+    sourceRef.current?.close();
+    sourceRef.current = null;
+    traceRef.current = [];
+    traceSeq.current = 0;
+    setTrace([]);
+    setStates([]);
+    setRouting([]);
+    setLiveClaims([]);
+    setError(null);
+    setEvidence(null);
+    setEvError(null);
+    setEvLoading(false);
+    setSelectedNode(null);
+    setSubject(snapshot.inputValue || snapshot.subject);
+    setInvId(snapshot.invId);
+    setMode(snapshot.mode);
+    setResult(snapshot.result);
+    setActiveTab(snapshot.activeTab);
+    setTrail(snapshot.trail);
+    setSelectedFlow(snapshot.selectedFlow);
+    setTraceOpen(true);
+    if (STATIC_MODE && snapshot.invId) {
+      bundleRef.current = bundlesRef.current[snapshot.invId] ?? null;
+    } else {
+      bundleRef.current = null;
+    }
+    if (snapshot.phase === "running" && !snapshot.result) {
+      setPhase("error");
+      setError("This investigation was interrupted by navigation. Start it again to see its result.");
+    } else {
+      setPhase(snapshot.phase);
+    }
+  }, []);
+
+  useEffect(() => {
+    const existing = window.history.state;
+    const baseState = existing && typeof existing === "object" ? existing : {};
+    window.history.replaceState({ ...baseState, azimuth: true, index: 0 }, "");
+    const onPopState = (event: PopStateEvent) => {
+      const state = event.state as { azimuth?: boolean; index?: number } | null;
+      const index = typeof state?.index === "number" ? state.index : 0;
+      const snapshot = pagesRef.current[index];
+      if (!snapshot) return;
+      historyIndexRef.current = index;
+      setHistoryIndex(index);
+      restoreSnapshot(snapshot);
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [restoreSnapshot]);
+
   const reset = useCallback(() => {
     const runId = ++runSeq.current;
     sourceRef.current?.close();
@@ -237,17 +338,41 @@ export default function App() {
   const start = useCallback(
     async (address: string) => {
       const target = address.trim();
-      const runId = reset();
-      setPhase("running");
-      setTrail((prev) => [
-        ...prev,
+      const current = currentSnapshotRef.current;
+      const currentIndex = historyIndexRef.current;
+      if (current) pagesRef.current[currentIndex] = current;
+      const nextTrail = [
+        ...(current?.trail ?? []),
         {
           subject: target,
           label: shortAddr(target, 6, 4),
           invId: null,
           result: null,
         },
-      ]);
+      ];
+      const nextIndex = currentIndex + 1;
+      const nextSnapshot: HistorySnapshot = {
+        subject: target,
+        inputValue: target,
+        phase: "running",
+        invId: null,
+        mode: "",
+        result: null,
+        activeTab: "overview",
+        trail: nextTrail,
+        selectedFlow: null,
+      };
+      pagesRef.current = [...pagesRef.current.slice(0, nextIndex), nextSnapshot];
+      historyIndexRef.current = nextIndex;
+      setHistoryIndex(nextIndex);
+      const existing = window.history.state;
+      const baseState = existing && typeof existing === "object" ? existing : {};
+      window.history.pushState({ ...baseState, azimuth: true, index: nextIndex }, "");
+
+      const runId = reset();
+      setSubject(target);
+      setPhase("running");
+      setTrail(nextTrail);
 
       if (STATIC_MODE) {
         try {
@@ -438,22 +563,51 @@ export default function App() {
 
   const selectTrail = useCallback((entry: TrailEntry, index: number) => {
     if (!entry.result) return;
-    runSeq.current += 1;
-    sourceRef.current?.close();
-    sourceRef.current = null;
-    traceRef.current = [];
-    traceSeq.current = 0;
-    setTrace([]);
-    if (STATIC_MODE && entry.invId) bundleRef.current = bundlesRef.current[entry.invId] ?? null;
-    setResult(entry.result);
-    setInvId(entry.invId);
-    setSubject(entry.subject);
-    setPhase(entry.result.status === "failed" ? "error" : "done");
-    setError(null);
-    setSelectedNode(null);
-    setSelectedFlow(null);
-    setTrail((prev) => prev.slice(0, index + 1));
+    const current = currentSnapshotRef.current;
+    if (
+      current &&
+      current.subject === entry.subject &&
+      current.invId === entry.invId &&
+      current.result === entry.result
+    ) {
+      setTrail((prev) => prev.slice(0, index + 1));
+      return;
+    }
+    const currentIndex = historyIndexRef.current;
+    if (current) pagesRef.current[currentIndex] = current;
+    const newTrail = (current?.trail ?? trail).slice(0, index + 1);
+    const nextIndex = currentIndex + 1;
+    const snapshot: HistorySnapshot = {
+      subject: entry.subject,
+      inputValue: entry.subject,
+      phase: entry.result.status === "failed" ? "error" : "done",
+      invId: entry.invId,
+      mode: current?.mode ?? mode,
+      result: entry.result,
+      activeTab: current?.activeTab ?? activeTab,
+      trail: newTrail,
+      selectedFlow: null,
+    };
+    pagesRef.current = [...pagesRef.current.slice(0, nextIndex), snapshot];
+    historyIndexRef.current = nextIndex;
+    setHistoryIndex(nextIndex);
+    const existing = window.history.state;
+    const baseState = existing && typeof existing === "object" ? existing : {};
+    window.history.pushState({ ...baseState, azimuth: true, index: nextIndex }, "");
+    restoreSnapshot(snapshot);
+  }, [restoreSnapshot, trail, mode, activeTab]);
+
+  const goBack = useCallback(() => {
+    if (historyIndexRef.current <= 0) return;
+    window.history.back();
   }, []);
+
+  const backTarget = historyIndex > 0 ? pagesRef.current[historyIndex - 1] : null;
+  const backLabel = backTarget
+    ? backTarget.phase === "idle" || !backTarget.subject
+      ? "Home"
+      : shortAddr(backTarget.subject, 6, 4)
+    : "";
 
   const handleSelectFlow = useCallback((flow: FactSheetFlow) => {
     setSelectedFlow((prev) =>
@@ -685,6 +839,19 @@ export default function App() {
         <>
           <div className="border-b border-az-hairline bg-white">
             <div className="mx-auto max-w-5xl px-4 py-4 sm:px-6">
+              {backTarget && (
+                <div className="mb-3">
+                  <button
+                    type="button"
+                    onClick={goBack}
+                    aria-label={`Back to ${backLabel}`}
+                    className="inline-flex items-center gap-2 rounded-xl border border-az-indigo/20 bg-az-indigo-soft px-3.5 py-2 text-sm font-semibold text-az-indigo-tint transition-colors hover:border-az-indigo/40"
+                  >
+                    <ArrowLeft size={16} strokeWidth={1.5} />
+                    Back to {backLabel}
+                  </button>
+                </div>
+              )}
               <SearchBar
                 compact
                 value={subject}

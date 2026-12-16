@@ -164,7 +164,12 @@ def _select_result_transfers(transfers: list[Any], limit: int = MAX_RESULT_TRANS
 
 def _serialize_transfers(transfers: list[Any]) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
-    for t in _select_result_transfers(transfers):
+    selected = sorted(
+        _select_result_transfers(transfers),
+        key=lambda t: (t.timestamp, t.tx_hash, t.evidence_id),
+        reverse=True,
+    )
+    for t in selected:
         rows.append({
             "chain": t.chain.value,
             "tx_hash": t.tx_hash,

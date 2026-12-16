@@ -108,7 +108,7 @@ async def _enrich(ctx: RunContext) -> None:
     transfers = list(ctx.transfers.values())
     await labels.ensure_loaded()
     labels.annotate(ctx, transfers, address)
-    await prices.annotate(transfers)
+    await prices.annotate(transfers, list(ctx.overviews.values()))
     notes = ctx.coverage.setdefault("notes", [])
     if labels.available():
         notes.append("sanctions screening: OFAC SDN exact address match only")
@@ -149,6 +149,8 @@ async def _prefetch_single(ctx: RunContext, chain: Chain) -> None:
     observe.record_approvals(ctx, approvals_res, address)
 
     notes = []
+    if chain == Chain.SOLANA:
+        notes.extend(transfers_res.warnings or [])
     if chain == Chain.TRON:
         notes.append("TRON approvals are heuristic (decoded approve selectors)")
     if not approvals_res.ok and Capability.APPROVALS in adapter.capabilities:

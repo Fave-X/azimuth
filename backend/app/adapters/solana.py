@@ -7,8 +7,9 @@ Transaction parsing is capped to keep the call count inside the public limits.
 
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, datetime
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from app.adapters.base import (
@@ -30,7 +31,9 @@ from app.adapters.http import HttpSource, SourceFailure, result_from_error
 from app.config import settings
 
 LAMPORTS = Decimal(10) ** 9
-MAX_TX_LOOKUPS = 12
+SIGNATURE_LIMIT = 50
+MAX_TX_LOOKUPS = 30
+TOKEN_PROGRAM_ID = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
 
 
 def _ts(seconds: int | None) -> datetime:
@@ -70,17 +73,64 @@ class SolanaAdapter(ChainAdapter):
             raise SourceFailure(AdapterError(kind=kind, detail=str(error)[:200]))
         return payload.get("result"), meta
 
+    def _parse_token_balances(self, result: Any) -> list[TokenBalance]:
+        rows = (result or {}).get("value") or []
+        balances: list[TokenBalance] = []
+        for row in rows:
+            try:
+                info = (((row or {}).get("account") or {}).get("data") or {}).get(
+                    "parsed", {}).get("info") or {}
+                mint = info.get("mint")
+                token_amount = info.get("tokenAmount") or {}
+                amount = Decimal(str(
+                    token_amount.get("uiAmountString")
+                    or token_amount.get("uiAmount")
+                    or "0"
+                ))
+                if not mint or amount <= 0:
+                    continue
+                decimals = int(token_amount.get("decimals") or 0)
+                balances.append(TokenBalance(
+                    asset=AssetRef(chain=Chain.SOLANA, kind=AssetKind.SPL,
+                                   contract=str(mint), symbol=str(mint)[:6],
+                                   decimals=decimals),
+                    amount=amount,
+                ))
+            except (TypeError, ValueError, InvalidOperation):
+                continue
+        return balances
+
     async def address_overview(self, address: str) -> AdapterResult:
-        try:
-            result, meta = await self._rpc("getBalance", [address])
-        except Exception as exc:  # noqa: BLE001
-            return result_from_error(exc, source="solana")
+        raw = await asyncio.gather(
+            self._rpc("getBalance", [address]),
+            self._rpc(
+                "getTokenAccountsByOwner",
+                [address, {"programId": TOKEN_PROGRAM_ID}, {"encoding": "jsonParsed"}],
+            ),
+            return_exceptions=True,
+        )
+        balance_result = raw[0]
+        if isinstance(balance_result, Exception):
+            return result_from_error(balance_result, source="solana")
+        result, meta = balance_result
         lamports = int((result or {}).get("value") or 0)
+
+        token_balances: list[TokenBalance] = []
+        warnings: list[str] = []
+        token_result = raw[1]
+        if isinstance(token_result, Exception):
+            kind = token_result.error.kind if isinstance(token_result, SourceFailure) else "rpc"
+            warnings.append(f"Solana token balances unavailable: {kind}")
+        else:
+            payload, _ = token_result
+            token_balances = self._parse_token_balances(payload)
+
         return AdapterResult(ok=True, source=meta, data=AddressOverview(
             address=address, chain=Chain.SOLANA, native_symbol="SOL",
-            native_balance=Decimal(lamports) / LAMPORTS, activated=lamports > 0,
-            created_at=None, token_balances=[],
-        ))
+            native_balance=Decimal(lamports) / LAMPORTS,
+            activated=lamports > 0 or bool(token_balances),
+            created_at=None, token_balances=token_balances,
+        ), warnings=warnings)
 
     async def balances(self, address: str) -> AdapterResult:
         return await self.address_overview(address)
@@ -95,28 +145,38 @@ class SolanaAdapter(ChainAdapter):
         limit: int = 100,
         cursor: str | None = None,
     ) -> AdapterResult:
+        requested = min(max(limit, 1), SIGNATURE_LIMIT)
         try:
             signatures, meta = await self._rpc(
-                "getSignaturesForAddress", [address, {"limit": min(limit, 25)}])
+                "getSignaturesForAddress", [address, {"limit": requested}])
         except Exception as exc:  # noqa: BLE001
             return result_from_error(exc, source="solana")
 
+        signature_rows = list(signatures or [])
         transfers: list[Transfer] = []
-        truncated = len(signatures or []) >= min(limit, 25)
-        for entry in (signatures or [])[:MAX_TX_LOOKUPS]:
+        truncated = len(signature_rows) >= requested
+        inspected = 0
+        rate_limited = False
+        for entry in signature_rows[:MAX_TX_LOOKUPS]:
             if entry.get("err"):
                 continue
             signature = entry.get("signature")
+            if not signature:
+                continue
             try:
                 tx, _ = await self._rpc(
                     "getTransaction",
                     [signature, {"encoding": "jsonParsed", "maxSupportedTransactionVersion": 0}])
-            except SourceFailure:
+            except SourceFailure as exc:
+                if exc.error.kind == "rate_limit":
+                    rate_limited = True
+                    break
                 continue
             except Exception:  # noqa: BLE001
                 continue
             if not tx:
                 continue
+            inspected += 1
             transfers.extend(self._deltas(address, tx, signature))
 
         if since:
@@ -127,8 +187,22 @@ class SolanaAdapter(ChainAdapter):
             transfers = [t for t in transfers if t.asset.symbol.upper() == symbol.upper()]
         transfers.sort(key=lambda t: t.timestamp, reverse=True)
         page = TransferPage(transfers=transfers[:limit], truncated=truncated)
-        return AdapterResult(ok=True, data=page, partial=truncated, source=meta,
-                             warnings=["Solana public RPC: capped at 12 transaction lookups"])
+        eligible = sum(
+            1 for entry in signature_rows
+            if not entry.get("err") and entry.get("signature")
+        )
+        warnings = [
+            f"Solana public RPC: inspected {inspected} transaction(s) out of "
+            f"{len(signature_rows)} signature(s); lookup cap {MAX_TX_LOOKUPS}"
+        ]
+        if rate_limited:
+            warnings.append(
+                f"Solana public RPC: stopped early on rate limit after inspecting "
+                f"{inspected} transaction(s)"
+            )
+        partial = truncated or rate_limited or inspected < eligible
+        return AdapterResult(ok=True, data=page, partial=partial, source=meta,
+                             warnings=warnings)
 
     def _deltas(self, address: str, tx: dict[str, Any], signature: str) -> list[Transfer]:
         meta = tx.get("meta") or {}
@@ -157,25 +231,40 @@ class SolanaAdapter(ChainAdapter):
                         method="solana-transfer",
                     ))
 
-        pre_tokens = {(b.get("accountIndex"), b.get("mint")): b for b in meta.get("preTokenBalances") or []}
-        post_tokens = {(b.get("accountIndex"), b.get("mint")): b for b in meta.get("postTokenBalances") or []}
-        for key, post_balance in post_tokens.items():
-            if post_balance.get("owner") != address:
-                continue
+        pre_tokens = {
+            (b.get("accountIndex"), b.get("mint")): b
+            for b in meta.get("preTokenBalances") or []
+        }
+        post_tokens = {
+            (b.get("accountIndex"), b.get("mint")): b
+            for b in meta.get("postTokenBalances") or []
+        }
+        for key in set(pre_tokens) | set(post_tokens):
             pre_balance = pre_tokens.get(key)
-            pre_amount = Decimal(str(((pre_balance or {}).get("uiTokenAmount") or {}).get("uiAmountString") or "0"))
-            post_amount = Decimal(str((post_balance.get("uiTokenAmount") or {}).get("uiAmountString") or "0"))
+            post_balance = post_tokens.get(key)
+            owner = (post_balance or pre_balance or {}).get("owner")
+            if owner != address:
+                continue
+            pre_amount = Decimal(str(
+                ((pre_balance or {}).get("uiTokenAmount") or {}).get("uiAmountString") or "0"
+            ))
+            post_amount = Decimal(str(
+                ((post_balance or {}).get("uiTokenAmount") or {}).get("uiAmountString") or "0"
+            ))
             delta = post_amount - pre_amount
             if delta == 0:
                 continue
-            decimals = int((post_balance.get("uiTokenAmount") or {}).get("decimals") or 0)
+            token_amount = (post_balance or pre_balance or {}).get("uiTokenAmount") or {}
+            decimals = int(token_amount.get("decimals") or 0)
+            mint = (post_balance or pre_balance or {}).get("mint") or key[1]
             out.append(Transfer(
-                chain=Chain.SOLANA, tx_hash=signature, block=block, timestamp=timestamp,
+                chain=Chain.SOLANA, tx_hash=signature,
+                block=block, timestamp=timestamp,
                 from_addr=address if delta < 0 else "multiple-accounts",
                 to_addr=address if delta > 0 else "multiple-accounts",
                 asset=AssetRef(chain=Chain.SOLANA, kind=AssetKind.SPL,
-                               contract=post_balance.get("mint"),
-                               symbol=(post_balance.get("mint") or "SPL")[:6], decimals=decimals),
+                               contract=mint,
+                               symbol=(mint or "SPL")[:6], decimals=decimals),
                 amount_raw=str(abs(delta)), amount=abs(delta),
                 direction=Direction.OUT if delta < 0 else Direction.IN,
                 method="spl-transfer",
