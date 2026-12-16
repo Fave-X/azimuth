@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Breadcrumb, { type TrailEntry } from "./components/Breadcrumb";
+import ClaimsPanel from "./components/ClaimsPanel";
 import CoverageBadges from "./components/CoverageBadges";
-import ClaimCard from "./components/ClaimCard";
 import EvidenceDrawer from "./components/EvidenceDrawer";
 import FlowGraph from "./components/FlowGraph";
 import FollowUpBox from "./components/FollowUpBox";
+import LiveTrace, { type TraceItem } from "./components/LiveTrace";
 import NodePanel from "./components/NodePanel";
 import RoutingLog from "./components/RoutingLog";
 import Timeline from "./components/Timeline";
@@ -20,12 +21,81 @@ import type {
   InvestigationResult,
   RoutingEntry,
 } from "./api/types";
-import { detectChain, fmtMs, fmtTime } from "./lib/format";
+import { detectChain, fmtMs, fmtTime, shortAddr } from "./lib/format";
 import { downloadJson, downloadMarkdown } from "./lib/exportReport";
 
 const STATES = ["INTAKE", "PREFETCH", "PLAN", "ACT", "OBSERVE", "DECIDE", "SYNTHESIZE", "VALIDATE"];
 
 type Phase = "idle" | "running" | "done" | "error";
+
+const TOOL_LABELS: Record<string, string> = {
+  get_transfers: "transfers",
+  get_balances: "balances",
+  get_approvals: "approvals",
+  get_transaction: "transaction",
+  resolve_bridge: "Midgard actions",
+  expand_address: "frontier",
+  get_counterparties: "counterparties",
+};
+
+const PROVIDERS: Record<string, string> = {
+  tron: "TronGrid",
+  bitcoin: "Bitcoin",
+  solana: "Solana",
+  ethereum: "Etherscan",
+  bsc: "Etherscan",
+  base: "Etherscan",
+  arbitrum: "Etherscan",
+  optimism: "Etherscan",
+  polygon: "Etherscan",
+  avalanche: "Etherscan",
+};
+
+function toolLabel(tool: string): string {
+  return TOOL_LABELS[tool] ?? tool;
+}
+
+function providerFor(args: Record<string, unknown> | undefined): string {
+  if (!args) return "Azimuth";
+  if (Array.isArray(args.chains)) return "EVM";
+  const chain = typeof args.chain === "string" ? args.chain : "";
+  if (chain && PROVIDERS[chain]) return PROVIDERS[chain];
+  if (args.candidates) return "Tx lookup";
+  return "Azimuth";
+}
+
+function detailFor(args: Record<string, unknown> | undefined): string {
+  if (!args) return "";
+  const parts: string[] = [];
+  if (Array.isArray(args.chains)) {
+    parts.push(args.chains.length <= 3 ? args.chains.join(", ") : `${args.chains.length} chains`);
+  } else if (typeof args.chain === "string" && args.chain) {
+    parts.push(args.chain);
+  }
+  if (typeof args.symbol === "string" && args.symbol) parts.push(args.symbol);
+  if (typeof args.limit === "number") parts.push(`limit ${args.limit}`);
+  if (typeof args.tx_hash === "string" && args.tx_hash) parts.push(shortAddr(args.tx_hash, 10, 6));
+  if (typeof args.address === "string" && args.address) parts.push(shortAddr(args.address, 8, 6));
+  return parts.join(" · ");
+}
+
+function metaFor(result: Record<string, unknown>): string {
+  const parts: string[] = [];
+  if (typeof result.count === "number") parts.push(`${result.count} rows`);
+  if (typeof result.added === "number") parts.push(`${result.added} new`);
+  if (typeof result.actions === "number") parts.push(`${result.actions} actions`);
+  if (typeof result.chain === "string" && result.chain) parts.push(result.chain);
+  if (Array.isArray(result.chains_checked) && result.chains_checked.length > 0) {
+    parts.push(`${result.chains_checked.length} chains`);
+  }
+  if (Array.isArray(result.attempts) && result.attempts.length > 0) {
+    parts.push(`tried ${result.attempts.join(", ")}`);
+  }
+  if (typeof result.error_kind === "string" && result.error_kind) parts.push(result.error_kind);
+  return parts.join(" · ");
+}
+
+const shortModel = (model: string) => model.split("/").pop() ?? model;
 
 export default function App() {
   const [subject, setSubject] = useState("TXPryvpXUqruHnx4hbgXrDYKN8wTkfMq73");
@@ -44,6 +114,9 @@ export default function App() {
   const [demos, setDemos] = useState<DemoCase[]>([]);
   const [trail, setTrail] = useState<TrailEntry[]>([]);
   const [selectedNode, setSelectedNode] = useState<GraphNode | null>(null);
+  const [trace, setTrace] = useState<TraceItem[]>([]);
+  const traceRef = useRef<TraceItem[]>([]);
+  const traceSeq = useRef(0);
   const sourceRef = useRef<EventSource | null>(null);
 
   useEffect(() => {
@@ -52,9 +125,39 @@ export default function App() {
     return () => sourceRef.current?.close();
   }, []);
 
+  const addTrace = useCallback((item: Omit<TraceItem, "id">, replaceTool?: string) => {
+    const base = replaceTool
+      ? traceRef.current.filter((entry) => entry.tool !== replaceTool)
+      : traceRef.current;
+    const next = [...base, { ...item, id: ++traceSeq.current }];
+    traceRef.current = next;
+    setTrace(next);
+  }, []);
+
+  const resolveTrace = useCallback((tool: string, status: "ok" | "error", meta: string) => {
+    const current = traceRef.current;
+    for (let index = current.length - 1; index >= 0; index -= 1) {
+      if (current[index].tool === tool && current[index].status === "running") {
+        const next = [...current];
+        next[index] = { ...next[index], status, meta };
+        traceRef.current = next;
+        setTrace(next);
+        return;
+      }
+    }
+    const next = [...current, {
+      id: ++traceSeq.current, tool, title: `Azimuth · ${toolLabel(tool)}`, detail: "", status, meta,
+    }];
+    traceRef.current = next;
+    setTrace(next);
+  }, []);
+
   const reset = useCallback(() => {
     sourceRef.current?.close();
     sourceRef.current = null;
+    traceRef.current = [];
+    traceSeq.current = 0;
+    setTrace([]);
     setStates([]);
     setRouting([]);
     setLiveClaims([]);
@@ -88,9 +191,62 @@ export default function App() {
           const data = JSON.parse((event as MessageEvent).data);
           setStates((prev) => (prev[prev.length - 1] === data.state ? prev : [...prev, data.state]));
         });
+        source.addEventListener("state_detail", (event) => {
+          const data = JSON.parse((event as MessageEvent).data);
+          if (data.stage === "plan" && data.plan) {
+            addTrace({
+              tool: "state", title: "Plan",
+              detail: `${data.plan.focus ?? "—"} · window ${data.plan.window_days ?? "—"}d`,
+              status: "info", meta: `${(data.plan.hypotheses ?? []).length} hypotheses`,
+            });
+          } else if (data.stage === "query_gen" && data.queries) {
+            addTrace({
+              tool: "state", title: "Queries",
+              detail: `${(data.queries.queries ?? []).length} planned`,
+              status: "info",
+            });
+          } else if (data.stage === "observe" && data.verdict) {
+            addTrace({
+              tool: "state", title: "Verdict",
+              detail: `${data.verdict.band} ${data.verdict.score} · ${data.verdict.confidence}`,
+              status: "info",
+            });
+          }
+        });
+        source.addEventListener("tool_call", (event) => {
+          const data = JSON.parse((event as MessageEvent).data);
+          addTrace({
+            tool: data.tool,
+            title: `${providerFor(data.args)} · ${toolLabel(data.tool)}`,
+            detail: detailFor(data.args),
+            status: "running",
+          });
+        });
+        source.addEventListener("tool_result", (event) => {
+          const data = JSON.parse((event as MessageEvent).data);
+          resolveTrace(data.tool, data.ok === false ? "error" : "ok", metaFor(data));
+        });
+        source.addEventListener("coverage", (event) => {
+          const data = JSON.parse((event as MessageEvent).data);
+          const checked = (data.chains_checked ?? []).length;
+          const unavailable = (data.chains_unavailable ?? []).length;
+          addTrace({
+            tool: "coverage",
+            title: "Coverage",
+            detail: `${checked} checked · ${unavailable} unavailable`,
+            status: data.degraded ? "error" : "info",
+          }, "coverage");
+        });
         source.addEventListener("routing", (event) => {
           const data = JSON.parse((event as MessageEvent).data) as RoutingEntry;
           setRouting((prev) => [...prev, data]);
+          addTrace({
+            tool: "nexus",
+            title: `Nexus · ${data.task}`,
+            detail: `${data.lane_requested} lane`,
+            status: data.error ? "error" : "ok",
+            meta: `${shortModel(data.model_served)} · ${data.latency_ms} ms`,
+          });
         });
         source.addEventListener("claim", (event) => {
           const data = JSON.parse((event as MessageEvent).data) as Claim;
@@ -124,7 +280,7 @@ export default function App() {
         setError(err instanceof Error ? err.message : String(err));
       }
     },
-    [reset],
+    [addTrace, reset, resolveTrace],
   );
 
   const openEvidence = useCallback(
@@ -144,6 +300,11 @@ export default function App() {
     [invId],
   );
 
+  const closeEvidence = useCallback(() => {
+    setEvidence(null);
+    setEvError(null);
+  }, []);
+
   const onFollowupRouting = useCallback((entry: RoutingEntry) => {
     setResult((prev) => (prev ? { ...prev, routing_log: [...prev.routing_log, entry] } : prev));
   }, []);
@@ -162,10 +323,37 @@ export default function App() {
   const claims = result?.claims ?? liveClaims;
   const chainHint = useMemo(() => detectChain(subject), [subject]);
   const replay = (mode || health?.mode) === "replay";
+  const isIdle = phase === "idle";
   const activeIndex = useMemo(() => {
     const last = states[states.length - 1];
     return last ? STATES.indexOf(last) : -1;
   }, [states]);
+
+  const searchForm = (compact: boolean) => (
+    <form
+      className={compact ? "workspace-form" : "hero-form"}
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (subject.trim()) void start(subject);
+      }}
+    >
+      <input
+        value={subject}
+        onChange={(event) => setSubject(event.target.value)}
+        placeholder={compact ? "Address or 64-hex transaction hash" : "Address (T…, 0x…, bc1…) or 64-hex transaction hash"}
+        spellCheck={false}
+        aria-label="Address or transaction hash to investigate"
+      />
+      <span className={`chain-chip ${chainHint !== "—" ? "is-detected" : ""}`}>{chainHint}</span>
+      <button
+        type="submit"
+        className="btn-primary"
+        disabled={phase === "running" || subject.trim().length < 10}
+      >
+        {phase === "running" ? "Investigating…" : "Investigate"}
+      </button>
+    </form>
+  );
 
   return (
     <div className="app">
@@ -182,212 +370,214 @@ export default function App() {
             {(mode || health?.mode || "…").toUpperCase()}
           </span>
           <span className="muted small">
-            Nexus Auto{mode === "replay" ? " · recorded routing" : " · live routing"}
+            Nexus Auto · {mode === "replay" ? "recorded routing" : "live routing"}
+          </span>
+          <span
+            className="prompt-tag"
+            title={`Frozen prompt fingerprint: ${health?.prompt_fingerprint ?? "unknown"}`}
+          >
+            prompt {health?.prompt_version ?? "—"}
           </span>
         </div>
       </header>
 
-      <main>
-        <section className="hero">
-          <h2>Investigate a wallet or transaction</h2>
-          <p className="lede">
-            Azimuth queries public chain data across TRON, EVM, Bitcoin and Solana, traces the
-            largest outflows, scores the behaviour against a published rubric, and writes a report
-            in which every fact cites a transaction.
-          </p>
-          <form
-            className="input-row"
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (subject.trim()) void start(subject);
-            }}
-          >
-            <input
-              value={subject}
-              onChange={(event) => setSubject(event.target.value)}
-              placeholder="Address (T…, 0x…, bc1…) or 64-hex transaction hash"
-              spellCheck={false}
-              aria-label="Address or transaction hash to investigate"
-            />
-            <span className="chain-chip">{chainHint}</span>
-            <button type="submit" disabled={phase === "running" || subject.trim().length < 10}>
-              {phase === "running" ? "Investigating…" : "Investigate"}
-            </button>
-          </form>
-          <div className="demos">
-            {demos.map((demo) => (
-              <button
-                key={demo.id}
-                className={`demo ${demo.available ? "" : "demo-off"}`}
-                disabled={!demo.available || phase === "running"}
-                title={demo.note}
-                onClick={() => {
-                  setSubject(demo.subject);
-                  void start(demo.subject);
-                }}
-              >
-                {demo.label}
-                {!demo.available && <span className="demo-tag">soon</span>}
-              </button>
-            ))}
-          </div>
-        </section>
+      {!isIdle && (
+        <div className="workspace-bar">
+          {searchForm(true)}
+          <Breadcrumb
+            trail={trail}
+            activeSubject={result?.subject.address ?? subject}
+            onSelect={selectTrail}
+          />
+        </div>
+      )}
 
-        {error && <div className="banner banner-error">{error}</div>}
-
-        {(phase === "running" || states.length > 0) && (
-          <ol className="progress">
-            {STATES.map((state, index) => (
-              <li
-                key={state}
-                className={index < activeIndex ? "done" : index === activeIndex ? "active" : "pending"}
-              >
-                <span className="dot" />
-                {state}
-              </li>
-            ))}
-          </ol>
-        )}
-
-        <Breadcrumb
-          trail={trail}
-          activeSubject={result?.subject.address ?? subject}
-          onSelect={selectTrail}
-        />
-
-        {result && (
+      <main className={isIdle ? "idle" : ""}>
+        {isIdle ? (
+          <section className="hero">
+            <h2>Investigate a wallet or transaction</h2>
+            <p className="lede">
+              Azimuth queries public chain data across TRON, EVM, Bitcoin and Solana, traces the
+              largest outflows, scores the behaviour against a published rubric, and writes a report
+              in which every fact cites a transaction.
+            </p>
+            {searchForm(false)}
+            <div className="demos">
+              {demos.map((demo) => (
+                <button
+                  key={demo.id}
+                  className={`demo ${demo.available ? "" : "demo-off"}`}
+                  disabled={!demo.available}
+                  title={demo.note}
+                  onClick={() => {
+                    setSubject(demo.subject);
+                    void start(demo.subject);
+                  }}
+                >
+                  {demo.label}
+                  {!demo.available && <span className="demo-tag">soon</span>}
+                </button>
+              ))}
+            </div>
+          </section>
+        ) : (
           <>
-            <div className="result-toolbar">
-              <span className="muted small">
-                {result.subject.kind === "tx" ? "transaction report" : "wallet report"}
-                {" · "}
-                {result.claims.length} claims
-                {result.metrics.claims_dropped > 0 ? ` · ${result.metrics.claims_dropped} dropped` : ""}
-              </span>
-              <div className="toolbar-actions">
-                <button className="ghost" onClick={() => downloadMarkdown(result)}>Export .md</button>
-                <button className="ghost" onClick={() => downloadJson(result)}>Export .json</button>
+            {error && <div className="banner banner-error">{error}</div>}
+
+            {phase === "running" && (
+              <div className="run-strip">
+                <ol className="progress" aria-label="Investigation stages">
+                  {STATES.map((state, index) => (
+                    <li
+                      key={state}
+                      className={index < activeIndex ? "done" : index === activeIndex ? "active" : "pending"}
+                    >
+                      <span className="dot" />
+                      {state}
+                    </li>
+                  ))}
+                </ol>
+                <LiveTrace items={trace} live />
               </div>
-            </div>
+            )}
 
-            <div className="result-grid">
-              <div className="col">
-                <VerdictCard
-                  verdict={result.verdict}
-                  address={result.subject.address}
-                  chain={result.subject.chain}
-                  createdAt={result.created_at}
-                  status={result.status}
-                />
+            {phase !== "running" && trace.length > 0 && (
+              <details className="trace-collapsed">
+                <summary>Execution trace · {trace.length} steps</summary>
+                <LiveTrace items={trace} />
+              </details>
+            )}
 
-                {result.tx && (
-                  <TxCard
-                    tx={result.tx}
-                    pivots={result.pivots}
-                    onInvestigate={(address) => void start(address)}
-                  />
-                )}
-
-                <section className="panel">
-                  <h3>Summary</h3>
-                  <p className="summary-text">{result.summary}</p>
-                  <div className="metric-strip">
-                    <span><b>{fmtMs(result.metrics.wall_clock_ms)}</b> wall clock</span>
-                    <span><b>{result.metrics.llm_turns}</b> LLM turns</span>
-                    <span><b>{result.metrics.tool_calls}</b> tool calls</span>
-                    <span><b>{result.metrics.claims_kept}</b> claims</span>
-                    <span><b>{result.metrics.claims_dropped}</b> dropped</span>
-                  </div>
-                  {result.validation.claims_dropped > 0 && (
-                    <p className="validator-note">
-                      The citation validator removed {result.validation.claims_dropped} claim
-                      {result.validation.claims_dropped === 1 ? "" : "s"} before display
-                      {Object.keys(result.validation.drop_reasons).length > 0 &&
-                        ` (${Object.entries(result.validation.drop_reasons)
-                          .map(([reason, count]) => `${reason} ×${count}`)
-                          .join(", ")})`}
-                      .
-                    </p>
-                  )}
-                </section>
-
-                <section className="panel">
-                  <h3>Claims</h3>
-                  <div className="claims">
-                    {claims.map((claim) => (
-                      <ClaimCard key={claim.claim_id} claim={claim} onEvidence={openEvidence} />
-                    ))}
-                    {claims.length === 0 && <p className="muted">no claim survived validation</p>}
-                  </div>
-                </section>
-
-                {invId && (
-                  <FollowUpBox
-                    invId={invId}
-                    onEvidence={openEvidence}
-                    onRouting={onFollowupRouting}
-                  />
-                )}
-              </div>
-
-              <div className="col">
-                <CoverageBadges coverage={result.coverage} />
-
-                <section className="panel">
-                  <h3>Fund flow</h3>
-                  <FlowGraph
-                    nodes={result.graph.nodes}
-                    edges={result.graph.edges}
-                    onEvidence={openEvidence}
-                    onNodeClick={setSelectedNode}
-                  />
-                  <p className="muted small">
-                    Edge width scales with log(value); colour marks the asset. Click an edge for its
-                    evidence, or a node to pivot into that address.
-                  </p>
-                </section>
-
-                {selectedNode && (
-                  <NodePanel
-                    node={selectedNode}
-                    replay={replay}
-                    onClose={() => setSelectedNode(null)}
-                    onInvestigate={(address) => {
-                      setSelectedNode(null);
-                      void start(address);
-                    }}
-                  />
-                )}
-
-                <section className="panel">
-                  <h3>Activity</h3>
-                  <Timeline
-                    symbol={result.timeline.symbol}
-                    basis={result.timeline.basis}
-                    buckets={result.timeline.buckets}
-                  />
-                </section>
-
-                <section className="panel">
-                  <h3>Run notes</h3>
-                  <ul className="notes">
-                    {result.notes.map((note) => (
-                      <li key={note}>{note}</li>
-                    ))}
-                    {result.warnings.map((warning) => (
-                      <li key={warning} className="warn">{warning}</li>
-                    ))}
-                  </ul>
-                  <p className="muted small">
-                    {health?.prompt_version ? `prompt ${health.prompt_version}` : ""}
-                    {health?.prompt_fingerprint ? ` (${health.prompt_fingerprint})` : ""}
+            {result && (
+              <>
+                <div className="result-toolbar">
+                  <span className="muted small">
+                    {result.subject.kind === "tx" ? "transaction report" : "wallet report"}
                     {" · "}
-                    {result.metrics.models_served.join(" · ")}
-                  </p>
-                  <p className="muted small">started {fmtTime(result.created_at)}</p>
-                </section>
-              </div>
-            </div>
+                    {result.claims.length} claims
+                    {result.metrics.claims_dropped > 0 ? ` · ${result.metrics.claims_dropped} dropped` : ""}
+                  </span>
+                  <div className="toolbar-actions">
+                    <button className="ghost" onClick={() => downloadMarkdown(result)}>Export .md</button>
+                    <button className="ghost" onClick={() => downloadJson(result)}>Export .json</button>
+                  </div>
+                </div>
+
+                <div className="result-grid">
+                  <div className="col">
+                    <VerdictCard
+                      verdict={result.verdict}
+                      address={result.subject.address}
+                      chain={result.tx?.chain ?? result.subject.chain}
+                      createdAt={result.created_at}
+                      status={result.status}
+                    />
+
+                    {result.tx && (
+                      <TxCard
+                        tx={result.tx}
+                        pivots={result.pivots}
+                        onInvestigate={(address) => void start(address)}
+                      />
+                    )}
+
+                    <section className="panel">
+                      <h3>Summary</h3>
+                      <p className="summary-text">{result.summary}</p>
+                      <div className="metric-strip">
+                        <span><b>{fmtMs(result.metrics.wall_clock_ms)}</b> wall clock</span>
+                        <span><b>{result.metrics.llm_turns}</b> LLM turns</span>
+                        <span><b>{result.metrics.tool_calls}</b> tool calls</span>
+                        <span><b>{result.metrics.claims_kept}</b> claims</span>
+                        <span><b>{result.metrics.claims_dropped}</b> dropped</span>
+                      </div>
+                      {result.validation.claims_dropped > 0 && (
+                        <p className="validator-note">
+                          The citation validator removed {result.validation.claims_dropped} claim
+                          {result.validation.claims_dropped === 1 ? "" : "s"} before display
+                          {Object.keys(result.validation.drop_reasons).length > 0 &&
+                            ` (${Object.entries(result.validation.drop_reasons)
+                              .map(([reason, count]) => `${reason} ×${count}`)
+                              .join(", ")})`}
+                          .
+                        </p>
+                      )}
+                    </section>
+
+                    <section className="panel">
+                      <h3>Claims</h3>
+                      <ClaimsPanel claims={claims} onEvidence={openEvidence} />
+                    </section>
+
+                    {invId && (
+                      <FollowUpBox
+                        invId={invId}
+                        onEvidence={openEvidence}
+                        onRouting={onFollowupRouting}
+                      />
+                    )}
+                  </div>
+
+                  <div className="col">
+                    <CoverageBadges coverage={result.coverage} />
+
+                    <section className="panel">
+                      <h3>Fund flow</h3>
+                      <FlowGraph
+                        nodes={result.graph.nodes}
+                        edges={result.graph.edges}
+                        onEvidence={openEvidence}
+                        onNodeClick={setSelectedNode}
+                      />
+                      <p className="muted small graph-caption">
+                        Edge width scales with log(value). Click an edge for its evidence, or a node
+                        to pivot into that address.
+                      </p>
+                    </section>
+
+                    {selectedNode && (
+                      <NodePanel
+                        node={selectedNode}
+                        replay={replay}
+                        onClose={() => setSelectedNode(null)}
+                        onInvestigate={(address) => {
+                          setSelectedNode(null);
+                          void start(address);
+                        }}
+                      />
+                    )}
+
+                    <section className="panel">
+                      <h3>Activity</h3>
+                      <Timeline
+                        symbol={result.timeline.symbol}
+                        basis={result.timeline.basis}
+                        buckets={result.timeline.buckets}
+                      />
+                    </section>
+
+                    <section className="panel">
+                      <h3>Run notes</h3>
+                      <ul className="notes">
+                        {result.notes.map((note) => (
+                          <li key={note}>{note}</li>
+                        ))}
+                        {result.warnings.map((warning) => (
+                          <li key={warning} className="warn">{warning}</li>
+                        ))}
+                      </ul>
+                      <p className="muted small">
+                        {health?.prompt_version ? `prompt ${health.prompt_version}` : ""}
+                        {health?.prompt_fingerprint ? ` (${health.prompt_fingerprint})` : ""}
+                        {" · "}
+                        {result.metrics.models_served.map(shortModel).join(" · ")}
+                      </p>
+                      <p className="faint small mono">started {fmtTime(result.created_at)}</p>
+                    </section>
+                  </div>
+                </div>
+              </>
+            )}
           </>
         )}
       </main>
@@ -398,10 +588,7 @@ export default function App() {
         evidence={evidence}
         loading={evLoading}
         error={evError}
-        onClose={() => {
-          setEvidence(null);
-          setEvError(null);
-        }}
+        onClose={closeEvidence}
       />
     </div>
   );

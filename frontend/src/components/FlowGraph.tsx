@@ -1,9 +1,10 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import {
   Background,
   Controls,
   MarkerType,
   ReactFlow,
+  useReactFlow,
   type Edge,
   type Node,
 } from "@xyflow/react";
@@ -12,14 +13,48 @@ import type { GraphEdge, GraphNode } from "../api/types";
 import { fmtAmount, fmtUsd, shortAddr } from "../lib/format";
 
 const CLASS_COLORS: Record<string, string> = {
-  subject: "#14b8a6",
-  exchange: "#60a5fa",
+  subject: "#5b9dff",
+  exchange: "#38bdf8",
   bridge: "#a78bfa",
-  mixer: "#f87171",
   sanctioned: "#ef4444",
-  service: "#fbbf24",
-  counterparty: "#475569",
+  mixer: "#f87171",
+  service: "#f5b942",
+  counterparty: "#64748b",
 };
+
+const LEGEND: { label: string; color: string }[] = [
+  { label: "Subject", color: CLASS_COLORS.subject },
+  { label: "Exchange", color: CLASS_COLORS.exchange },
+  { label: "Bridge", color: CLASS_COLORS.bridge },
+  { label: "Sanctioned", color: CLASS_COLORS.sanctioned },
+  { label: "Counterparty", color: CLASS_COLORS.counterparty },
+];
+
+function FitButton() {
+  const { fitView } = useReactFlow();
+  return (
+    <button
+      type="button"
+      className="fit-btn"
+      onClick={() => {
+        void fitView({ padding: 0.2, duration: 200 });
+      }}
+    >
+      Fit view
+    </button>
+  );
+}
+
+function AutoFit({ count }: { count: number }) {
+  const { fitView } = useReactFlow();
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void fitView({ padding: 0.18, duration: 0 });
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [count, fitView]);
+  return null;
+}
 
 type Props = {
   nodes: GraphNode[];
@@ -48,32 +83,36 @@ export default function FlowGraph({ nodes, edges, onEvidence, onNodeClick }: Pro
         position,
         data: { label: `${node.label}\n${shortAddr(node.address, 6, 4)}` },
         style: {
-          background: isSubject ? "#0f2a33" : "#111821",
+          background: isSubject ? "#141f2e" : "#161d26",
           color: "#e6edf3",
-          border: `1px solid ${color}`,
-          borderLeft: `4px solid ${color}`,
-          borderRadius: 10,
-          padding: "8px 10px",
-          width: 176,
+          border: `1px solid ${isSubject ? "#2f4a73" : "#1f2937"}`,
+          borderLeft: `3px solid ${color}`,
+          borderRadius: 6,
+          padding: "7px 9px",
+          width: 172,
           fontSize: 11,
-          whiteSpace: "pre-line",
+          whiteSpace: "pre-line" as const,
           textAlign: "left" as const,
-          boxShadow: isSubject ? "0 0 0 2px #14b8a655" : "none",
+          fontFamily: "var(--mono)",
         },
       };
     });
 
     const rfEdges: Edge[] = edges.map((edge, index) => {
       const value = edge.usd_value ?? edge.amount;
-      const width = Math.min(6, 1 + Math.log10(value + 1));
-      const color = edge.symbol.toUpperCase().includes("USD") ? "#2dd4bf" : "#7dd3fc";
+      const width = Math.min(5, 1 + Math.log10(value + 1));
+      const isStable = edge.symbol.toUpperCase().includes("USD");
+      const color = isStable ? "#5b9dff" : "#4b5b70";
       return {
         id: `edge-${index}`,
         source: edge.from,
         target: edge.to,
-        label: `${edge.symbol} ${edge.usd_value !== null ? fmtUsd(edge.usd_value) : fmtAmount(edge.amount)}`,
-        labelStyle: { fill: "#8ba1b6", fontSize: 10 },
-        labelBgStyle: { fill: "#0b1219", fillOpacity: 0.85 },
+        label: index < 8
+          ? `${edge.symbol} ${edge.usd_value !== null ? fmtUsd(edge.usd_value) : fmtAmount(edge.amount)}`
+          : undefined,
+        labelStyle: { fill: "#8b98a9", fontSize: 10, fontFamily: "var(--mono)" },
+        labelBgStyle: { fill: "#0b1017", fillOpacity: 0.9 },
+        labelBgPadding: [3, 2] as [number, number],
         style: { stroke: color, strokeWidth: width },
         markerEnd: { type: MarkerType.ArrowClosed, color },
         data: { evidenceId: edge.evidence_ids[0] ?? "" },
@@ -89,6 +128,14 @@ export default function FlowGraph({ nodes, edges, onEvidence, onNodeClick }: Pro
 
   return (
     <div className="flowgraph">
+      <div className="graph-legend" aria-label="Node legend">
+        {LEGEND.map((item) => (
+          <span key={item.label}>
+            <i className="legend-dot" style={{ background: item.color }} />
+            {item.label}
+          </span>
+        ))}
+      </div>
       <ReactFlow
         nodes={rfNodes}
         edges={rfEdges}
@@ -104,8 +151,10 @@ export default function FlowGraph({ nodes, edges, onEvidence, onNodeClick }: Pro
           if (original) onNodeClick(original);
         }}
       >
-        <Background color="#1a2632" gap={22} />
+        <Background color="#1a2330" gap={22} />
         <Controls showInteractive={false} />
+        <FitButton />
+        <AutoFit count={nodes.length} />
       </ReactFlow>
     </div>
   );

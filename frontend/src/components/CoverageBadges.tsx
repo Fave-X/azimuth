@@ -1,8 +1,11 @@
 import type { Coverage } from "../api/types";
 
 export default function CoverageBadges({ coverage }: { coverage: Coverage }) {
-  const unavailable = new Map(coverage.chains_unavailable.map((u) => [u.chain, u.reason]));
-  const chains = Array.from(new Set([...coverage.chains_checked, ...coverage.chains_unavailable.map((u) => u.chain)]));
+  const unavailable = new Map(coverage.chains_unavailable.map((row) => [row.chain, row.reason]));
+  const chains = Array.from(new Set([
+    ...coverage.chains_checked,
+    ...coverage.chains_unavailable.map((row) => row.chain),
+  ]));
 
   return (
     <section className="coverage">
@@ -13,7 +16,7 @@ export default function CoverageBadges({ coverage }: { coverage: Coverage }) {
           const reason = unavailable.get(chain);
           return (
             <span key={chain} className={`chip ${reason ? "chip-warn" : "chip-ok"}`} title={reason ?? "queried"}>
-              {reason ? "✕" : "✓"} {chain}
+              {chain}
               {reason ? ` — ${reason}` : ""}
             </span>
           );

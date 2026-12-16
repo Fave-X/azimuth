@@ -19,7 +19,7 @@ export default function Breadcrumb({ trail, activeSubject, onSelect }: Props) {
 
   return (
     <nav className="breadcrumb" aria-label="Investigation trail">
-      <span className="muted small">Trail</span>
+      <span className="crumb-label">Trail</span>
       {trail.map((entry, index) => {
         const active = entry.subject === activeSubject;
         return (

@@ -29,14 +29,14 @@ export default function Timeline({ symbol, basis, buckets }: Props) {
       {
         label: `Inbound ${unit}`,
         data: buckets.map((bucket) => (useUsd ? bucket.usd_in : bucket.in)),
-        backgroundColor: "#2dd4bf99",
-        borderColor: "#2dd4bf",
+        backgroundColor: "#34d39966",
+        borderColor: "#34d399",
         borderWidth: 1,
       },
       {
         label: `Outbound ${unit}`,
         data: buckets.map((bucket) => (useUsd ? bucket.usd_out : bucket.out)),
-        backgroundColor: "#f8717199",
+        backgroundColor: "#f8717166",
         borderColor: "#f87171",
         borderWidth: 1,
       },
@@ -47,7 +47,7 @@ export default function Timeline({ symbol, basis, buckets }: Props) {
     responsive: true,
     maintainAspectRatio: false,
     plugins: {
-      legend: { labels: { color: "#8ba1b6", boxWidth: 10, font: { size: 10 } } },
+      legend: { labels: { color: "#8b98a9", boxWidth: 10, boxHeight: 10, font: { size: 10 } } },
       tooltip: {
         callbacks: {
           label: (context) => {
@@ -59,13 +59,12 @@ export default function Timeline({ symbol, basis, buckets }: Props) {
     },
     scales: {
       x: {
-        stacked: false,
-        ticks: { color: "#8ba1b6", maxTicksLimit: 8, font: { size: 10 } },
-        grid: { color: "#1a2632" },
+        ticks: { color: "#8b98a9", maxTicksLimit: 8, font: { size: 10 } },
+        grid: { color: "#1a2330" },
       },
       y: {
-        ticks: { color: "#8ba1b6", font: { size: 10 } },
-        grid: { color: "#1a2632" },
+        ticks: { color: "#8b98a9", font: { size: 10 } },
+        grid: { color: "#1a2330" },
       },
     },
   };

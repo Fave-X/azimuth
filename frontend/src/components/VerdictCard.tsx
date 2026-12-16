@@ -1,5 +1,6 @@
 import type { Verdict } from "../api/types";
-import { fmtTime, shortAddr } from "../lib/format";
+import { fmtTime } from "../lib/format";
+import CopyButton from "./CopyButton";
 
 type Props = {
   verdict: Verdict;
@@ -19,16 +20,20 @@ export default function VerdictCard({ verdict, address, chain, createdAt, status
           <span className="band-max">/100</span>
         </div>
         <div className="verdict-meta">
-          <p className="subject mono" title={address}>{shortAddr(address, 10, 6)}</p>
-          <p className="muted">
+          <p className="subject-row">
+            <span className="subject mono wrap">{address}</span>
+            <CopyButton value={address} />
+          </p>
+          <p className="muted small">
             {chain} · confidence <b>{verdict.confidence.replace(/_/g, " ")}</b> ·{" "}
             <span className={`status status-${status}`}>{status}</span>
           </p>
-          <p className="muted small">investigated {fmtTime(createdAt)}</p>
+          <p className="muted small mono">investigated {fmtTime(createdAt)}</p>
         </div>
       </div>
+
       <div className="signals">
-        {verdict.fired.length === 0 && <span className="muted">no rubric signal fired</span>}
+        {verdict.fired.length === 0 && <span className="muted small">no rubric signal fired</span>}
         {verdict.fired.map((signal) => (
           <span key={signal.id} className="signal signal-on" title={signal.detail}>
             {signal.id} +{signal.weight}
@@ -42,21 +47,22 @@ export default function VerdictCard({ verdict, address, chain, createdAt, status
             </span>
           ))}
       </div>
+
       <details className="rubric-detail">
         <summary>Why this score</summary>
         <ul>
           {verdict.fired.map((signal) => (
             <li key={signal.id}>
-              <b>{signal.id}</b> (+{signal.weight}) {signal.label} — {signal.detail}
+              <b className="mono">{signal.id}</b> (+{signal.weight}) {signal.label} — {signal.detail}
             </li>
           ))}
           {verdict.checked.map((signal) => (
-            <li key={signal.id} className="muted">
-              <b>{signal.id}</b> ({signal.weight}) {signal.label} — not fired: {signal.detail}
+            <li key={signal.id}>
+              <b className="mono">{signal.id}</b> ({signal.weight}) {signal.label} — not fired: {signal.detail}
             </li>
           ))}
         </ul>
-        <p className="muted small">{verdict.method}</p>
+        <p className="faint small">{verdict.method}</p>
       </details>
     </section>
   );
