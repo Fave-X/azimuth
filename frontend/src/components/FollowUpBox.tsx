@@ -1,6 +1,6 @@
-import { AlertTriangle, ArrowRight, Loader2, MessageCircle, Send } from "lucide-react";
-import { useState } from "react";
-import type { Claim, FollowUpResponse, RoutingEntry } from "../api/types";
+import { AlertTriangle, ArrowRight, Loader2, MessageCircle, Send, Sparkles } from "lucide-react";
+import { useMemo, useState } from "react";
+import type { Claim, FollowUpResponse, InvestigationResult, RoutingEntry } from "../api/types";
 
 type Turn = {
   question: string;
@@ -12,27 +12,50 @@ type Turn = {
 
 type Props = {
   invId: string;
+  result?: InvestigationResult | null;
   onEvidence: (evidenceId: string) => void;
   onRouting: (entry: RoutingEntry) => void;
 };
 
-export default function FollowUpBox({ invId, onEvidence, onRouting }: Props) {
+export default function FollowUpBox({ invId, result, onEvidence, onRouting }: Props) {
   const [question, setQuestion] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    const text = question.trim();
-    if (!text || loading) return;
+  const starterQuestions = useMemo(() => {
+    const flows = (result?.fact_sheet?.flows ?? []).filter(
+      (flow) => flow.symbol && flow.symbol !== "?",
+    );
+    const top = [...flows].sort((a, b) => {
+      const aValue = a.usd_out ?? a.usd_in ?? 0;
+      const bValue = b.usd_out ?? b.usd_in ?? 0;
+      return bValue - aValue || b.out - a.out || b.in - a.in;
+    })[0];
+    const topToken =
+      top?.symbol ??
+      result?.timeline.symbol ??
+      result?.transfers?.find((transfer) => transfer.symbol && transfer.symbol !== "?")?.symbol ??
+      null;
+    return [
+      "Which transaction moved the largest amount?",
+      topToken
+        ? `What was the balance of ${topToken} before it moved out?`
+        : "What was the balance before the largest outflow?",
+      "Which chains could not be checked?",
+    ];
+  }, [result]);
+
+  const ask = async (text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed || loading) return;
     setLoading(true);
     setError(null);
     try {
       const response = await fetch(`/api/investigations/${invId}/ask`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: text }),
+        body: JSON.stringify({ question: trimmed }),
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.detail ?? `${response.status}`);
@@ -40,7 +63,7 @@ export default function FollowUpBox({ invId, onEvidence, onRouting }: Props) {
       setTurns((prev) => [
         ...prev,
         {
-          question: text,
+          question: trimmed,
           answer: data.answer,
           refused: data.refused,
           evidence_ids: data.evidence_ids,
@@ -56,6 +79,11 @@ export default function FollowUpBox({ invId, onEvidence, onRouting }: Props) {
     }
   };
 
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault();
+    void ask(question);
+  };
+
   return (
     <div className="space-y-5">
       <div className="flex gap-3 rounded-xl border border-az-hairline bg-az-subtle p-4">
@@ -69,6 +97,27 @@ export default function FollowUpBox({ invId, onEvidence, onRouting }: Props) {
             question, Azimuth says so instead of guessing.
           </p>
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-az-muted">
+          <Sparkles size={13} strokeWidth={1.5} className="text-az-indigo" />
+          Try asking
+        </span>
+        {starterQuestions.map((prompt) => (
+          <button
+            key={prompt}
+            type="button"
+            disabled={loading}
+            onClick={() => {
+              setQuestion(prompt);
+              void ask(prompt);
+            }}
+            className="rounded-full border border-az-hairline bg-white px-3 py-1.5 text-left text-xs font-medium text-az-body transition-colors hover:border-az-indigo/30 hover:bg-az-indigo-soft hover:text-az-indigo-tint disabled:opacity-50"
+          >
+            {prompt}
+          </button>
+        ))}
       </div>
 
       <form onSubmit={submit} className="flex flex-col gap-2 sm:flex-row">
@@ -121,7 +170,7 @@ export default function FollowUpBox({ invId, onEvidence, onRouting }: Props) {
               )}
               <p className="text-xs font-medium text-az-muted">You asked</p>
               <p className="mt-0.5 text-sm font-semibold text-az-ink">{turn.question}</p>
-              <p className="mt-2.5 text-[15px] leading-7 text-az-body">{turn.answer}</p>
+              <p className="mt-2.5 break-anywhere text-[15px] leading-7 text-az-body">{turn.answer}</p>
               {turn.refused && (
                 <p className="mt-2 text-xs font-medium text-az-amber">
                   No answer was invented for this question.

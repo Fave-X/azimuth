@@ -760,7 +760,7 @@ async def answer(store: Store, inv_id: str, question: str, nexus: Any) -> dict[s
     try:
         payload, entry = await nexus.complete_json(
             task="followup", messages=messages, max_tokens=1400,
-            prompt_fingerprint=PROMPT_FINGERPRINT, on_entry=hook,
+            prompt_fingerprint=PROMPT_FINGERPRINT, on_entry=hook, stream=True,
         )
     except NexusError as exc:
         return {

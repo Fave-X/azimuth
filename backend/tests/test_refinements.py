@@ -6,7 +6,9 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
+from fastapi.testclient import TestClient
 
+from app import main
 from app.adapters.base import (
     AddressOverview,
     AssetKind,
@@ -122,3 +124,18 @@ def test_result_transfers_are_newest_first() -> None:
         transfer("newest", 10),
     ])
     assert [row["tx_hash"] for row in rows] == ["newest", "middle", "oldest"]
+
+
+def test_permalink_spa_route_serves_index(tmp_path, monkeypatch) -> None:
+    dist = tmp_path / "frontend" / "dist"
+    dist.mkdir(parents=True)
+    (dist / "index.html").write_text(
+        "<!doctype html><html><body>Azimuth SPA</body></html>",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(main, "ROOT_DIR", tmp_path)
+
+    client = TestClient(main.app)
+    response = client.get("/i/inv_test123")
+    assert response.status_code == 200
+    assert "Azimuth SPA" in response.text

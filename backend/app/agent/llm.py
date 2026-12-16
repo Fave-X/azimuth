@@ -45,7 +45,7 @@ async def call_json(
             prompt_fingerprint=PROMPT_FINGERPRINT,
             on_entry=lambda e: _record(ctx, e),
             lane=lane,
-            stream=task in {"synthesize", "repair"},
+            stream=True,
         )
     except NexusError as exc:
         ctx.warn(f"{task}: model call failed ({str(exc)[:160]})")

@@ -75,6 +75,11 @@
     display: none;
   }
 
+  .break-anywhere {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
   ::selection {
     background: #EEF2FF;
     color: #4338CA;

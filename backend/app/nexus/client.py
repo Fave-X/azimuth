@@ -113,12 +113,23 @@ class NexusClient:
             text = ""
 
             try:
-                if stream:
-                    handle = await self._client.chat.completions.create(
-                        model=model, messages=messages, max_tokens=max_tokens,
-                        temperature=temperature, stream=True,
-                        stream_options={"include_usage": True}, **extra,
-                    )
+                use_stream = stream
+                handle = None
+                if use_stream:
+                    try:
+                        handle = await self._client.chat.completions.create(
+                            model=model, messages=messages, max_tokens=max_tokens,
+                            temperature=temperature, stream=True,
+                            stream_options={"include_usage": True}, **extra,
+                        )
+                    except openai.APIStatusError as exc:
+                        status = getattr(exc, "status_code", None)
+                        if status in (400, 404, 422):
+                            # Provider rejected streaming; retry this lane without it.
+                            use_stream = False
+                        else:
+                            raise
+                if use_stream and handle is not None:
                     parts: list[str] = []
                     async for chunk in handle:
                         served = served or getattr(chunk, "model", None)
@@ -196,7 +207,7 @@ class NexusClient:
         temperature: float = 0.2,
         prompt_fingerprint: str = "",
         on_entry: EntryHook | None = None,
-        stream: bool = False,
+        stream: bool = True,
     ) -> tuple[dict[str, Any], RoutingLogEntry]:
         text, entry = await self.complete(
             task=task, messages=messages, lane=lane, max_tokens=max_tokens,

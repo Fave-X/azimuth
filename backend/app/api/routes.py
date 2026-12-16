@@ -88,11 +88,11 @@ def _enforce_live_rate_limit(request: Request) -> None:
 DEMO_CASES = [
     {
         "id": "thorchain-2026-05",
-        "label": "THORChain nine-chain exploit (EVM leg)",
+        "label": "THORChain Exploit (EVM Leg)",
         "subject": "0x82fc0d5150f3548027e971ec04c065f3c93154eb",
         "chain": "ethereum",
         "available": True,
-        "note": "scans 7 EVM chains; DOGE/LTC/BCH/XRP are not integrated",
+        "note": "scans EVM chains; DOGE/LTC/BCH/XRP are not integrated",
     },
     {
         "id": "thorchain-btc-leg",

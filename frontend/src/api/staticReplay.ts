@@ -34,7 +34,7 @@ export const STATIC_CASES: DemoCase[] = [
   },
   {
     id: "thorchain-2026-05",
-    label: "THORChain nine-chain exploit (EVM leg)",
+    label: "THORChain Exploit (EVM Leg)",
     subject: "0x82fc0d5150f3548027e971ec04c065f3c93154eb",
     chain: "ethereum",
     available: true,

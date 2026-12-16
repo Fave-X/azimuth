@@ -9,7 +9,8 @@
 <p align="center">An open-source investigation agent that turns a wallet address or transaction hash into a cited, replayable report in seconds, for cents.</p>
 
 <p align="center">
-  <a href="https://fave-x.github.io/azimuth/"><b>Try the live demo</b></a> &middot;
+  <a href="https://azimuth-a3h5.onrender.com/"><b>Live app on Render</b></a> &middot;
+  <a href="https://fave-x.github.io/azimuth/"><b>Static replay demo</b></a> &middot;
   <a href="docs/EVALUATION.md">Evaluation</a> &middot;
   <a href="docs/DEMO_CASES.md">Demo Cases</a> &middot;
   <a href="docs/LIMITATIONS.md">Limitations</a> &middot;
@@ -31,7 +32,7 @@
 
 AI reviewers and screeners: [`docs/llms-full.txt`](docs/llms-full.txt) is a single plain-text reference covering architecture, file map, API, invariants, model settings, and measured numbers.
 
-**Try it in a browser:** <https://fave-x.github.io/azimuth/> serves seven recorded investigations with their full reports, evidence drawers, flow graphs, exports, and recorded routing logs. It is a static replay demo with no backend or API keys, so arbitrary live addresses and follow-up questions need the local app below. To run the same static build locally, run `python scripts/build_pages.py` and serve `frontend/dist` at `/azimuth/`.
+**Try it in a browser:** <https://azimuth-a3h5.onrender.com/> is the live app on Render (free tier can cold-start in ~25–35 seconds on first visit), and <https://fave-x.github.io/azimuth/> serves seven recorded investigations with their full reports, evidence drawers, flow graphs, exports, and recorded routing logs. The GitHub Pages build is a static replay demo with no backend or API keys, so arbitrary live addresses and follow-up questions use the Render app or the local app below. To run the same static build locally, run `python scripts/build_pages.py` and serve `frontend/dist` at `/azimuth/`.
 
 ## The problem
 
@@ -267,7 +268,7 @@ Any subject without a recorded bundle returns HTTP 409 in replay mode.
 **Checks.**
 
 ```bash
-cd backend && .venv/Scripts/python.exe -m pytest -q      # 52 tests
+cd backend && .venv/Scripts/python.exe -m pytest -q      # 63 tests
 cd frontend && npm run build                              # TypeScript and Vite build
 python scripts/build_pages.py                             # static GitHub Pages demo
 ```

@@ -6,10 +6,12 @@ import {
   ArrowLeftRight,
   ArrowRight,
   ArrowUpRight,
+  BookOpen,
   ChevronDown,
   Download,
   ExternalLink,
   FileText,
+  History,
   Info,
   Loader2,
   MessageCircle,
@@ -35,6 +37,7 @@ import EvidenceDrawer from "./components/EvidenceDrawer";
 import FlowGraph from "./components/FlowGraph";
 import FollowUpBox from "./components/FollowUpBox";
 import LiveTrace, { type TraceItem } from "./components/LiveTrace";
+import MethodologyModal from "./components/MethodologyModal";
 import NodePanel from "./components/NodePanel";
 import ReportHeader from "./components/ReportHeader";
 import RoutingLog from "./components/RoutingLog";
@@ -45,7 +48,7 @@ import TransactionLedger from "./components/TransactionLedger";
 import TxCard from "./components/TxCard";
 import { caseMeta, prepareDemoCases } from "./lib/demoCases";
 import { downloadJson, downloadMarkdown } from "./lib/exportReport";
-import { detectChain, explorerTx, fmtTime, fmtUsd, shortAddr } from "./lib/format";
+import { detectChain, explorerTx, fmtDateTimeParts, fmtTime, fmtUsd, shortAddr } from "./lib/format";
 import { buildEvidenceTxMeta, buildLabelMap } from "./lib/reportMeta";
 
 const STATES = ["INTAKE", "PREFETCH", "PLAN", "ACT", "OBSERVE", "DECIDE", "SYNTHESIZE", "VALIDATE"];
@@ -77,6 +80,78 @@ type HistorySnapshot = {
   trail: TrailEntry[];
   selectedFlow: SelectedFlow | null;
 };
+
+type RecentInvestigation = {
+  inv_id: string;
+  subject: string;
+  chain: string;
+  band: string;
+  score: number;
+  at: string;
+};
+
+const RECENT_KEY = "azimuth:recent";
+
+function loadRecentInvestigations(): RecentInvestigation[] {
+  try {
+    const raw = window.localStorage.getItem(RECENT_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((item) => item && typeof item.inv_id === "string" && typeof item.subject === "string")
+      .slice(0, 10) as RecentInvestigation[];
+  } catch {
+    return [];
+  }
+}
+
+function extractInvIdFromLocation(): string | null {
+  if (STATIC_MODE) {
+    const match = window.location.hash.match(/^#\/i\/([^/?#]+)/);
+    return match ? decodeURIComponent(match[1]) : null;
+  }
+  const match = window.location.pathname.match(/^\/i\/([^/]+)\/?$/);
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
+function staticSubjectForId(invId: string): string | null {
+  const prefix = invId.startsWith("static-") ? invId.slice("static-".length) : invId;
+  const match = STATIC_CASES.find(
+    (item) => item.subject === invId || item.subject.slice(0, 12) === prefix,
+  );
+  return match?.subject ?? null;
+}
+
+function pathForInv(invId: string): string {
+  const encoded = encodeURIComponent(invId);
+  if (STATIC_MODE) {
+    return `${window.location.pathname}${window.location.search}#/i/${encoded}`;
+  }
+  return `/i/${encoded}`;
+}
+
+function shareUrlForInv(invId: string): string {
+  const encoded = encodeURIComponent(invId);
+  if (STATIC_MODE) {
+    return `${window.location.origin}${window.location.pathname}#/i/${encoded}`;
+  }
+  return `${window.location.origin}/i/${encoded}`;
+}
+
+function GitHubMark({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
+    </svg>
+  );
+}
+
+function recentBandTone(band: string): string {
+  if (band === "low") return "border-az-safe-border bg-az-safe-soft text-az-safe";
+  if (band === "elevated") return "border-az-amber-border bg-az-amber-soft text-az-amber";
+  return "border-az-coral-border bg-az-coral-soft text-az-coral";
+}
 
 const TABS: { id: TabId; label: string; icon: typeof FileText }[] = [
   { id: "overview", label: "Overview & Proof", icon: FileText },
@@ -174,6 +249,9 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [traceOpen, setTraceOpen] = useState(true);
   const [selectedFlow, setSelectedFlow] = useState<SelectedFlow | null>(null);
+  const [methodologyOpen, setMethodologyOpen] = useState(false);
+  const [healthSlow, setHealthSlow] = useState(false);
+  const [recent, setRecent] = useState<RecentInvestigation[]>(() => loadRecentInvestigations());
   const traceRef = useRef<TraceItem[]>([]);
   const traceSeq = useRef(0);
   const bundleRef = useRef<ReplayBundle | null>(null);
@@ -194,15 +272,44 @@ export default function App() {
     selectedFlow: null,
   }]);
   const currentSnapshotRef = useRef<HistorySnapshot>(pagesRef.current[0]);
+  const openPermalinkRef = useRef<
+    (invId: string, mode?: "initial" | "push" | "replace" | "none") => void
+  >(() => {});
 
   useEffect(() => {
     if (STATIC_MODE) {
       setDemos(STATIC_CASES);
       return undefined;
     }
-    getHealth().then(setHealth).catch(() => setHealth(null));
-    getDemoCases().then(setDemos).catch(() => setDemos([]));
-    return () => sourceRef.current?.close();
+    let cancelled = false;
+    const slowTimer = window.setTimeout(() => {
+      if (!cancelled) setHealthSlow(true);
+    }, 2000);
+    getHealth()
+      .then((value) => {
+        if (cancelled) return;
+        window.clearTimeout(slowTimer);
+        setHealthSlow(false);
+        setHealth(value);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        window.clearTimeout(slowTimer);
+        setHealthSlow(false);
+        setHealth(null);
+      });
+    getDemoCases()
+      .then((cases) => {
+        if (!cancelled) setDemos(cases);
+      })
+      .catch(() => {
+        if (!cancelled) setDemos([]);
+      });
+    return () => {
+      cancelled = true;
+      window.clearTimeout(slowTimer);
+      sourceRef.current?.close();
+    };
   }, []);
 
   useEffect(() => {
@@ -297,22 +404,36 @@ export default function App() {
     }
   }, []);
 
-  useEffect(() => {
+  const pushHistoryState = useCallback((index: number, url?: string) => {
     const existing = window.history.state;
     const baseState = existing && typeof existing === "object" ? existing : {};
-    window.history.replaceState({ ...baseState, azimuth: true, index: 0 }, "");
+    window.history.pushState({ ...baseState, azimuth: true, index }, "", url);
+  }, []);
+
+  const replaceHistoryState = useCallback((index: number, url?: string) => {
+    const existing = window.history.state;
+    const baseState = existing && typeof existing === "object" ? existing : {};
+    window.history.replaceState({ ...baseState, azimuth: true, index }, "", url);
+  }, []);
+
+  useEffect(() => {
+    replaceHistoryState(0);
     const onPopState = (event: PopStateEvent) => {
       const state = event.state as { azimuth?: boolean; index?: number } | null;
       const index = typeof state?.index === "number" ? state.index : 0;
       const snapshot = pagesRef.current[index];
-      if (!snapshot) return;
+      if (!snapshot) {
+        const invId = extractInvIdFromLocation();
+        if (invId) openPermalinkRef.current(invId, "none");
+        return;
+      }
       historyIndexRef.current = index;
       setHistoryIndex(index);
       restoreSnapshot(snapshot);
     };
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
-  }, [restoreSnapshot]);
+  }, [replaceHistoryState, restoreSnapshot]);
 
   const reset = useCallback(() => {
     const runId = ++runSeq.current;
@@ -335,6 +456,145 @@ export default function App() {
     setTraceOpen(true);
     return runId;
   }, []);
+
+  const setUrlForInv = useCallback((invId: string) => {
+    replaceHistoryState(historyIndexRef.current, pathForInv(invId));
+  }, [replaceHistoryState]);
+
+  const attachStream = useCallback(
+    (invId: string, runId: number, streamUrl?: string) => {
+      const source = new EventSource(streamUrl ?? `/api/investigations/${invId}/stream`);
+      sourceRef.current = source;
+
+      source.addEventListener("state", (event) => {
+        if (runId !== runSeq.current) return;
+        const data = JSON.parse((event as MessageEvent).data);
+        setStates((prev) => (prev[prev.length - 1] === data.state ? prev : [...prev, data.state]));
+      });
+      source.addEventListener("state_detail", (event) => {
+        if (runId !== runSeq.current) return;
+        const data = JSON.parse((event as MessageEvent).data);
+        if (data.stage === "plan" && data.plan) {
+          addTrace({
+            tool: "state",
+            title: "Plan",
+            detail: `${data.plan.focus ?? "—"} · window ${data.plan.window_days ?? "—"}d`,
+            status: "info",
+            meta: `${(data.plan.hypotheses ?? []).length} hypotheses`,
+          });
+        } else if (data.stage === "query_gen" && data.queries) {
+          addTrace({
+            tool: "state",
+            title: "Queries",
+            detail: `${(data.queries.queries ?? []).length} planned`,
+            status: "info",
+          });
+        } else if (data.stage === "observe" && data.verdict) {
+          addTrace({
+            tool: "state",
+            title: "Verdict",
+            detail: `${data.verdict.band} ${data.verdict.score} · ${data.verdict.confidence}`,
+            status: "info",
+          });
+        }
+      });
+      source.addEventListener("tool_call", (event) => {
+        if (runId !== runSeq.current) return;
+        const data = JSON.parse((event as MessageEvent).data);
+        addTrace({
+          tool: data.tool,
+          title: `${providerFor(data.args)} · ${toolLabel(data.tool)}`,
+          detail: detailFor(data.args),
+          status: "running",
+        });
+      });
+      source.addEventListener("tool_result", (event) => {
+        if (runId !== runSeq.current) return;
+        const data = JSON.parse((event as MessageEvent).data);
+        resolveTrace(data.tool, data.ok === false ? "error" : "ok", metaFor(data));
+      });
+      source.addEventListener("coverage", (event) => {
+        if (runId !== runSeq.current) return;
+        const data = JSON.parse((event as MessageEvent).data);
+        const checked = (data.chains_checked ?? []).length;
+        const unavailable = (data.chains_unavailable ?? []).length;
+        addTrace(
+          {
+            tool: "coverage",
+            title: "Coverage",
+            detail: `${checked} checked · ${unavailable} unavailable`,
+            status: data.degraded ? "error" : "info",
+          },
+          "coverage",
+        );
+      });
+      source.addEventListener("routing", (event) => {
+        if (runId !== runSeq.current) return;
+        const data = JSON.parse((event as MessageEvent).data) as RoutingEntry;
+        setRouting((prev) => [...prev, data]);
+        addTrace({
+          tool: "nexus",
+          title: `Nexus · ${data.task}`,
+          detail: `${data.lane_requested} lane`,
+          status: data.error ? "error" : "ok",
+          meta: `${shortModel(data.model_served)} · ${data.latency_ms} ms`,
+        });
+      });
+      source.addEventListener("claim", (event) => {
+        if (runId !== runSeq.current) return;
+        const data = JSON.parse((event as MessageEvent).data) as Claim;
+        setLiveClaims((prev) => [...prev, data]);
+      });
+      source.addEventListener("done", async () => {
+        if (runId !== runSeq.current) return;
+        source.close();
+        sourceRef.current = null;
+        try {
+          const payload = await getResult(invId);
+          if (runId !== runSeq.current) return;
+          setResult(payload.result);
+          if (payload.result) {
+            const resultSubject = payload.result.subject.address;
+            setSubject((prev) => (prev.trim() ? prev : resultSubject));
+            setTrail((prev) => {
+              const entry = {
+                subject: resultSubject,
+                label: shortAddr(resultSubject, 6, 4),
+                invId,
+                result: payload.result,
+              };
+              if (prev.length === 0) return [entry];
+              return prev.map((item, index) =>
+                index === prev.length - 1
+                  ? {
+                      ...item,
+                      subject: item.subject || entry.subject,
+                      label: entry.subject ? entry.label : item.label,
+                      invId,
+                      result: payload.result,
+                    }
+                  : item,
+              );
+            });
+          }
+          setPhase(payload.result?.status === "failed" ? "error" : "done");
+          if (!payload.result) setError("The investigation finished without a stored result.");
+        } catch (err) {
+          if (runId !== runSeq.current) return;
+          setError(err instanceof Error ? err.message : String(err));
+          setPhase("error");
+        }
+      });
+      source.onerror = () => {
+        if (runId !== runSeq.current) return;
+        if (source.readyState === EventSource.CLOSED) {
+          setPhase((current) => (current === "running" ? "error" : current));
+          setError((current) => current ?? "The stream closed before the investigation finished.");
+        }
+      };
+    },
+    [addTrace, resolveTrace],
+  );
 
   const start = useCallback(
     async (address: string) => {
@@ -366,9 +626,7 @@ export default function App() {
       pagesRef.current = [...pagesRef.current.slice(0, nextIndex), nextSnapshot];
       historyIndexRef.current = nextIndex;
       setHistoryIndex(nextIndex);
-      const existing = window.history.state;
-      const baseState = existing && typeof existing === "object" ? existing : {};
-      window.history.pushState({ ...baseState, azimuth: true, index: nextIndex }, "");
+      pushHistoryState(nextIndex);
 
       const runId = reset();
       setSubject(target);
@@ -387,6 +645,7 @@ export default function App() {
           setRouting(bundle.result.routing_log ?? []);
           setResult(bundle.result);
           setPhase(bundle.result.status === "failed" ? "error" : "done");
+          setUrlForInv(staticId);
           setTrail((prev) =>
             prev.map((entry, index) =>
               index === prev.length - 1
@@ -407,127 +666,154 @@ export default function App() {
         if (runId !== runSeq.current) return;
         setInvId(started.investigation_id);
         setMode(started.mode);
-
-        const source = new EventSource(started.stream);
-        sourceRef.current = source;
-
-        source.addEventListener("state", (event) => {
-          if (runId !== runSeq.current) return;
-          const data = JSON.parse((event as MessageEvent).data);
-          setStates((prev) => (prev[prev.length - 1] === data.state ? prev : [...prev, data.state]));
-        });
-        source.addEventListener("state_detail", (event) => {
-          if (runId !== runSeq.current) return;
-          const data = JSON.parse((event as MessageEvent).data);
-          if (data.stage === "plan" && data.plan) {
-            addTrace({
-              tool: "state",
-              title: "Plan",
-              detail: `${data.plan.focus ?? "—"} · window ${data.plan.window_days ?? "—"}d`,
-              status: "info",
-              meta: `${(data.plan.hypotheses ?? []).length} hypotheses`,
-            });
-          } else if (data.stage === "query_gen" && data.queries) {
-            addTrace({
-              tool: "state",
-              title: "Queries",
-              detail: `${(data.queries.queries ?? []).length} planned`,
-              status: "info",
-            });
-          } else if (data.stage === "observe" && data.verdict) {
-            addTrace({
-              tool: "state",
-              title: "Verdict",
-              detail: `${data.verdict.band} ${data.verdict.score} · ${data.verdict.confidence}`,
-              status: "info",
-            });
-          }
-        });
-        source.addEventListener("tool_call", (event) => {
-          if (runId !== runSeq.current) return;
-          const data = JSON.parse((event as MessageEvent).data);
-          addTrace({
-            tool: data.tool,
-            title: `${providerFor(data.args)} · ${toolLabel(data.tool)}`,
-            detail: detailFor(data.args),
-            status: "running",
-          });
-        });
-        source.addEventListener("tool_result", (event) => {
-          if (runId !== runSeq.current) return;
-          const data = JSON.parse((event as MessageEvent).data);
-          resolveTrace(data.tool, data.ok === false ? "error" : "ok", metaFor(data));
-        });
-        source.addEventListener("coverage", (event) => {
-          if (runId !== runSeq.current) return;
-          const data = JSON.parse((event as MessageEvent).data);
-          const checked = (data.chains_checked ?? []).length;
-          const unavailable = (data.chains_unavailable ?? []).length;
-          addTrace(
-            {
-              tool: "coverage",
-              title: "Coverage",
-              detail: `${checked} checked · ${unavailable} unavailable`,
-              status: data.degraded ? "error" : "info",
-            },
-            "coverage",
-          );
-        });
-        source.addEventListener("routing", (event) => {
-          if (runId !== runSeq.current) return;
-          const data = JSON.parse((event as MessageEvent).data) as RoutingEntry;
-          setRouting((prev) => [...prev, data]);
-          addTrace({
-            tool: "nexus",
-            title: `Nexus · ${data.task}`,
-            detail: `${data.lane_requested} lane`,
-            status: data.error ? "error" : "ok",
-            meta: `${shortModel(data.model_served)} · ${data.latency_ms} ms`,
-          });
-        });
-        source.addEventListener("claim", (event) => {
-          if (runId !== runSeq.current) return;
-          const data = JSON.parse((event as MessageEvent).data) as Claim;
-          setLiveClaims((prev) => [...prev, data]);
-        });
-        source.addEventListener("done", async () => {
-          if (runId !== runSeq.current) return;
-          source.close();
-          sourceRef.current = null;
-          try {
-            const payload = await getResult(started.investigation_id);
-            if (runId !== runSeq.current) return;
-            setResult(payload.result);
-            setPhase(payload.result?.status === "failed" ? "error" : "done");
-            if (!payload.result) setError("The investigation finished without a stored result.");
-            setTrail((prev) =>
-              prev.map((entry, index) =>
-                index === prev.length - 1
-                  ? { ...entry, invId: started.investigation_id, result: payload.result }
-                  : entry,
-              ),
-            );
-          } catch (err) {
-            if (runId !== runSeq.current) return;
-            setError(err instanceof Error ? err.message : String(err));
-            setPhase("error");
-          }
-        });
-        source.onerror = () => {
-          if (runId !== runSeq.current) return;
-          if (source.readyState === EventSource.CLOSED) {
-            setPhase((current) => (current === "running" ? "error" : current));
-            setError((current) => current ?? "The stream closed before the investigation finished.");
-          }
-        };
+        setUrlForInv(started.investigation_id);
+        attachStream(started.investigation_id, runId, started.stream);
       } catch (err) {
         if (runId !== runSeq.current) return;
         setPhase("error");
         setError(err instanceof Error ? err.message : String(err));
       }
     },
-    [addTrace, reset, resolveTrace],
+    [attachStream, pushHistoryState, reset, setUrlForInv],
   );
+
+  const openPermalink = useCallback(
+    async (invId: string, mode: "initial" | "push" | "replace" | "none" = "none") => {
+      if (mode === "push") {
+        const current = currentSnapshotRef.current;
+        const currentIndex = historyIndexRef.current;
+        if (current) pagesRef.current[currentIndex] = current;
+        const nextIndex = currentIndex + 1;
+        pagesRef.current = [
+          ...pagesRef.current.slice(0, nextIndex),
+          {
+            subject: "",
+            inputValue: "",
+            phase: "running",
+            invId,
+            mode: "",
+            result: null,
+            activeTab: "overview",
+            trail: [],
+            selectedFlow: null,
+          },
+        ];
+        historyIndexRef.current = nextIndex;
+        setHistoryIndex(nextIndex);
+        pushHistoryState(nextIndex, pathForInv(invId));
+      } else if (mode === "replace") {
+        replaceHistoryState(historyIndexRef.current, pathForInv(invId));
+      } else if (mode === "initial") {
+        replaceHistoryState(historyIndexRef.current, pathForInv(invId));
+      }
+
+      const runId = reset();
+      setInvId(invId);
+      setPhase("running");
+      setSubject("");
+      setTrail([]);
+
+      if (STATIC_MODE) {
+        const subject = staticSubjectForId(invId);
+        if (!subject) {
+          if (runId !== runSeq.current) return;
+          setPhase("error");
+          setError("No recorded investigation found for this link.");
+          return;
+        }
+        try {
+          const bundle = await loadBundle(subject);
+          if (runId !== runSeq.current) return;
+          bundleRef.current = bundle;
+          bundlesRef.current[invId] = bundle;
+          const entry: TrailEntry = {
+            subject,
+            label: shortAddr(subject, 6, 4),
+            invId,
+            result: bundle.result,
+          };
+          const snapshot: HistorySnapshot = {
+            subject,
+            inputValue: subject,
+            phase: bundle.result.status === "failed" ? "error" : "done",
+            invId,
+            mode: "replay",
+            result: bundle.result,
+            activeTab: "overview",
+            trail: [entry],
+            selectedFlow: null,
+          };
+          pagesRef.current[historyIndexRef.current] = snapshot;
+          setSubject(subject);
+          setMode("replay");
+          setRouting(bundle.result.routing_log ?? []);
+          setResult(bundle.result);
+          setPhase(bundle.result.status === "failed" ? "error" : "done");
+          setTrail([entry]);
+        } catch (err) {
+          if (runId !== runSeq.current) return;
+          setPhase("error");
+          setError(err instanceof Error ? err.message : String(err));
+        }
+        return;
+      }
+
+      try {
+        const payload = await getResult(invId);
+        if (runId !== runSeq.current) return;
+        if (payload.result) {
+          const r = payload.result;
+          const subject = r.subject.address;
+          const entry: TrailEntry = {
+            subject,
+            label: shortAddr(subject, 6, 4),
+            invId,
+            result: r,
+          };
+          const snapshot: HistorySnapshot = {
+            subject,
+            inputValue: subject,
+            phase: r.status === "failed" ? "error" : "done",
+            invId,
+            mode: r.provenance?.mode ?? "live",
+            result: r,
+            activeTab: "overview",
+            trail: [entry],
+            selectedFlow: null,
+          };
+          pagesRef.current[historyIndexRef.current] = snapshot;
+          setSubject(subject);
+          setMode(r.provenance?.mode ?? "live");
+          setResult(r);
+          setPhase(r.status === "failed" ? "error" : "done");
+          setTrail([entry]);
+          return;
+        }
+        const entry: TrailEntry = {
+          subject: "",
+          label: invId.length > 12 ? `${invId.slice(0, 10)}…` : invId,
+          invId,
+          result: null,
+        };
+        setMode("live");
+        setTrail([entry]);
+        attachStream(invId, runId);
+      } catch (err) {
+        if (runId !== runSeq.current) return;
+        setPhase("error");
+        setError(err instanceof Error ? err.message : String(err));
+      }
+    },
+    [attachStream, pushHistoryState, replaceHistoryState, reset],
+  );
+
+  openPermalinkRef.current = openPermalink;
+
+  useEffect(() => {
+    const invId = extractInvIdFromLocation();
+    if (!invId) return;
+    openPermalinkRef.current(invId, "initial");
+  }, []);
 
   const openEvidence = useCallback(
     async (evidenceId: string) => {
@@ -592,11 +878,9 @@ export default function App() {
     pagesRef.current = [...pagesRef.current.slice(0, nextIndex), snapshot];
     historyIndexRef.current = nextIndex;
     setHistoryIndex(nextIndex);
-    const existing = window.history.state;
-    const baseState = existing && typeof existing === "object" ? existing : {};
-    window.history.pushState({ ...baseState, azimuth: true, index: nextIndex }, "");
+    pushHistoryState(nextIndex, entry.invId ? pathForInv(entry.invId) : undefined);
     restoreSnapshot(snapshot);
-  }, [restoreSnapshot, trail, mode, activeTab]);
+  }, [pushHistoryState, restoreSnapshot, trail, mode, activeTab]);
 
   const goBack = useCallback(() => {
     if (historyIndexRef.current <= 0) return;
@@ -629,6 +913,54 @@ export default function App() {
       });
     }, 60);
   }, []);
+
+  useEffect(() => {
+    if (!result || !invId || phase === "running" || result.status === "failed") return;
+    const entry: RecentInvestigation = {
+      inv_id: invId,
+      subject: result.subject.address,
+      chain: result.subject.chain,
+      band: result.verdict.band,
+      score: result.verdict.score,
+      at: result.created_at || new Date().toISOString(),
+    };
+    setRecent((prev) => {
+      const next = [entry, ...prev.filter((item) => item.inv_id !== invId)].slice(0, 10);
+      try {
+        window.localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+      } catch {
+        /* localStorage can be unavailable in private contexts */
+      }
+      return next;
+    });
+  }, [result, invId, phase]);
+
+  const clearRecent = useCallback(() => {
+    setRecent([]);
+    try {
+      window.localStorage.removeItem(RECENT_KEY);
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const openRecent = useCallback(
+    (item: RecentInvestigation) => {
+      if (STATIC_MODE) {
+        setSubject(item.subject);
+        void start(item.subject);
+        return;
+      }
+      void openPermalink(item.inv_id, "push");
+    },
+    [openPermalink, start],
+  );
+
+  const shareUrl = invId
+    ? shareUrlForInv(invId)
+    : typeof window !== "undefined"
+      ? window.location.href
+      : "";
 
   const entries = result?.routing_log ?? routing;
   const claims = result?.claims ?? liveClaims;
@@ -667,8 +999,8 @@ export default function App() {
   return (
     <div className="flex min-h-screen flex-col bg-az-canvas text-az-ink">
       <header className="sticky top-0 z-40 border-b border-az-hairline bg-white/90 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <AzimuthLogo size={36} className="shrink-0 rounded-xl shadow-sm" />
             <h1 className="truncate text-lg font-semibold tracking-tight text-az-ink">Azimuth</h1>
             <span
@@ -697,12 +1029,32 @@ export default function App() {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setMethodologyOpen(true)}
+              aria-label="Open methodology and limitations"
+              title="Methodology & limitations"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-az-hairline bg-white px-2.5 text-xs font-semibold text-az-body transition-colors hover:border-az-hairline-strong hover:text-az-ink"
+            >
+              <BookOpen size={15} strokeWidth={1.5} />
+              <span className="hidden sm:inline">Methodology</span>
+            </button>
+            <a
+              href="https://github.com/Fave-X/azimuth"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="View source on GitHub"
+              title="View source on GitHub"
+              className="grid h-9 w-9 place-items-center rounded-xl border border-az-hairline bg-white text-az-body transition-colors hover:border-az-hairline-strong hover:text-az-ink"
+            >
+              <GitHubMark size={16} />
+            </a>
             {result && (
               <button
                 type="button"
                 onClick={() => downloadMarkdown(result)}
                 aria-label="Export report"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-az-hairline bg-white px-3 py-2 text-xs font-semibold text-az-body transition-colors hover:border-az-hairline-strong hover:text-az-ink"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-az-hairline bg-white px-3 text-xs font-semibold text-az-body transition-colors hover:border-az-hairline-strong hover:text-az-ink"
               >
                 <Download size={14} strokeWidth={1.5} className="text-az-indigo" />
                 <span className="hidden sm:inline">Export report</span>
@@ -711,6 +1063,15 @@ export default function App() {
           </div>
         </div>
       </header>
+
+      {healthSlow && !STATIC_MODE && (
+        <div className="border-b border-az-amber-border bg-az-amber-soft">
+          <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-2.5 text-xs font-medium text-az-amber sm:px-6">
+            <Loader2 size={14} strokeWidth={1.5} className="animate-spin" />
+            Waking Render free-tier server… first visit can take ~25–35 seconds.
+          </div>
+        </div>
+      )}
 
       {isIdle ? (
         <main className="flex-1">
@@ -814,6 +1175,43 @@ export default function App() {
                       </button>
                     );
                   })}
+                </div>
+              )}
+
+              {recent.length > 0 && (
+                <div className="mx-auto mt-8 max-w-4xl text-left">
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <p className="inline-flex items-center gap-1.5 text-xs font-medium text-az-muted">
+                      <History size={13} strokeWidth={1.5} />
+                      Recent investigations
+                    </p>
+                    <button
+                      type="button"
+                      onClick={clearRecent}
+                      className="text-xs font-medium text-az-muted underline-offset-2 transition-colors hover:text-az-ink hover:underline"
+                    >
+                      Clear
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {recent.map((item) => (
+                      <button
+                        key={item.inv_id}
+                        type="button"
+                        onClick={() => openRecent(item)}
+                        title={`Open ${item.subject}`}
+                        className="inline-flex items-center gap-2 rounded-xl border border-az-hairline bg-white px-3 py-2 text-left text-xs transition-colors hover:border-az-indigo/30 hover:bg-az-indigo-soft"
+                      >
+                        <span className="font-mono text-az-ink">{shortAddr(item.subject, 6, 4)}</span>
+                        <span className={`rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-semibold ${recentBandTone(item.band)}`}>
+                          {item.band} {item.score}
+                        </span>
+                        <span className="font-mono text-[11px] text-az-muted tabular-nums">
+                          {fmtDateTimeParts(item.at).date}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
 
@@ -933,6 +1331,7 @@ export default function App() {
                   <ReportHeader
                     result={result}
                     selectedFlow={selectedFlow}
+                    shareUrl={shareUrl}
                     onSelectFlow={handleSelectFlow}
                     onExportMd={() => downloadMarkdown(result)}
                     onExportJson={() => downloadJson(result)}
@@ -1226,6 +1625,7 @@ export default function App() {
                         {invId && !STATIC_MODE ? (
                           <FollowUpBox
                             invId={invId}
+                            result={result}
                             onEvidence={openEvidence}
                             onRouting={onFollowupRouting}
                           />
@@ -1266,6 +1666,8 @@ export default function App() {
         error={evError}
         onClose={closeEvidence}
       />
+
+      <MethodologyModal open={methodologyOpen} onClose={() => setMethodologyOpen(false)} />
     </div>
   );
 }

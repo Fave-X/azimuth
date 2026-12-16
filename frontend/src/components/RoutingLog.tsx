@@ -1,4 +1,4 @@
-import { ChevronDown, Sparkles } from "lucide-react";
+import { ChevronDown, Info, Sparkles } from "lucide-react";
 import { useState } from "react";
 import type { Metrics, RoutingEntry } from "../api/types";
 import { fmtCost, fmtInt, fmtMs } from "../lib/format";
@@ -45,6 +45,13 @@ export default function RoutingLog({ entries, metrics, live }: Props) {
         <span className="inline-flex items-center gap-1.5 font-semibold text-az-ink">
           <Sparkles size={14} strokeWidth={1.5} className="text-az-indigo" />
           Powered by Fireworks Nexus
+          <span
+            title="Two-lane routing: plan and followup use the auto lane; query_gen and synthesize use the ultrafast pin. Ultra-fast is faster at a higher token price."
+            aria-label="Two-lane routing: plan and followup use the auto lane; query_gen and synthesize use the ultrafast pin."
+            className="inline-flex cursor-help items-center text-az-muted hover:text-az-indigo"
+          >
+            <Info size={13} strokeWidth={1.5} />
+          </span>
         </span>
         <span className="text-az-hairline-strong" aria-hidden="true">·</span>
         <span title={models.map(shortModel).join(", ")}>

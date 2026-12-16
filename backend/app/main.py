@@ -6,7 +6,7 @@ import asyncio
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -59,6 +59,15 @@ async def root():
         return FileResponse(dist)
     return {"name": "Azimuth", "status": "ok", "docs": "/docs",
             "api": "/api/health"}
+
+
+@app.get("/i/{inv_id}", include_in_schema=False)
+async def investigation_permalink(inv_id: str):
+    """SPA fallback for shareable investigation permalinks."""
+    dist = ROOT_DIR / "frontend" / "dist" / "index.html"
+    if dist.exists():
+        return FileResponse(dist)
+    raise HTTPException(status_code=404, detail="frontend build not found")
 
 
 @app.get("/health")

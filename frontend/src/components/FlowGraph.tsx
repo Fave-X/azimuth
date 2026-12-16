@@ -28,6 +28,7 @@ const LEGEND: { label: string; color: string }[] = [
   { label: "Exchange", color: CLASS_COLORS.exchange },
   { label: "Bridge", color: CLASS_COLORS.bridge },
   { label: "Sanctioned", color: CLASS_COLORS.sanctioned },
+  { label: "Mixer", color: CLASS_COLORS.mixer },
   { label: "Counterparty", color: CLASS_COLORS.counterparty },
 ];
 
@@ -110,14 +111,15 @@ export default function FlowGraph({ nodes, edges, onEvidence, onNodeClick }: Pro
         y: center.y - nodeHeight / 2,
       };
       const color = CLASS_COLORS[node.label_class] ?? CLASS_COLORS.counterparty;
+      const isMixer = node.label_class === "mixer";
       return {
         id: node.id,
         position,
         data: { label: `${node.label}\n${shortAddr(node.address, 6, 4)}` },
         style: {
-          background: "#FFFFFF",
+          background: isMixer ? "#FFF1F2" : "#FFFFFF",
           color: "#111827",
-          border: "1px solid #E4E7F2",
+          border: `1px solid ${isMixer ? "#FECDD3" : "#E4E7F2"}`,
           borderLeft: `4px solid ${color}`,
           borderRadius: 10,
           padding: "8px 10px",

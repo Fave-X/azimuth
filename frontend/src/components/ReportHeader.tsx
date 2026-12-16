@@ -1,15 +1,18 @@
 import {
   AlertTriangle,
+  Check,
   Clock,
   Download,
   FileCheck,
   FileJson,
+  Link2,
   Receipt,
   ShieldAlert,
   ShieldCheck,
   Timer,
   Wallet,
 } from "lucide-react";
+import { useState } from "react";
 import type { FactSheetFlow, InvestigationResult } from "../api/types";
 import { fmtAmount, fmtCost, fmtDateTimeParts, fmtMs, fmtTime } from "../lib/format";
 import CopyButton from "./CopyButton";
@@ -19,10 +22,31 @@ import TokenSummaryTable, { type SelectedFlow } from "./TokenSummaryTable";
 type Props = {
   result: InvestigationResult;
   selectedFlow: SelectedFlow | null;
+  shareUrl: string;
   onSelectFlow: (flow: FactSheetFlow) => void;
   onExportMd: () => void;
   onExportJson: () => void;
 };
+
+function summaryBullets(summary: string): string[] {
+  const trimmed = summary.trim();
+  if (!trimmed) return [];
+  let parts = trimmed
+    .split(/(?<=[.!?])\s+(?=[A-Z0-9$])/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (parts.length > 4) {
+    parts = [...parts.slice(0, 3), parts.slice(3).join(" ")];
+  }
+  if (parts.length < 3) {
+    const clauses = trimmed
+      .split(/;\s+/)
+      .map((part) => part.trim())
+      .filter(Boolean);
+    if (clauses.length >= 3) parts = clauses.slice(0, 4);
+  }
+  return parts;
+}
 
 type BandStyle = {
   pill: string;
@@ -110,10 +134,38 @@ function latestActivity(result: InvestigationResult): {
 export default function ReportHeader({
   result,
   selectedFlow,
+  shareUrl,
   onSelectFlow,
   onExportMd,
   onExportJson,
 }: Props) {
+  const [linkCopied, setLinkCopied] = useState(false);
+  const bullets = summaryBullets(result.summary);
+  const copyLink = async () => {
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      copied = true;
+    } catch {
+      try {
+        const textarea = document.createElement("textarea");
+        textarea.value = shareUrl;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        copied = document.execCommand("copy");
+        textarea.remove();
+      } catch {
+        copied = false;
+      }
+    }
+    if (copied) {
+      setLinkCopied(true);
+      window.setTimeout(() => setLinkCopied(false), 1600);
+    }
+  };
   const band = bandStyle(result.verdict.band);
   const BandIcon = band.icon;
   const isTx = result.subject.kind === "tx";
@@ -148,6 +200,15 @@ export default function ReportHeader({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void copyLink()}
+            aria-live="polite"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-az-indigo/15 bg-az-indigo-soft px-3 py-2 text-xs font-semibold text-az-indigo-tint transition-colors hover:border-az-indigo/40"
+          >
+            {linkCopied ? <Check size={14} strokeWidth={1.5} /> : <Link2 size={14} strokeWidth={1.5} />}
+            {linkCopied ? "Link copied" : "Copy link"}
+          </button>
           <button
             type="button"
             onClick={onExportMd}
@@ -219,7 +280,14 @@ export default function ReportHeader({
 
       <section className="mt-6">
         <h2 className="text-sm font-semibold text-az-ink">Executive summary</h2>
-        <p className="mt-2 text-[15px] leading-7 text-az-body">{result.summary}</p>
+        <ul className="mt-2 space-y-2">
+          {bullets.map((bullet, index) => (
+            <li key={`${index}-${bullet.slice(0, 24)}`} className="flex gap-2.5 text-[15px] leading-7 text-az-body">
+              <span className="mt-[11px] h-1.5 w-1.5 shrink-0 rounded-full bg-az-indigo" aria-hidden="true" />
+              <span className="min-w-0 break-anywhere">{bullet}</span>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <TokenSummaryTable

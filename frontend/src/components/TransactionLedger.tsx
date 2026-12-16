@@ -1,7 +1,9 @@
-import { ArrowLeftRight, ArrowUpRight, ExternalLink, FileText, Search, X } from "lucide-react";
+import { ArrowLeftRight, ArrowUpRight, Download, ExternalLink, FileText, Search, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { Flow, TransferRow } from "../api/types";
+import { downloadTransfersCsv } from "../lib/csv";
 import {
+  chainDisplay,
   explorerName,
   explorerTx,
   fmtAmount,
@@ -25,11 +27,18 @@ type Props = {
 };
 
 type SortMode = "newest" | "oldest" | "largest";
+type DirectionFilter = "all" | "in" | "out";
 
 const SORT_OPTIONS: { id: SortMode; label: string }[] = [
   { id: "newest", label: "Newest first" },
   { id: "oldest", label: "Oldest first" },
   { id: "largest", label: "Largest amount" },
+];
+
+const DIRECTION_OPTIONS: { id: DirectionFilter; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "in", label: "In" },
+  { id: "out", label: "Out" },
 ];
 
 function timestampMs(value: string | null | undefined): number {
@@ -58,6 +67,8 @@ export default function TransactionLedger({
   const [query, setQuery] = useState("");
   const [visibleCount, setVisibleCount] = useState(25);
   const [sortMode, setSortMode] = useState<SortMode>("newest");
+  const [directionFilter, setDirectionFilter] = useState<DirectionFilter>("all");
+  const [chainFilter, setChainFilter] = useState("all");
 
   const usingFallback = !(transfers && transfers.length > 0) && fallbackFlows.length > 0;
 
@@ -93,9 +104,19 @@ export default function TransactionLedger({
   }, [rows, sortMode]);
 
   const normalizedQuery = query.trim().toLowerCase();
+  const chains = useMemo(
+    () => Array.from(new Set(rows.map((row) => row.chain).filter(Boolean))).sort(),
+    [rows],
+  );
 
   const filtered = useMemo(() => {
     return sortedRows.filter((row) => {
+      if (directionFilter !== "all" && row.direction !== directionFilter) {
+        return false;
+      }
+      if (chainFilter !== "all" && row.chain.toLowerCase() !== chainFilter.toLowerCase()) {
+        return false;
+      }
       if (
         selectedFlow &&
         (row.chain.toLowerCase() !== selectedFlow.chain.toLowerCase() ||
@@ -124,11 +145,11 @@ export default function TransactionLedger({
         .toLowerCase();
       return haystack.includes(normalizedQuery);
     });
-  }, [sortedRows, selectedFlow, normalizedQuery, labels]);
+  }, [sortedRows, directionFilter, chainFilter, selectedFlow, normalizedQuery, labels]);
 
   useEffect(() => {
     setVisibleCount(25);
-  }, [normalizedQuery, selectedFlow?.chain, selectedFlow?.symbol, sortMode]);
+  }, [normalizedQuery, selectedFlow?.chain, selectedFlow?.symbol, sortMode, directionFilter, chainFilter]);
 
   const visibleRows = filtered.slice(0, visibleCount);
   const remaining = filtered.length - visibleRows.length;
@@ -219,6 +240,60 @@ export default function TransactionLedger({
               <X size={13} strokeWidth={1.5} />
             </button>
           )}
+        </div>
+
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <div
+            className="inline-flex rounded-xl border border-az-hairline bg-az-subtle p-1"
+            role="group"
+            aria-label="Filter transactions by direction"
+          >
+            {DIRECTION_OPTIONS.map((option) => {
+              const active = directionFilter === option.id;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setDirectionFilter(option.id)}
+                  className={[
+                    "rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition-colors",
+                    active
+                      ? "border border-az-hairline bg-white text-az-indigo-tint shadow-sm"
+                      : "border border-transparent text-az-muted hover:text-az-ink",
+                  ].join(" ")}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {chains.length > 1 && (
+            <select
+              value={chainFilter}
+              onChange={(event) => setChainFilter(event.target.value)}
+              aria-label="Filter transactions by chain"
+              className="h-9 rounded-xl border border-az-hairline-strong bg-white px-3 text-xs font-medium text-az-body focus:border-az-indigo focus:outline-none focus:ring-2 focus:ring-az-indigo/20"
+            >
+              <option value="all">All chains</option>
+              {chains.map((chain) => (
+                <option key={chain} value={chain}>
+                  {chainDisplay(chain)}
+                </option>
+              ))}
+            </select>
+          )}
+
+          <button
+            type="button"
+            onClick={() => downloadTransfersCsv(filtered, subjectAddress)}
+            disabled={filtered.length === 0}
+            className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-xl border border-az-indigo/15 bg-az-indigo-soft px-3 text-xs font-semibold text-az-indigo-tint transition-colors hover:border-az-indigo/40 disabled:opacity-40"
+          >
+            <Download size={14} strokeWidth={1.5} />
+            Export CSV
+          </button>
         </div>
       </div>
 

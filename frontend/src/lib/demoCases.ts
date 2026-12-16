@@ -13,8 +13,8 @@ const META: Record<string, CaseMeta> = {
     chainPill: "TRON",
   },
   "thorchain-2026-05": {
-    title: "THORChain 9-Chain Hack",
-    subtitle: "Bridge exploit proceeds",
+    title: "THORChain Exploit (EVM Leg)",
+    subtitle: "5 EVM chains + honest gaps",
     chainPill: "EVM",
   },
   "benign-binance14": {
