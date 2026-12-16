@@ -12,6 +12,7 @@ import Timeline from "./components/Timeline";
 import TxCard from "./components/TxCard";
 import VerdictCard from "./components/VerdictCard";
 import { getDemoCases, getEvidence, getHealth, getResult, startInvestigation } from "./api/client";
+import { STATIC_CASES, STATIC_MODE, loadBundle, type ReplayBundle } from "./api/staticReplay";
 import type {
   Claim,
   DemoCase,
@@ -117,9 +118,15 @@ export default function App() {
   const [trace, setTrace] = useState<TraceItem[]>([]);
   const traceRef = useRef<TraceItem[]>([]);
   const traceSeq = useRef(0);
+  const bundleRef = useRef<ReplayBundle | null>(null);
+  const bundlesRef = useRef<Record<string, ReplayBundle>>({});
   const sourceRef = useRef<EventSource | null>(null);
 
   useEffect(() => {
+    if (STATIC_MODE) {
+      setDemos(STATIC_CASES);
+      return undefined;
+    }
     getHealth().then(setHealth).catch(() => setHealth(null));
     getDemoCases().then(setDemos).catch(() => setDemos([]));
     return () => sourceRef.current?.close();
@@ -157,6 +164,7 @@ export default function App() {
     sourceRef.current = null;
     traceRef.current = [];
     traceSeq.current = 0;
+    bundleRef.current = null;
     setTrace([]);
     setStates([]);
     setRouting([]);
@@ -179,6 +187,29 @@ export default function App() {
         invId: null,
         result: null,
       }]);
+
+      if (STATIC_MODE) {
+        try {
+          const bundle = await loadBundle(target);
+          const staticId = `static-${target.slice(0, 12)}`;
+          bundleRef.current = bundle;
+          bundlesRef.current[staticId] = bundle;
+          setInvId(staticId);
+          setMode("replay");
+          setRouting(bundle.result.routing_log ?? []);
+          setResult(bundle.result);
+          setPhase(bundle.result.status === "failed" ? "error" : "done");
+          setTrail((prev) => prev.map((entry, index) =>
+            index === prev.length - 1
+              ? { ...entry, invId: staticId, result: bundle.result }
+              : entry));
+        } catch (err) {
+          setPhase("error");
+          setError(err instanceof Error ? err.message : String(err));
+        }
+        return;
+      }
+
       try {
         const started = await startInvestigation(target);
         setInvId(started.investigation_id);
@@ -286,6 +317,12 @@ export default function App() {
   const openEvidence = useCallback(
     async (evidenceId: string) => {
       if (!invId) return;
+      if (STATIC_MODE) {
+        const found = bundleRef.current?.evidence.find((item) => item.evidence_id === evidenceId) ?? null;
+        setEvidence(found);
+        setEvError(found ? null : "Evidence record not found in the recorded bundle.");
+        return;
+      }
       setEvLoading(true);
       setEvError(null);
       setEvidence(null);
@@ -311,6 +348,7 @@ export default function App() {
 
   const selectTrail = useCallback((entry: TrailEntry) => {
     if (!entry.result) return;
+    if (STATIC_MODE && entry.invId) bundleRef.current = bundlesRef.current[entry.invId] ?? null;
     setResult(entry.result);
     setInvId(entry.invId);
     setSubject(entry.subject);
@@ -366,17 +404,19 @@ export default function App() {
           </div>
         </div>
         <div className="topbar-right">
-          <span className={`mode mode-${mode || health?.mode || "unknown"}`}>
-            {(mode || health?.mode || "…").toUpperCase()}
+          <span className={`mode mode-${STATIC_MODE ? "replay" : (mode || health?.mode || "unknown")}`}>
+            {STATIC_MODE ? "STATIC DEMO" : (mode || health?.mode || "…").toUpperCase()}
           </span>
           <span className="muted small">
-            Nexus Auto · {mode === "replay" ? "recorded routing" : "live routing"}
+            {STATIC_MODE
+              ? "recorded cases · no backend"
+              : `Nexus Auto · ${mode === "replay" ? "recorded routing" : "live routing"}`}
           </span>
           <span
             className="prompt-tag"
-            title={`Frozen prompt fingerprint: ${health?.prompt_fingerprint ?? "unknown"}`}
+            title={`Frozen prompt fingerprint: ${health?.prompt_fingerprint ?? result?.provenance?.prompt_fingerprint ?? "unknown"}`}
           >
-            prompt {health?.prompt_version ?? "—"}
+            prompt {STATIC_MODE ? "v2" : (health?.prompt_version ?? "—")}
           </span>
         </div>
       </header>
@@ -397,9 +437,9 @@ export default function App() {
           <section className="hero">
             <h2>Investigate a wallet or transaction</h2>
             <p className="lede">
-              Azimuth queries public chain data across TRON, EVM, Bitcoin and Solana, traces the
-              largest outflows, scores the behaviour against a published rubric, and writes a report
-              in which every fact cites a transaction.
+              {STATIC_MODE
+                ? "Static demo: explore recorded investigations with their full reports, evidence, graph, and routing logs. Investigating an arbitrary address needs the hosted backend."
+                : "Azimuth queries public chain data across TRON, EVM, Bitcoin and Solana, traces the largest outflows, scores the behaviour against a published rubric, and writes a report in which every fact cites a transaction."}
             </p>
             {searchForm(false)}
             <div className="demos">
@@ -509,13 +549,22 @@ export default function App() {
                       <ClaimsPanel claims={claims} onEvidence={openEvidence} />
                     </section>
 
-                    {invId && (
+                    {invId && (STATIC_MODE ? (
+                      <section className="panel">
+                        <h3>Ask this investigation</h3>
+                        <p className="muted small">
+                          Follow-up Q&amp;A runs on the hosted backend. This static demo serves seven
+                          recorded investigations with their full reports, evidence, graph, export,
+                          and routing logs.
+                        </p>
+                      </section>
+                    ) : (
                       <FollowUpBox
                         invId={invId}
                         onEvidence={openEvidence}
                         onRouting={onFollowupRouting}
                       />
-                    )}
+                    ))}
                   </div>
 
                   <div className="col">

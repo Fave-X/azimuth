@@ -14,6 +14,7 @@ from app.adapters.bitcoin import BitcoinAdapter
 from app.agent import risk
 from app.enrich import labels, prices
 from app.enrich.labels import Label
+from app.graph.builder import build_graph
 
 SUBJECT = "bc1qsubject000000000000000000000000000000000"
 SENDER = "bc1qsender00000000000000000000000000000000000"
@@ -148,6 +149,32 @@ def _transfer(to_addr: str, direction: Direction, ts: datetime,
         asset=AssetRef(chain=Chain.ETHEREUM, kind=AssetKind.NATIVE, symbol="ETH", decimals=18),
         amount_raw=amount, amount=Decimal(amount), direction=direction,
     )
+
+
+def test_graph_ranks_usd_flows_and_excludes_trc10_spam() -> None:
+    now = datetime.now(UTC)
+    subject = "TSubject"
+    collector = "TCollector"
+    spam = "TSpam"
+    usdt = Transfer(
+        chain=Chain.TRON, tx_hash="0xusdt", timestamp=now,
+        from_addr=subject, to_addr=collector,
+        asset=AssetRef(chain=Chain.TRON, kind=AssetKind.TRC20, symbol="USDT", decimals=6),
+        amount_raw="601751597000", amount=Decimal("601751.597"),
+        direction=Direction.OUT, usd_value=Decimal("601751.60"), usd_basis="current",
+    )
+    dust = Transfer(
+        chain=Chain.TRON, tx_hash="0xspam", timestamp=now,
+        from_addr=spam, to_addr=subject,
+        asset=AssetRef(chain=Chain.TRON, kind=AssetKind.TRC10, symbol="TRC10:1004295",
+                       decimals=0),
+        amount_raw="22417831544", amount=Decimal("22417831544"),
+        direction=Direction.IN,
+    )
+    graph = build_graph(subject, [usdt, dust])
+    assert [edge["tx_hashes"][0] for edge in graph["edges"]] == ["0xusdt"]
+    assert collector in {node["address"] for node in graph["nodes"]}
+    assert spam not in {node["address"] for node in graph["nodes"]}
 
 
 def test_r1_fires_on_sanctioned_counterparty() -> None:

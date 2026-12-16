@@ -145,5 +145,5 @@ for addresses with more than 50 outbound transfers, so sustained exchange volume
 
 Live: `./scripts/dev.sh` then use the demo buttons. Zero-key:
 `backend/.venv/Scripts/python.exe backend/serve_replay.py` (from `backend/`), open port 8001, and
-click the same buttons; the six recorded subjects are served from `backend/tests/replay/` with no
+click the same buttons; the seven recorded subjects are served from `backend/tests/replay/` with no
 network calls. Any other subject returns 409.

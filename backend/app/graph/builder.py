@@ -39,22 +39,32 @@ def build_graph(subject: str, transfers: list[Transfer],
                 labels_map: dict[tuple[str, str], Any] | None = None,
                 limit: int = 18) -> dict[str, Any]:
     totals: dict[tuple[str, str, str, str], dict[str, Any]] = defaultdict(
-        lambda: {"count": 0, "amount": 0.0, "usd": 0.0, "has_usd": False, "tx": []})
+        lambda: {"count": 0, "amount": 0.0, "usd": 0.0, "has_usd": False, "tx": [],
+                 "priority": 9})
     for t in transfers:
-        if t.direction == Direction.SELF:
+        if t.direction == Direction.SELF or t.asset.kind.value == "trc10":
             continue
         key = (t.from_addr, t.to_addr, t.asset.symbol, t.chain.value)
         row = totals[key]
         row["count"] += 1
         row["amount"] += float(t.amount)
+        row["priority"] = min(row["priority"], _asset_priority(t))
         if t.usd_value is not None:
             row["usd"] += float(t.usd_value)
             row["has_usd"] = True
         if len(row["tx"]) < 5:
             row["tx"].append({"tx_hash": t.tx_hash, "evidence_id": t.evidence_id})
 
-    ranked = sorted(totals.items(), key=lambda kv: kv[1]["usd"] if kv[1]["has_usd"]
-                    else kv[1]["amount"], reverse=True)[:limit]
+    ranked = sorted(
+        totals.items(),
+        key=lambda kv: (
+            1 if kv[1]["has_usd"] else 0,
+            kv[1]["usd"] if kv[1]["has_usd"] else 0.0,
+            -kv[1]["priority"],
+            kv[1]["amount"],
+        ),
+        reverse=True,
+    )[:limit]
     nodes: dict[str, dict[str, Any]] = {}
     subject_label, subject_class, subject_source = "subject", "subject", ""
     if labels_map:

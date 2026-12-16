@@ -72,7 +72,7 @@ in the product.
 - **Public API rate limits** are respected with pacing and caching, but a provider outage still
   degrades coverage. Bitcoin has a Blockstream fallback because mempool.space was intermittently
   unreachable during this build.
-- **Replay bundles cover six demo subjects.** Any other subject in zero-key replay returns 409 by
+- **Replay bundles cover seven demo subjects.** Any other subject in zero-key replay returns 409 by
   design; data replay raises `FixtureMiss` on an unrecorded query.
 - **Transaction views inspect one transaction.** A tx-hash investigation resolves the hash, reports
   sender, recipient and value, and offers pivots; it does not fetch either address's history until

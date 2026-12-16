@@ -9,6 +9,7 @@
 <p align="center">An open-source investigation agent that turns a wallet address or transaction hash into a cited, replayable report in seconds, for cents.</p>
 
 <p align="center">
+  <a href="https://fave-x.github.io/azimuth/"><b>Try the live demo</b></a> &middot;
   <a href="docs/EVALUATION.md">Evaluation</a> &middot;
   <a href="docs/DEMO_CASES.md">Demo Cases</a> &middot;
   <a href="docs/LIMITATIONS.md">Limitations</a> &middot;
@@ -30,6 +31,8 @@
 
 AI reviewers and screeners: [`docs/llms-full.txt`](docs/llms-full.txt) is a single plain-text reference covering architecture, file map, API, invariants, model settings, and measured numbers.
 
+**Try it in a browser:** <https://fave-x.github.io/azimuth/> serves seven recorded investigations with their full reports, evidence drawers, flow graphs, exports, and recorded routing logs. It is a static replay demo with no backend or API keys, so arbitrary live addresses and follow-up questions need the local app below. To run the same static build locally, run `python scripts/build_pages.py` and serve `frontend/dist` at `/azimuth/`.
+
 ## The problem
 
 The people who need a wallet investigation fastest usually have the least tooling: someone whose TRON wallet was drained overnight, an independent analyst tracking a bridge exit, or a two-person exchange response team that cannot justify a five-figure annual seat on an enterprise investigation platform.
@@ -49,7 +52,7 @@ Case 2A, the November 2026 TRON drain: [`TXPryvpXUqruHnx4hbgXrDYKN8wTkfMq73`](do
 5. Click the counterparty node in the flow graph. The panel shows the full address, label, class, explorer link, and **Investigate this address**. Pivoting appends `TJCY7r…2C5` to the trail (`TXPryv…Mq73 → TJCY7r…2C5`); clicking the first crumb restores the cached report without refetching.
 6. **Export .md** produces a Markdown incident report with the verdict, rubric inputs, every claim with `[ev_####]` explorer links, the largest-flows table, coverage gaps, the routing log, and provenance.
 
-Measured in the golden run: 12/12 claims kept, 3 LLM turns, 7,680 ms wall clock, $0.021992 estimated cost ([`docs/EVALUATION.md`](docs/EVALUATION.md)). The same subject is one of six recorded replay bundles, so the whole walkthrough also runs with no API key.
+Measured in the golden run: 12/12 claims kept, 3 LLM turns, 7,680 ms wall clock, $0.021992 estimated cost ([`docs/EVALUATION.md`](docs/EVALUATION.md)). The same subject is one of seven recorded replay bundles, so the whole walkthrough also runs with no API key.
 
 ## Architecture & Nexus routing
 
@@ -150,7 +153,7 @@ Files: [`backend/app/adapters/`](backend/app/adapters), [`backend/app/adapters/r
 
 **Transaction-hash intake.** A 64-hex hash (with or without `0x`) resolves across the configured EVM chains or probes TRON, then Bitcoin, then THORChain. A resolved transaction shows sender, recipient, value, block, time, explorer link, and one-click pivots to investigate either address. A miss returns `partial` with the chains attempted and reasons. Files: [`backend/app/agent/txlookup.py`](backend/app/agent/txlookup.py), [`frontend/src/components/TxCard.tsx`](frontend/src/components/TxCard.tsx).
 
-**Zero-key replay.** Six recorded bundles (Case 1 EVM, Case 1 BTC, Case 2A, Case 2B, Binance 14, Bybit TRON) serve the full report and recorded routing log with no network calls and no Fireworks key. Any other subject returns HTTP 409 rather than inventing a result. File: [`backend/app/replay.py`](backend/app/replay.py).
+**Zero-key replay.** Seven recorded bundles (Case 1 EVM, Case 1 BTC, Case 2A, Case 2A collector, Case 2B, Binance 14, Bybit TRON) serve the full report and recorded routing log with no network calls and no Fireworks key. Any other subject returns HTTP 409 rather than inventing a result. File: [`backend/app/replay.py`](backend/app/replay.py).
 
 </details>
 
@@ -233,7 +236,7 @@ cp .env.example .env
 
 Open <http://localhost:5173>. The API runs on <http://127.0.0.1:8000> and also serves the built frontend after `npm run build`.
 
-**Zero-key replay mode.** No Fireworks key is needed. The six demo subjects resolve from committed bundles with the recorded routing log:
+**Zero-key replay mode.** No Fireworks key is needed. The seven demo subjects resolve from committed bundles with the recorded routing log:
 
 ```bash
 AZIMUTH_MODE=replay ./scripts/dev.sh
@@ -264,8 +267,9 @@ Any subject without a recorded bundle returns HTTP 409 in replay mode.
 **Checks.**
 
 ```bash
-cd backend && .venv/Scripts/python.exe -m pytest -q      # 51 tests
+cd backend && .venv/Scripts/python.exe -m pytest -q      # 52 tests
 cd frontend && npm run build                              # TypeScript and Vite build
+python scripts/build_pages.py                             # static GitHub Pages demo
 ```
 
 ## Prior art
@@ -281,7 +285,7 @@ TRM Labs Co-Case Agent (March 2026) and Chainalysis Chain (March and November 20
 - OFAC screening is exact-address matching against the SDN list. It is an address match, not a compliance determination. If the list cannot load, screening is reported unavailable.
 - USD values are current spot prices, never historical. Missing prices stay `None`.
 - Azimuth does not identify people, groups, or countries, and does not assert intent.
-- Storage is single-writer SQLite with in-process tasks. Replay bundles cover six subjects. A transaction view inspects one transaction and does not fetch either address history until you pivot.
+- Storage is single-writer SQLite with in-process tasks. Replay bundles cover seven subjects. A transaction view inspects one transaction and does not fetch either address history until you pivot.
 - The rubric is an indicator, not proof. A single mixer exit scores 15, below the elevated threshold.
 
 The full list, including data freshness and evaluation caveats, is in [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md).

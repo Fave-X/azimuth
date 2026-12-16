@@ -1,0 +1,2520 @@
+{
+ "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+ "recorded_at": "2026-12-16T16:41:19.456319+00:00",
+ "prompt_version": "v2",
+ "result": {
+  "investigation_id": "rec_pages_6du2C5",
+  "created_at": "2026-12-16T16:41:19.450356+00:00",
+  "provenance": {
+   "mode": "live",
+   "measured": [
+    "wall_clock_ms",
+    "latency_ms",
+    "tokens_in",
+    "tokens_out",
+    "model_served",
+    "claims_total",
+    "claims_dropped"
+   ],
+   "estimated": [
+    "cost_usd_est",
+    "risk_score"
+   ],
+   "prompt_fingerprint": "a547932cc578d382"
+  },
+  "subject": {
+   "address": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "chain": "tron",
+   "kind": "address"
+  },
+  "status": "done",
+  "error": null,
+  "verdict": {
+   "score": 40,
+   "band": "elevated",
+   "confidence": "confirmed",
+   "fired": [
+    {
+     "id": "R2",
+     "label": "drain pattern",
+     "weight": 30,
+     "fired": true,
+     "detail": "121721 USDD (100.00% of balance) left in one transfer",
+     "inputs": {
+      "variant": "balance_sweep_only",
+      "pct": 100.0
+     }
+    },
+    {
+     "id": "R6",
+     "label": "unlimited approval",
+     "weight": 10,
+     "fired": true,
+     "detail": "1 unlimited token approval(s) present",
+     "inputs": {
+      "count": 1,
+      "spenders": [
+       "THRAE2VhGNAcvPKtT96AqyXtSQwhiU1XL8"
+      ]
+     }
+    }
+   ],
+   "checked": [
+    {
+     "id": "R1",
+     "label": "sanctioned counterparty (1 hop)",
+     "weight": 40,
+     "fired": false,
+     "detail": "no OFAC SDN address match among labelled counterparties",
+     "inputs": {}
+    },
+    {
+     "id": "R3",
+     "label": "privacy-bridge exit",
+     "weight": 15,
+     "fired": false,
+     "detail": "no labelled mixer or privacy bridge in the queried data",
+     "inputs": {}
+    },
+    {
+     "id": "R4",
+     "label": "dormancy break",
+     "weight": 10,
+     "fired": false,
+     "detail": "prior activity 0.0 days before outflow",
+     "inputs": {}
+    },
+    {
+     "id": "R5",
+     "label": "fan-out burst",
+     "weight": 10,
+     "fired": false,
+     "detail": "24 outbound transfers; no 10-minute burst of 10+ recipients",
+     "inputs": {}
+    },
+    {
+     "id": "R7",
+     "label": "bridge round-trip",
+     "weight": 5,
+     "fired": false,
+     "detail": "no bridge round-trip within 7 days",
+     "inputs": {}
+    },
+    {
+     "id": "R8",
+     "label": "address-poisoning dust",
+     "weight": -5,
+     "fired": false,
+     "detail": "7 dust inbound transfers; ignored because a substantive signal fired",
+     "inputs": {}
+    }
+   ],
+   "weights": {
+    "R1": 40,
+    "R2": 30,
+    "R3": 15,
+    "R4": 10,
+    "R5": 10,
+    "R6": 10,
+    "R7": 5,
+    "R8": -5
+   },
+   "method": "deterministic weighted sum; no model output contributes to the score"
+  },
+  "summary": "The subject address on tron shows 42 transfers across 18 inbound and 24 outbound movements between 2026-11-07T17:02:27Z and 2026-11-09T11:45:48Z, with a rapid USDT fan-out to a single counterparty and a later USDD outflow pattern. The largest outflow was 121721 USDD to TPPozdJh5iPZUaWcyqAoZ48R7YsTqHKjXA at 2026-11-07T20:26:27Z, followed 390s later by an inbound 4444444444 TRC10:1005193 transfer. Coverage is limited to tron with no unavailable chains, but approvals are heuristic and sanctions screening is OFAC SDN exact address match only.",
+  "claims": [
+   {
+    "claim_id": "c1",
+    "text": "The subject address TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 on tron recorded 42 transfers, 18 inbound and 24 outbound, across 15 unique counterparties and 7 assets.",
+    "claim_type": "fact",
+    "evidence_ids": [
+     "ev_0001",
+     "ev_0053"
+    ],
+    "derived_from": [],
+    "confidence": "confirmed",
+    "rubric_refs": []
+   },
+   {
+    "claim_id": "c2",
+    "text": "The largest outflow was 121721 USDD to TPPozdJh5iPZUaWcyqAoZ48R7YsTqHKjXA at 2026-11-07T20:26:27Z in transaction f19c2b3b81e33e51cd97a77136dce99420aa88a8c2db56a38414d36512208eb1, equal to 100.00 share_of_balance_pct.",
+    "claim_type": "fact",
+    "evidence_ids": [
+     "ev_0007",
+     "ev_0054"
+    ],
+    "derived_from": [],
+    "confidence": "confirmed",
+    "rubric_refs": [
+     "R2"
+    ]
+   },
+   {
+    "claim_id": "c3",
+    "text": "The counterparty TPPozdJh5iPZUaWcyqAoZ48R7YsTqHKjXA received 3 outbound transfers totalling USDD=361721 between 2026-11-07T19:28:24Z and 2026-11-07T20:26:27Z, including 120000 USDD in 6d07fa5c71effd748567a6c51fe66a80ccc667f2a5ae874430859d5049363804 and 120000 USDD in 0aa2cc3da634546ffb2b38d02e0ad5e1c912bed95881f1f5dac1b12bcedbc17f.",
+    "claim_type": "fact",
+    "evidence_ids": [
+     "ev_0009",
+     "ev_0008",
+     "ev_0007"
+    ],
+    "derived_from": [],
+    "confidence": "confirmed",
+    "rubric_refs": [
+     "R2"
+    ]
+   },
+   {
+    "claim_id": "c4",
+    "text": "The repeated USDD outflows to TPPozdJh5iPZUaWcyqAoZ48R7YsTqHKjXA are consistent with a drain pattern, with the largest transfer moving the full balance.",
+    "claim_type": "assessment",
+    "evidence_ids": [
+     "ev_0007",
+     "ev_0008",
+     "ev_0009"
+    ],
+    "derived_from": [],
+    "confidence": "probable",
+    "rubric_refs": [
+     "R2"
+    ]
+   },
+   {
+    "claim_id": "c5",
+    "text": "The counterparty TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ received 16 outbound transfers totalling USDT=1213442 between 2026-11-07T17:10:54Z and 2026-11-07T17:14:36Z, including 100000 USDT in e2f0103fe494282789422350ea5c66db2305933828305f54aee6cae3cd38d2d7.",
+    "claim_type": "fact",
+    "evidence_ids": [
+     "ev_0032",
+     "ev_0013",
+     "ev_0014"
+    ],
+    "derived_from": [],
+    "confidence": "confirmed",
+    "rubric_refs": [
+     "R5"
+    ]
+   },
+   {
+    "claim_id": "c6",
+    "text": "The rapid sequence of 16 outbound USDT transfers to TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ within a short window is consistent with a fan-out burst.",
+    "claim_type": "assessment",
+    "evidence_ids": [
+     "ev_0032",
+     "ev_0013",
+     "ev_0014"
+    ],
+    "derived_from": [],
+    "confidence": "probable",
+    "rubric_refs": [
+     "R5"
+    ]
+   },
+   {
+    "claim_id": "c7",
+    "text": "An inbound transfer of 4444444444 TRC10:1005193 from TTqPKue9mNpvSZ9WAcJ3Z1PZuzfj1yBGvk arrived at 2026-11-07T20:32:57Z in transaction 1175870ca385046b1178f4ccb30dae6a3878fe51275d4b4f0a3a80d87faf6e78, 390s after the largest outflow.",
+    "claim_type": "fact",
+    "evidence_ids": [
+     "ev_0005"
+    ],
+    "derived_from": [],
+    "confidence": "confirmed",
+    "rubric_refs": []
+   },
+   {
+    "claim_id": "c8",
+    "text": "An inbound transfer of 88888888 TRC10:1005213 from TLDzZmR2kiKnw9d1krokMrYBj1c6c7krQU arrived at 2026-11-09T11:45:48Z in transaction 21cf74075d208f22f813644dc1e7bb5437a8d9497ba7c8eb98f3c408998d895a.",
+    "claim_type": "fact",
+    "evidence_ids": [
+     "ev_0002"
+    ],
+    "derived_from": [],
+    "confidence": "confirmed",
+    "rubric_refs": []
+   },
+   {
+    "claim_id": "c9",
+    "text": "An inbound transfer of 6666666 TRC10:1005208 from TP7qLqYWFUou6ZmEZRq6bkqG7Ee5TRXcom arrived at 2026-11-08T03:38:33Z in transaction 64bc851ba77204f625f94459ea90718ba6cd8469eabe014fa36ce994ac0880db.",
+    "claim_type": "fact",
+    "evidence_ids": [
+     "ev_0003"
+    ],
+    "derived_from": [],
+    "confidence": "confirmed",
+    "rubric_refs": []
+   },
+   {
+    "claim_id": "c10",
+    "text": "The account recorded 9 approvals, of which 1 was unlimited, including an unlimited USDT approval to THRAE2VhGNAcvPKtT96AqyXtSQwhiU1XL8 in transaction a5d8266d2b48c7d71432acf81c8f1effe3338d68c36f812fd6dca68212f862e7.",
+    "claim_type": "fact",
+    "evidence_ids": [
+     "ev_0052"
+    ],
+    "derived_from": [],
+    "confidence": "confirmed",
+    "rubric_refs": []
+   },
+   {
+    "claim_id": "c11",
+    "text": "The dormancy gap before the largest outflow was gap_days=0.0, with the last prior transfer at 2026-11-07T19:58:18Z in transaction 0aa2cc3da634546ffb2b38d02e0ad5e1c912bed95881f1f5dac1b12bcedbc17f.",
+    "claim_type": "fact",
+    "evidence_ids": [
+     "ev_0008"
+    ],
+    "derived_from": [],
+    "confidence": "confirmed",
+    "rubric_refs": [
+     "R4"
+    ]
+   },
+   {
+    "claim_id": "c12",
+    "text": "The risk score is 40 in band elevated with rules R2 and R6 fired at confirmed confidence.",
+    "claim_type": "fact",
+    "evidence_ids": [
+     "ev_0007"
+    ],
+    "derived_from": [],
+    "confidence": "confirmed",
+    "rubric_refs": [
+     "R2"
+    ]
+   },
+   {
+    "claim_id": "c13",
+    "text": "Approvals were decoded heuristically from approve selectors and sanctions screening was limited to OFAC SDN exact address match only, so approval scope and non-exact sanctions matches were not fully checked.",
+    "claim_type": "assessment",
+    "evidence_ids": [
+     "ev_0052"
+    ],
+    "derived_from": [],
+    "confidence": "unable_to_assess",
+    "rubric_refs": []
+   }
+  ],
+  "validation": {
+   "claims_total": 13,
+   "claims_kept": 13,
+   "claims_dropped": 0,
+   "drop_reasons": {},
+   "dropped": []
+  },
+  "flows": [
+   {
+    "direction": "out",
+    "chain": "tron",
+    "symbol": "USDT",
+    "amount": 1.157920892373162e+71,
+    "amount_text": "115792089237316195423570985000000000000000000000000000000000000000000000",
+    "usd_value": null,
+    "usd_basis": "none",
+    "counterparty": "THRAE2VhGNAcvPKtT96AqyXtSQwhiU1XL8",
+    "at": "2026-11-07T17:07:39Z",
+    "tx_hash": "a5d8266d2b48c7d71432acf81c8f1effe3338d68c36f812fd6dca68212f862e7",
+    "evidence_id": "ev_0037"
+   },
+   {
+    "direction": "in",
+    "chain": "tron",
+    "symbol": "USDT",
+    "amount": 601751.597,
+    "amount_text": "601751.597",
+    "usd_value": 600975.34,
+    "usd_basis": "current",
+    "counterparty": "TXPryvpXUqruHnx4hbgXrDYKN8wTkfMq73",
+    "at": "2026-11-07T17:02:27Z",
+    "tx_hash": "0cd0f9f1a5526f222f74fd3c50879e260b78b2c61c90bb5bbe58d5a753ad618b",
+    "evidence_id": "ev_0043"
+   },
+   {
+    "direction": "out",
+    "chain": "tron",
+    "symbol": "USDD",
+    "amount": 121721.0,
+    "amount_text": "121721",
+    "usd_value": 121337.7,
+    "usd_basis": "current",
+    "counterparty": "TPPozdJh5iPZUaWcyqAoZ48R7YsTqHKjXA",
+    "at": "2026-11-07T20:26:27Z",
+    "tx_hash": "f19c2b3b81e33e51cd97a77136dce99420aa88a8c2db56a38414d36512208eb1",
+    "evidence_id": "ev_0007"
+   },
+   {
+    "direction": "out",
+    "chain": "tron",
+    "symbol": "USDD",
+    "amount": 120000.0,
+    "amount_text": "120000",
+    "usd_value": 119622.12,
+    "usd_basis": "current",
+    "counterparty": "TJPPRcxoboMkhpKdKgvcCEdjwbHJjSpb2G",
+    "at": "2026-11-07T18:20:06Z",
+    "tx_hash": "d786ebcde5f9676116d026b758c2f4d29bc131166397ed1aca62382714be2728",
+    "evidence_id": "ev_0011"
+   },
+   {
+    "direction": "out",
+    "chain": "tron",
+    "symbol": "USDD",
+    "amount": 120000.0,
+    "amount_text": "120000",
+    "usd_value": 119622.12,
+    "usd_basis": "current",
+    "counterparty": "TJPPRcxoboMkhpKdKgvcCEdjwbHJjSpb2G",
+    "at": "2026-11-07T18:56:09Z",
+    "tx_hash": "822f4b8bc765ee4a51e7273842186eb8735cb976209653e47d56c2f2d9b62ac6",
+    "evidence_id": "ev_0010"
+   },
+   {
+    "direction": "out",
+    "chain": "tron",
+    "symbol": "USDD",
+    "amount": 120000.0,
+    "amount_text": "120000",
+    "usd_value": 119622.12,
+    "usd_basis": "current",
+    "counterparty": "TPPozdJh5iPZUaWcyqAoZ48R7YsTqHKjXA",
+    "at": "2026-11-07T19:28:24Z",
+    "tx_hash": "6d07fa5c71effd748567a6c51fe66a80ccc667f2a5ae874430859d5049363804",
+    "evidence_id": "ev_0009"
+   },
+   {
+    "direction": "out",
+    "chain": "tron",
+    "symbol": "USDD",
+    "amount": 120000.0,
+    "amount_text": "120000",
+    "usd_value": 119622.12,
+    "usd_basis": "current",
+    "counterparty": "TPPozdJh5iPZUaWcyqAoZ48R7YsTqHKjXA",
+    "at": "2026-11-07T19:58:18Z",
+    "tx_hash": "0aa2cc3da634546ffb2b38d02e0ad5e1c912bed95881f1f5dac1b12bcedbc17f",
+    "evidence_id": "ev_0008"
+   },
+   {
+    "direction": "out",
+    "chain": "tron",
+    "symbol": "USDT",
+    "amount": 100000.0,
+    "amount_text": "100000",
+    "usd_value": 99871.0,
+    "usd_basis": "current",
+    "counterparty": "TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ",
+    "at": "2026-11-07T17:11:09Z",
+    "tx_hash": "e2f0103fe494282789422350ea5c66db2305933828305f54aee6cae3cd38d2d7",
+    "evidence_id": "ev_0032"
+   }
+  ],
+  "graph": {
+   "nodes": [
+    {
+     "id": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+     "address": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+     "hop": 0,
+     "kind": "subject",
+     "label": "subject",
+     "label_class": "subject",
+     "label_source": "",
+     "chain": ""
+    },
+    {
+     "id": "TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ",
+     "address": "TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ",
+     "hop": 1,
+     "kind": "counterparty",
+     "label": "counterparty",
+     "label_class": "counterparty",
+     "label_source": "",
+     "chain": "tron"
+    },
+    {
+     "id": "TXPryvpXUqruHnx4hbgXrDYKN8wTkfMq73",
+     "address": "TXPryvpXUqruHnx4hbgXrDYKN8wTkfMq73",
+     "hop": 1,
+     "kind": "counterparty",
+     "label": "counterparty",
+     "label_class": "counterparty",
+     "label_source": "",
+     "chain": "tron"
+    },
+    {
+     "id": "T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb",
+     "address": "T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb",
+     "hop": 1,
+     "kind": "counterparty",
+     "label": "counterparty",
+     "label_class": "counterparty",
+     "label_source": "",
+     "chain": "tron"
+    },
+    {
+     "id": "TPPozdJh5iPZUaWcyqAoZ48R7YsTqHKjXA",
+     "address": "TPPozdJh5iPZUaWcyqAoZ48R7YsTqHKjXA",
+     "hop": 1,
+     "kind": "counterparty",
+     "label": "counterparty",
+     "label_class": "counterparty",
+     "label_source": "",
+     "chain": "tron"
+    },
+    {
+     "id": "TJPPRcxoboMkhpKdKgvcCEdjwbHJjSpb2G",
+     "address": "TJPPRcxoboMkhpKdKgvcCEdjwbHJjSpb2G",
+     "hop": 1,
+     "kind": "counterparty",
+     "label": "counterparty",
+     "label_class": "counterparty",
+     "label_source": "",
+     "chain": "tron"
+    },
+    {
+     "id": "TUYFAa8hHjeEW6bPqBJ4v3RjQR2uKM1Svk",
+     "address": "TUYFAa8hHjeEW6bPqBJ4v3RjQR2uKM1Svk",
+     "hop": 1,
+     "kind": "counterparty",
+     "label": "counterparty",
+     "label_class": "counterparty",
+     "label_source": "",
+     "chain": "tron"
+    },
+    {
+     "id": "TBerK8mxwFEqvqkAKc41TpnRNYuLdGXV5j",
+     "address": "TBerK8mxwFEqvqkAKc41TpnRNYuLdGXV5j",
+     "hop": 1,
+     "kind": "counterparty",
+     "label": "counterparty",
+     "label_class": "counterparty",
+     "label_source": "",
+     "chain": "tron"
+    },
+    {
+     "id": "TYERCBo18CjG3cVk5uXhzYAaTErGrFSSvk",
+     "address": "TYERCBo18CjG3cVk5uXhzYAaTErGrFSSvk",
+     "hop": 1,
+     "kind": "counterparty",
+     "label": "counterparty",
+     "label_class": "counterparty",
+     "label_source": "",
+     "chain": "tron"
+    },
+    {
+     "id": "TPXGbMxvpaNUZ2saYXpwKak36CWSPBAq73",
+     "address": "TPXGbMxvpaNUZ2saYXpwKak36CWSPBAq73",
+     "hop": 1,
+     "kind": "counterparty",
+     "label": "counterparty",
+     "label_class": "counterparty",
+     "label_source": "",
+     "chain": "tron"
+    },
+    {
+     "id": "TRhTtt1wJ4o7vUUGPJsem7XuosVbNAUQT7",
+     "address": "TRhTtt1wJ4o7vUUGPJsem7XuosVbNAUQT7",
+     "hop": 1,
+     "kind": "counterparty",
+     "label": "counterparty",
+     "label_class": "counterparty",
+     "label_source": "",
+     "chain": "tron"
+    },
+    {
+     "id": "THRAE2VhGNAcvPKtT96AqyXtSQwhiU1XL8",
+     "address": "THRAE2VhGNAcvPKtT96AqyXtSQwhiU1XL8",
+     "hop": 1,
+     "kind": "counterparty",
+     "label": "counterparty",
+     "label_class": "counterparty",
+     "label_source": "",
+     "chain": "tron"
+    }
+   ],
+   "edges": [
+    {
+     "from": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+     "to": "TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ",
+     "symbol": "USDT",
+     "chain": "tron",
+     "count": 16,
+     "amount": 1213442.0,
+     "usd_value": 1211876.6599999997,
+     "usd_basis": "current",
+     "tx_hashes": [
+      "bedbdccc5be7ab10a96f8933540de1279ea1850ec45e628d3a383b00d12b042b",
+      "c5e19449d104383fdfdc8fa27c5d0f67a1400b95387ac39fc00ffcce9ab82d1e",
+      "e2f0103fe494282789422350ea5c66db2305933828305f54aee6cae3cd38d2d7",
+      "96ae780945af8b61dad95a335160d5ed012aef471dfe8d3f442e7a855fb5fa33",
+      "dded0dded258f21191fd3567269228eb89270213ed9db6e30194879d28d0512f"
+     ],
+     "evidence_ids": [
+      "ev_0035",
+      "ev_0034",
+      "ev_0032",
+      "ev_0031",
+      "ev_0029"
+     ]
+    },
+    {
+     "from": "TXPryvpXUqruHnx4hbgXrDYKN8wTkfMq73",
+     "to": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+     "symbol": "USDT",
+     "chain": "tron",
+     "count": 1,
+     "amount": 601751.597,
+     "usd_value": 600975.34,
+     "usd_basis": "current",
+     "tx_hashes": [
+      "0cd0f9f1a5526f222f74fd3c50879e260b78b2c61c90bb5bbe58d5a753ad618b"
+     ],
+     "evidence_ids": [
+      "ev_0043"
+     ]
+    },
+    {
+     "from": "T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb",
+     "to": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+     "symbol": "USDD",
+     "chain": "tron",
+     "count": 8,
+     "amount": 601721.0,
+     "usd_value": 599826.18,
+     "usd_basis": "current",
+     "tx_hashes": [
+      "c5e19449d104383fdfdc8fa27c5d0f67a1400b95387ac39fc00ffcce9ab82d1e",
+      "96ae780945af8b61dad95a335160d5ed012aef471dfe8d3f442e7a855fb5fa33",
+      "61838ab6b7b0997431494435182ac43e6ff3c8b44b0e83dbf765a3eb400e84d2",
+      "08554743857344bd3da5cf0fb2bf7122854ada394551e5f5d055e72f74bb2a98",
+      "46d8f32b6e6d72a06103e62b6ebb5e9af8ad1b2b82d488baad03797126548e97"
+     ],
+     "evidence_ids": [
+      "ev_0033",
+      "ev_0030",
+      "ev_0027",
+      "ev_0024",
+      "ev_0021"
+     ]
+    },
+    {
+     "from": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+     "to": "TPPozdJh5iPZUaWcyqAoZ48R7YsTqHKjXA",
+     "symbol": "USDD",
+     "chain": "tron",
+     "count": 3,
+     "amount": 361721.0,
+     "usd_value": 360581.94,
+     "usd_basis": "current",
+     "tx_hashes": [
+      "6d07fa5c71effd748567a6c51fe66a80ccc667f2a5ae874430859d5049363804",
+      "0aa2cc3da634546ffb2b38d02e0ad5e1c912bed95881f1f5dac1b12bcedbc17f",
+      "f19c2b3b81e33e51cd97a77136dce99420aa88a8c2db56a38414d36512208eb1"
+     ],
+     "evidence_ids": [
+      "ev_0009",
+      "ev_0008",
+      "ev_0007"
+     ]
+    },
+    {
+     "from": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+     "to": "TJPPRcxoboMkhpKdKgvcCEdjwbHJjSpb2G",
+     "symbol": "USDD",
+     "chain": "tron",
+     "count": 2,
+     "amount": 240000.0,
+     "usd_value": 239244.24,
+     "usd_basis": "current",
+     "tx_hashes": [
+      "d786ebcde5f9676116d026b758c2f4d29bc131166397ed1aca62382714be2728",
+      "822f4b8bc765ee4a51e7273842186eb8735cb976209653e47d56c2f2d9b62ac6"
+     ],
+     "evidence_ids": [
+      "ev_0011",
+      "ev_0010"
+     ]
+    },
+    {
+     "from": "TXPryvpXUqruHnx4hbgXrDYKN8wTkfMq73",
+     "to": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+     "symbol": "TRX",
+     "chain": "tron",
+     "count": 1,
+     "amount": 766.498831,
+     "usd_value": 213.47,
+     "usd_basis": "current",
+     "tx_hashes": [
+      "4732f334a4a84374aca83e0b2578d6007fce35548b72db7630c462ae1dcb3d16"
+     ],
+     "evidence_ids": [
+      "ev_0042"
+     ]
+    },
+    {
+     "from": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+     "to": "TUYFAa8hHjeEW6bPqBJ4v3RjQR2uKM1Svk",
+     "symbol": "TRX",
+     "chain": "tron",
+     "count": 1,
+     "amount": 760.382885,
+     "usd_value": 211.76,
+     "usd_basis": "current",
+     "tx_hashes": [
+      "6e0a82a925a34fbb6f3c90367972fdd5fdcca893823cd222de850ab3c2a9e914"
+     ],
+     "evidence_ids": [
+      "ev_0006"
+     ]
+    },
+    {
+     "from": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+     "to": "TBerK8mxwFEqvqkAKc41TpnRNYuLdGXV5j",
+     "symbol": "USDT",
+     "chain": "tron",
+     "count": 1,
+     "amount": 30.0,
+     "usd_value": 29.96,
+     "usd_basis": "current",
+     "tx_hashes": [
+      "a7134bc171fb0fbfabb06b9c9c8f8956f81f98ca9f852b6428566aecd223bf48"
+     ],
+     "evidence_ids": [
+      "ev_0036"
+     ]
+    },
+    {
+     "from": "TUYFAa8hHjeEW6bPqBJ4v3RjQR2uKM1Svk",
+     "to": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+     "symbol": "TRX",
+     "chain": "tron",
+     "count": 1,
+     "amount": 30.0,
+     "usd_value": 8.35,
+     "usd_basis": "current",
+     "tx_hashes": [
+      "fb7005112212808908ecd33c872cde9fba7287c9bd6a6d8573e0cf60c1e9f0f4"
+     ],
+     "evidence_ids": [
+      "ev_0040"
+     ]
+    },
+    {
+     "from": "TYERCBo18CjG3cVk5uXhzYAaTErGrFSSvk",
+     "to": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+     "symbol": "TRX",
+     "chain": "tron",
+     "count": 1,
+     "amount": 4e-06,
+     "usd_value": 0.0,
+     "usd_basis": "current",
+     "tx_hashes": [
+      "14ddbf21f4051ea7543a5171009f7eaff9df6518f61ef31b369eacf3b8b94b09"
+     ],
+     "evidence_ids": [
+      "ev_0039"
+     ]
+    },
+    {
+     "from": "TPXGbMxvpaNUZ2saYXpwKak36CWSPBAq73",
+     "to": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+     "symbol": "TRX",
+     "chain": "tron",
+     "count": 1,
+     "amount": 2e-06,
+     "usd_value": 0.0,
+     "usd_basis": "current",
+     "tx_hashes": [
+      "15547d114d4c105713dae883cbe44e7de245f50b2a89e1d959702aad1d3329a7"
+     ],
+     "evidence_ids": [
+      "ev_0038"
+     ]
+    },
+    {
+     "from": "TRhTtt1wJ4o7vUUGPJsem7XuosVbNAUQT7",
+     "to": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+     "symbol": "TRX",
+     "chain": "tron",
+     "count": 1,
+     "amount": 1e-06,
+     "usd_value": 0.0,
+     "usd_basis": "current",
+     "tx_hashes": [
+      "9224b21ad63753d1f4db14b7052a01fc07434a87a9ed5f5169fe15cf55a2a3ac"
+     ],
+     "evidence_ids": [
+      "ev_0041"
+     ]
+    },
+    {
+     "from": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+     "to": "THRAE2VhGNAcvPKtT96AqyXtSQwhiU1XL8",
+     "symbol": "USDT",
+     "chain": "tron",
+     "count": 1,
+     "amount": 1.157920892373162e+71,
+     "usd_value": null,
+     "usd_basis": "none",
+     "tx_hashes": [
+      "a5d8266d2b48c7d71432acf81c8f1effe3338d68c36f812fd6dca68212f862e7"
+     ],
+     "evidence_ids": [
+      "ev_0037"
+     ]
+    }
+   ]
+  },
+  "timeline": {
+   "symbol": "USDT",
+   "basis": "current",
+   "buckets": [
+    {
+     "date": "2026-11-07",
+     "in": 1204269.095838,
+     "out": 1.157920892373162e+71,
+     "usd_in": 1201023.3399999999,
+     "usd_out": 1811944.56,
+     "count": 38
+    }
+   ]
+  },
+  "tx": null,
+  "pivots": [],
+  "evidence_index": {
+   "ev_0001": {
+    "kind": "account",
+    "chain": "tron",
+    "tx_hash": null,
+    "source_url": "https://api.trongrid.io/v1/accounts/TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+    "summary": "account TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 on tron activated=True native=0 TRX tokens=[USDT=0.597]"
+   },
+   "ev_0002": {
+    "kind": "transfer",
+    "chain": "tron",
+    "tx_hash": "21cf74075d208f22f813644dc1e7bb5437a8d9497ba7c8eb98f3c408998d895a",
+    "source_url": "https://tronscan.org/#/transaction/21cf74075d208f22f813644dc1e7bb5437a8d9497ba7c8eb98f3c408998d895a",
+    "summary": "2026-11-09T11:45:48Z tron in 88888888 TRC10:1005213 from TLDzZmR2kiKnw9d1krokMrYBj1c6c7krQU to TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 in 21cf74075d208f22f813644dc1e7bb5437a8d9497ba7c8eb98f3c408998d895a"
+   },
+   "ev_0003": {
+    "kind": "transfer",
+    "chain": "tron",
+    "tx_hash": "64bc851ba77204f625f94459ea90718ba6cd8469eabe014fa36ce994ac0880db",
+    "source_url": "https://tronscan.org/#/transaction/64bc851ba77204f625f94459ea90718ba6cd8469eabe014fa36ce994ac0880db",
+    "summary": "2026-11-08T03:38:33Z tron in 6666666 TRC10:1005208 from TP7qLqYWFUou6ZmEZRq6bkqG7Ee5TRXcom to TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 in 64bc851ba77204f625f94459ea90718ba6cd8469eabe014fa36ce994ac0880db"
+   },
+   "ev_0005": {
+    "kind": "transfer",
+    "chain": "tron",
+    "tx_hash": "1175870ca385046b1178f4ccb30dae6a3878fe51275d4b4f0a3a80d87faf6e78",
+    "source_url": "https://tronscan.org/#/transaction/1175870ca385046b1178f4ccb30dae6a3878fe51275d4b4f0a3a80d87faf6e78",
+    "summary": "2026-11-07T20:32:57Z tron in 4444444444 TRC10:1005193 from TTqPKue9mNpvSZ9WAcJ3Z1PZuzfj1yBGvk to TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 in 1175870ca385046b1178f4ccb30dae6a3878fe51275d4b4f0a3a80d87faf6e78"
+   },
+   "ev_0006": {
+    "kind": "transfer",
+    "chain": "tron",
+    "tx_hash": "6e0a82a925a34fbb6f3c90367972fdd5fdcca893823cd222de850ab3c2a9e914",
+    "source_url": "https://tronscan.org/#/transaction/6e0a82a925a34fbb6f3c90367972fdd5fdcca893823cd222de850ab3c2a9e914",
+    "summary": "2026-11-07T20:32:51Z tron out 760.382885 TRX from TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 to TUYFAa8hHjeEW6bPqBJ4v3RjQR2uKM1Svk in 6e0a82a925a34fbb6f3c90367972fdd5fdcca893823cd222de850ab3c2a9e914"
+   },
+   "ev_0007": {
+    "kind": "transfer",
+    "chain": "tron",
+    "tx_hash": "f19c2b3b81e33e51cd97a77136dce99420aa88a8c2db56a38414d36512208eb1",
+    "source_url": "https://tronscan.org/#/transaction/f19c2b3b81e33e51cd97a77136dce99420aa88a8c2db56a38414d36512208eb1",
+    "summary": "2026-11-07T20:26:27Z tron out 121721 USDD from TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 to TPPozdJh5iPZUaWcyqAoZ48R7YsTqHKjXA in f19c2b3b81e33e51cd97a77136dce99420aa88a8c2db56a38414d36512208eb1"
+   },
+   "ev_0008": {
+    "kind": "transfer",
+    "chain": "tron",
+    "tx_hash": "0aa2cc3da634546ffb2b38d02e0ad5e1c912bed95881f1f5dac1b12bcedbc17f",
+    "source_url": "https://tronscan.org/#/transaction/0aa2cc3da634546ffb2b38d02e0ad5e1c912bed95881f1f5dac1b12bcedbc17f",
+    "summary": "2026-11-07T19:58:18Z tron out 120000 USDD from TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 to TPPozdJh5iPZUaWcyqAoZ48R7YsTqHKjXA in 0aa2cc3da634546ffb2b38d02e0ad5e1c912bed95881f1f5dac1b12bcedbc17f"
+   },
+   "ev_0009": {
+    "kind": "transfer",
+    "chain": "tron",
+    "tx_hash": "6d07fa5c71effd748567a6c51fe66a80ccc667f2a5ae874430859d5049363804",
+    "source_url": "https://tronscan.org/#/transaction/6d07fa5c71effd748567a6c51fe66a80ccc667f2a5ae874430859d5049363804",
+    "summary": "2026-11-07T19:28:24Z tron out 120000 USDD from TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 to TPPozdJh5iPZUaWcyqAoZ48R7YsTqHKjXA in 6d07fa5c71effd748567a6c51fe66a80ccc667f2a5ae874430859d5049363804"
+   },
+   "ev_0010": {
+    "kind": "transfer",
+    "chain": "tron",
+    "tx_hash": "822f4b8bc765ee4a51e7273842186eb8735cb976209653e47d56c2f2d9b62ac6",
+    "source_url": "https://tronscan.org/#/transaction/822f4b8bc765ee4a51e7273842186eb8735cb976209653e47d56c2f2d9b62ac6",
+    "summary": "2026-11-07T18:56:09Z tron out 120000 USDD from TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 to TJPPRcxoboMkhpKdKgvcCEdjwbHJjSpb2G in 822f4b8bc765ee4a51e7273842186eb8735cb976209653e47d56c2f2d9b62ac6"
+   },
+   "ev_0011": {
+    "kind": "transfer",
+    "chain": "tron",
+    "tx_hash": "d786ebcde5f9676116d026b758c2f4d29bc131166397ed1aca62382714be2728",
+    "source_url": "https://tronscan.org/#/transaction/d786ebcde5f9676116d026b758c2f4d29bc131166397ed1aca62382714be2728",
+    "summary": "2026-11-07T18:20:06Z tron out 120000 USDD from TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 to TJPPRcxoboMkhpKdKgvcCEdjwbHJjSpb2G in d786ebcde5f9676116d026b758c2f4d29bc131166397ed1aca62382714be2728"
+   },
+   "ev_0013": {
+    "kind": "transfer",
+    "chain": "tron",
+    "tx_hash": "b1a30dd01a3e07df9fcdd58fb891ae19690c0a6f234df28bd2038628692a3b4d",
+    "source_url": "https://tronscan.org/#/transaction/b1a30dd01a3e07df9fcdd58fb891ae19690c0a6f234df28bd2038628692a3b4d",
+    "summary": "2026-11-07T17:14:36Z tron out 51721 USDT from TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 to TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ in b1a30dd01a3e07df9fcdd58fb891ae19690c0a6f234df28bd2038628692a3b4d"
+   },
+   "ev_0014": {
+    "kind": "transfer",
+    "chain": "tron",
+    "tx_hash": "02ac0ccb0e1f53ecdd056b2c16ab0ddc255e6580c1228d738f8b1e91827cb5dc",
+    "source_url": "https://tronscan.org/#/transaction/02ac0ccb0e1f53ecdd056b2c16ab0ddc255e6580c1228d738f8b1e91827cb5dc",
+    "summary": "2026-11-07T17:14:33Z tron out 51721 USDT from TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 to TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ in 02ac0ccb0e1f53ecdd056b2c16ab0ddc255e6580c1228d738f8b1e91827cb5dc"
+   },
+   "ev_0021": {
+    "kind": "transfer",
+    "chain": "tron",
+    "tx_hash": "46d8f32b6e6d72a06103e62b6ebb5e9af8ad1b2b82d488baad03797126548e97",
+    "source_url": "https://tronscan.org/#/transaction/46d8f32b6e6d72a06103e62b6ebb5e9af8ad1b2b82d488baad03797126548e97",
+    "summary": "2026-11-07T17:13:45Z tron in 70000 USDD from T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb to TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 in 46d8f32b6e6d72a06103e62b6ebb5e9af8ad1b2b82d488baad03797126548e97"
+   },
+   "ev_0024": {
+    "kind": "transfer",
+    "chain": "tron",
+    "tx_hash": "08554743857344bd3da5cf0fb2bf7122854ada394551e5f5d055e72f74bb2a98",
+    "source_url": "https://tronscan.org/#/transaction/08554743857344bd3da5cf0fb2bf7122854ada394551e5f5d055e72f74bb2a98",
+    "summary": "2026-11-07T17:13:15Z tron in 70000 USDD from T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb to TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 in 08554743857344bd3da5cf0fb2bf7122854ada394551e5f5d055e72f74bb2a98"
+   },
+   "ev_0027": {
+    "kind": "transfer",
+    "chain": "tron",
+    "tx_hash": "61838ab6b7b0997431494435182ac43e6ff3c8b44b0e83dbf765a3eb400e84d2",
+    "source_url": "https://tronscan.org/#/transaction/61838ab6b7b0997431494435182ac43e6ff3c8b44b0e83dbf765a3eb400e84d2",
+    "summary": "2026-11-07T17:11:45Z tron in 90000 USDD from T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb to TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 in 61838ab6b7b0997431494435182ac43e6ff3c8b44b0e83dbf765a3eb400e84d2"
+   },
+   "ev_0029": {
+    "kind": "transfer",
+    "chain": "tron",
+    "tx_hash": "dded0dded258f21191fd3567269228eb89270213ed9db6e30194879d28d0512f",
+    "source_url": "https://tronscan.org/#/transaction/dded0dded258f21191fd3567269228eb89270213ed9db6e30194879d28d0512f",
+    "summary": "2026-11-07T17:11:39Z tron out 90000 USDT from TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 to TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ in dded0dded258f21191fd3567269228eb89270213ed9db6e30194879d28d0512f"
+   },
+   "ev_0030": {
+    "kind": "transfer",
+    "chain": "tron",
+    "tx_hash": "96ae780945af8b61dad95a335160d5ed012aef471dfe8d3f442e7a855fb5fa33",
+    "source_url": "https://tronscan.org/#/transaction/96ae780945af8b61dad95a335160d5ed012aef471dfe8d3f442e7a855fb5fa33",
+    "summary": "2026-11-07T17:11:24Z tron in 90000 USDD from T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb to TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 in 96ae780945af8b61dad95a335160d5ed012aef471dfe8d3f442e7a855fb5fa33"
+   },
+   "ev_0031": {
+    "kind": "transfer",
+    "chain": "tron",
+    "tx_hash": "96ae780945af8b61dad95a335160d5ed012aef471dfe8d3f442e7a855fb5fa33",
+    "source_url": "https://tronscan.org/#/transaction/96ae780945af8b61dad95a335160d5ed012aef471dfe8d3f442e7a855fb5fa33",
+    "summary": "2026-11-07T17:11:24Z tron out 90000 USDT from TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 to TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ in 96ae780945af8b61dad95a335160d5ed012aef471dfe8d3f442e7a855fb5fa33"
+   },
+   "ev_0032": {
+    "kind": "transfer",
+    "chain": "tron",
+    "tx_hash": "e2f0103fe494282789422350ea5c66db2305933828305f54aee6cae3cd38d2d7",
+    "source_url": "https://tronscan.org/#/transaction/e2f0103fe494282789422350ea5c66db2305933828305f54aee6cae3cd38d2d7",
+    "summary": "2026-11-07T17:11:09Z tron out 100000 USDT from TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 to TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ in e2f0103fe494282789422350ea5c66db2305933828305f54aee6cae3cd38d2d7"
+   },
+   "ev_0033": {
+    "kind": "transfer",
+    "chain": "tron",
+    "tx_hash": "c5e19449d104383fdfdc8fa27c5d0f67a1400b95387ac39fc00ffcce9ab82d1e",
+    "source_url": "https://tronscan.org/#/transaction/c5e19449d104383fdfdc8fa27c5d0f67a1400b95387ac39fc00ffcce9ab82d1e",
+    "summary": "2026-11-07T17:10:57Z tron in 90000 USDD from T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb to TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 in c5e19449d104383fdfdc8fa27c5d0f67a1400b95387ac39fc00ffcce9ab82d1e"
+   },
+   "ev_0034": {
+    "kind": "transfer",
+    "chain": "tron",
+    "tx_hash": "c5e19449d104383fdfdc8fa27c5d0f67a1400b95387ac39fc00ffcce9ab82d1e",
+    "source_url": "https://tronscan.org/#/transaction/c5e19449d104383fdfdc8fa27c5d0f67a1400b95387ac39fc00ffcce9ab82d1e",
+    "summary": "2026-11-07T17:10:57Z tron out 90000 USDT from TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 to TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ in c5e19449d104383fdfdc8fa27c5d0f67a1400b95387ac39fc00ffcce9ab82d1e"
+   },
+   "ev_0035": {
+    "kind": "transfer",
+    "chain": "tron",
+    "tx_hash": "bedbdccc5be7ab10a96f8933540de1279ea1850ec45e628d3a383b00d12b042b",
+    "source_url": "https://tronscan.org/#/transaction/bedbdccc5be7ab10a96f8933540de1279ea1850ec45e628d3a383b00d12b042b",
+    "summary": "2026-11-07T17:10:54Z tron out 90000 USDT from TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 to TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ in bedbdccc5be7ab10a96f8933540de1279ea1850ec45e628d3a383b00d12b042b"
+   },
+   "ev_0036": {
+    "kind": "transfer",
+    "chain": "tron",
+    "tx_hash": "a7134bc171fb0fbfabb06b9c9c8f8956f81f98ca9f852b6428566aecd223bf48",
+    "source_url": "https://tronscan.org/#/transaction/a7134bc171fb0fbfabb06b9c9c8f8956f81f98ca9f852b6428566aecd223bf48",
+    "summary": "2026-11-07T17:10:15Z tron out 30 USDT from TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 to TBerK8mxwFEqvqkAKc41TpnRNYuLdGXV5j in a7134bc171fb0fbfabb06b9c9c8f8956f81f98ca9f852b6428566aecd223bf48"
+   },
+   "ev_0037": {
+    "kind": "transfer",
+    "chain": "tron",
+    "tx_hash": "a5d8266d2b48c7d71432acf81c8f1effe3338d68c36f812fd6dca68212f862e7",
+    "source_url": "https://tronscan.org/#/transaction/a5d8266d2b48c7d71432acf81c8f1effe3338d68c36f812fd6dca68212f862e7",
+    "summary": "2026-11-07T17:07:39Z tron out 115792089237316195423570985000000000000000000000000000000000000000000000 USDT from TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 to THRAE2VhGNAcvPKtT96AqyXtSQwhiU1XL8 in a5d8266d2b48c7d71432acf81c8f1effe3338d68c36f812fd6dca68212f862e7"
+   },
+   "ev_0038": {
+    "kind": "transfer",
+    "chain": "tron",
+    "tx_hash": "15547d114d4c105713dae883cbe44e7de245f50b2a89e1d959702aad1d3329a7",
+    "source_url": "https://tronscan.org/#/transaction/15547d114d4c105713dae883cbe44e7de245f50b2a89e1d959702aad1d3329a7",
+    "summary": "2026-11-07T17:07:03Z tron in 0.000002 TRX from TPXGbMxvpaNUZ2saYXpwKak36CWSPBAq73 to TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 in 15547d114d4c105713dae883cbe44e7de245f50b2a89e1d959702aad1d3329a7"
+   },
+   "ev_0039": {
+    "kind": "transfer",
+    "chain": "tron",
+    "tx_hash": "14ddbf21f4051ea7543a5171009f7eaff9df6518f61ef31b369eacf3b8b94b09",
+    "source_url": "https://tronscan.org/#/transaction/14ddbf21f4051ea7543a5171009f7eaff9df6518f61ef31b369eacf3b8b94b09",
+    "summary": "2026-11-07T17:07:03Z tron in 0.000004 TRX from TYERCBo18CjG3cVk5uXhzYAaTErGrFSSvk to TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 in 14ddbf21f4051ea7543a5171009f7eaff9df6518f61ef31b369eacf3b8b94b09"
+   },
+   "ev_0040": {
+    "kind": "transfer",
+    "chain": "tron",
+    "tx_hash": "fb7005112212808908ecd33c872cde9fba7287c9bd6a6d8573e0cf60c1e9f0f4",
+    "source_url": "https://tronscan.org/#/transaction/fb7005112212808908ecd33c872cde9fba7287c9bd6a6d8573e0cf60c1e9f0f4",
+    "summary": "2026-11-07T17:06:42Z tron in 30 TRX from TUYFAa8hHjeEW6bPqBJ4v3RjQR2uKM1Svk to TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 in fb7005112212808908ecd33c872cde9fba7287c9bd6a6d8573e0cf60c1e9f0f4"
+   },
+   "ev_0041": {
+    "kind": "transfer",
+    "chain": "tron",
+    "tx_hash": "9224b21ad63753d1f4db14b7052a01fc07434a87a9ed5f5169fe15cf55a2a3ac",
+    "source_url": "https://tronscan.org/#/transaction/9224b21ad63753d1f4db14b7052a01fc07434a87a9ed5f5169fe15cf55a2a3ac",
+    "summary": "2026-11-07T17:02:45Z tron in 0.000001 TRX from TRhTtt1wJ4o7vUUGPJsem7XuosVbNAUQT7 to TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 in 9224b21ad63753d1f4db14b7052a01fc07434a87a9ed5f5169fe15cf55a2a3ac"
+   },
+   "ev_0042": {
+    "kind": "transfer",
+    "chain": "tron",
+    "tx_hash": "4732f334a4a84374aca83e0b2578d6007fce35548b72db7630c462ae1dcb3d16",
+    "source_url": "https://tronscan.org/#/transaction/4732f334a4a84374aca83e0b2578d6007fce35548b72db7630c462ae1dcb3d16",
+    "summary": "2026-11-07T17:02:42Z tron in 766.498831 TRX from TXPryvpXUqruHnx4hbgXrDYKN8wTkfMq73 to TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 in 4732f334a4a84374aca83e0b2578d6007fce35548b72db7630c462ae1dcb3d16"
+   },
+   "ev_0043": {
+    "kind": "transfer",
+    "chain": "tron",
+    "tx_hash": "0cd0f9f1a5526f222f74fd3c50879e260b78b2c61c90bb5bbe58d5a753ad618b",
+    "source_url": "https://tronscan.org/#/transaction/0cd0f9f1a5526f222f74fd3c50879e260b78b2c61c90bb5bbe58d5a753ad618b",
+    "summary": "2026-11-07T17:02:27Z tron in 601751.597 USDT from TXPryvpXUqruHnx4hbgXrDYKN8wTkfMq73 to TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 in 0cd0f9f1a5526f222f74fd3c50879e260b78b2c61c90bb5bbe58d5a753ad618b"
+   },
+   "ev_0052": {
+    "kind": "approval",
+    "chain": "tron",
+    "tx_hash": "a5d8266d2b48c7d71432acf81c8f1effe3338d68c36f812fd6dca68212f862e7",
+    "source_url": "https://tronscan.org/#/transaction/a5d8266d2b48c7d71432acf81c8f1effe3338d68c36f812fd6dca68212f862e7",
+    "summary": "approval owner=TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 spender=THRAE2VhGNAcvPKtT96AqyXtSQwhiU1XL8 asset=USDT amount_raw=115792089237316195423570985008687907853269984665640564039457584007913129639935 unlimited=True tx=a5d8266d2b48c7d71432acf81c8f1effe3338d68c36f812fd6dca68212f862e7"
+   },
+   "ev_0053": {
+    "kind": "account",
+    "chain": "tron",
+    "tx_hash": null,
+    "source_url": "https://api.trongrid.io/v1/accounts/TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+    "summary": "account TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 on tron activated=True native=0 TRX tokens=[USDT=0.597]"
+   },
+   "ev_0054": {
+    "kind": "tx",
+    "chain": "tron",
+    "tx_hash": "f19c2b3b81e33e51cd97a77136dce99420aa88a8c2db56a38414d36512208eb1",
+    "source_url": "https://tronscan.org/#/transaction/f19c2b3b81e33e51cd97a77136dce99420aa88a8c2db56a38414d36512208eb1",
+    "summary": "tx f19c2b3b81e33e51cd97a77136dce99420aa88a8c2db56a38414d36512208eb1 on tron block=87803156 events=[no events]"
+   }
+  },
+  "coverage": {
+   "chains_checked": [
+    "tron"
+   ],
+   "chains_attempted": [
+    "tron"
+   ],
+   "chains_unavailable": [],
+   "truncated": {
+    "transfers": false
+   },
+   "degraded": false,
+   "notes": [
+    "TRON approvals are heuristic (decoded approve selectors)",
+    "sanctions screening: OFAC SDN exact address match only"
+   ]
+  },
+  "fact_sheet": {
+   "subject": {
+    "address": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+    "chain": "tron",
+    "family": "tron",
+    "activated": true,
+    "created_at": "2026-11-07T17:02:39Z",
+    "native_balance": 0.0,
+    "native_symbol": "TRX"
+   },
+   "coverage": {
+    "chains_checked": [
+     "tron"
+    ],
+    "chains_attempted": [
+     "tron"
+    ],
+    "chains_unavailable": [],
+    "truncated": {
+     "transfers": false
+    },
+    "degraded": false,
+    "notes": [
+     "TRON approvals are heuristic (decoded approve selectors)",
+     "sanctions screening: OFAC SDN exact address match only"
+    ]
+   },
+   "counts": {
+    "transfers": 42,
+    "in": 18,
+    "out": 24,
+    "unique_counterparties": 15,
+    "assets": 7,
+    "chains_active": 1
+   },
+   "activity": {
+    "first": "2026-11-07T17:02:27Z",
+    "last": "2026-11-09T11:45:48Z"
+   },
+   "flows": [
+    {
+     "chain": "tron",
+     "symbol": "USDT",
+     "contract": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+     "in": 601751.597,
+     "out": 1.157920892373162e+71,
+     "net": -1.157920892373162e+71,
+     "count_in": 1,
+     "count_out": 18,
+     "usd_in": 600975.34,
+     "usd_out": 1211906.62,
+     "balance_now": 0.597
+    },
+    {
+     "chain": "tron",
+     "symbol": "USDD",
+     "contract": "TXDk8mbtRbXeYuMNS83CfKPaYYT8XWv9Hz",
+     "in": 601721.0,
+     "out": 601721.0,
+     "net": 0.0,
+     "count_in": 8,
+     "count_out": 5,
+     "usd_in": 599826.18,
+     "usd_out": 599826.18,
+     "balance_now": 0.0
+    },
+    {
+     "chain": "tron",
+     "symbol": "TRX",
+     "contract": null,
+     "in": 796.498838,
+     "out": 760.382885,
+     "net": 36.115953,
+     "count_in": 5,
+     "count_out": 1,
+     "usd_in": 221.82,
+     "usd_out": 211.76,
+     "balance_now": 0.0
+    },
+    {
+     "chain": "tron",
+     "symbol": "TRC10:1005193",
+     "contract": "1005193",
+     "in": 4444444444.0,
+     "out": 0.0,
+     "net": 4444444444.0,
+     "count_in": 1,
+     "count_out": 0,
+     "usd_in": null,
+     "usd_out": null,
+     "balance_now": 0.0
+    },
+    {
+     "chain": "tron",
+     "symbol": "TRC10:1005210",
+     "contract": "1005210",
+     "in": 9999999.0,
+     "out": 0.0,
+     "net": 9999999.0,
+     "count_in": 1,
+     "count_out": 0,
+     "usd_in": null,
+     "usd_out": null,
+     "balance_now": 0.0
+    },
+    {
+     "chain": "tron",
+     "symbol": "TRC10:1005208",
+     "contract": "1005208",
+     "in": 6666666.0,
+     "out": 0.0,
+     "net": 6666666.0,
+     "count_in": 1,
+     "count_out": 0,
+     "usd_in": null,
+     "usd_out": null,
+     "balance_now": 0.0
+    },
+    {
+     "chain": "tron",
+     "symbol": "TRC10:1005213",
+     "contract": "1005213",
+     "in": 88888888.0,
+     "out": 0.0,
+     "net": 88888888.0,
+     "count_in": 1,
+     "count_out": 0,
+     "usd_in": null,
+     "usd_out": null,
+     "balance_now": 0.0
+    }
+   ],
+   "largest_outflow": {
+    "tx_hash": "f19c2b3b81e33e51cd97a77136dce99420aa88a8c2db56a38414d36512208eb1",
+    "chain": "tron",
+    "block": null,
+    "symbol": "USDD",
+    "contract": "TXDk8mbtRbXeYuMNS83CfKPaYYT8XWv9Hz",
+    "amount": 121721.0,
+    "to": "TPPozdJh5iPZUaWcyqAoZ48R7YsTqHKjXA",
+    "from": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+    "at": "2026-11-07T20:26:27Z",
+    "pct_of_balance": 100.0,
+    "balance_now": 0.0,
+    "usd_value": 121337.7,
+    "usd_basis": "current",
+    "evidence_id": "ev_0007"
+   },
+   "top_inflows": [
+    {
+     "chain": "tron",
+     "tx_hash": "1175870ca385046b1178f4ccb30dae6a3878fe51275d4b4f0a3a80d87faf6e78",
+     "amount": 4444444444.0,
+     "symbol": "TRC10:1005193",
+     "from": "TTqPKue9mNpvSZ9WAcJ3Z1PZuzfj1yBGvk",
+     "at": "2026-11-07T20:32:57Z",
+     "evidence_id": "ev_0005"
+    }
+   ],
+   "tx": null,
+   "timing": {
+    "pre_topup_seconds": null,
+    "pre_topup_tx": null,
+    "co_sweep": [],
+    "same_counterparty_seconds": null
+   },
+   "sequence": [
+    {
+     "rel_seconds": 384,
+     "direction": "out",
+     "amount": 760.382885,
+     "symbol": "TRX",
+     "tx_hash": "6e0a82a925a34fbb6f3c90367972fdd5fdcca893823cd222de850ab3c2a9e914"
+    },
+    {
+     "rel_seconds": 390,
+     "direction": "in",
+     "amount": 4444444444.0,
+     "symbol": "TRC10:1005193",
+     "tx_hash": "1175870ca385046b1178f4ccb30dae6a3878fe51275d4b4f0a3a80d87faf6e78"
+    }
+   ],
+   "dormancy": {
+    "gap_days": 0.01954861111111111,
+    "last_before": "2026-11-07T19:58:18Z",
+    "last_before_tx": "0aa2cc3da634546ffb2b38d02e0ad5e1c912bed95881f1f5dac1b12bcedbc17f",
+    "last_before_chain": "tron",
+    "ignores_dust": true
+   },
+   "counterparties": [
+    {
+     "address": "TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ",
+     "chain": "tron",
+     "count": 16,
+     "in_count": 0,
+     "out_count": 16,
+     "totals": {
+      "USDT": 1213442.0
+     },
+     "first_seen": "2026-11-07T17:10:54Z",
+     "last_seen": "2026-11-07T17:14:36Z"
+    },
+    {
+     "address": "T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb",
+     "chain": "tron",
+     "count": 8,
+     "in_count": 8,
+     "out_count": 0,
+     "totals": {
+      "USDD": 601721.0
+     },
+     "first_seen": "2026-11-07T17:10:57Z",
+     "last_seen": "2026-11-07T17:14:36Z"
+    },
+    {
+     "address": "TPPozdJh5iPZUaWcyqAoZ48R7YsTqHKjXA",
+     "chain": "tron",
+     "count": 3,
+     "in_count": 0,
+     "out_count": 3,
+     "totals": {
+      "USDD": 361721.0
+     },
+     "first_seen": "2026-11-07T19:28:24Z",
+     "last_seen": "2026-11-07T20:26:27Z"
+    },
+    {
+     "address": "TXPryvpXUqruHnx4hbgXrDYKN8wTkfMq73",
+     "chain": "tron",
+     "count": 2,
+     "in_count": 2,
+     "out_count": 0,
+     "totals": {
+      "USDT": 601751.597,
+      "TRX": 766.498831
+     },
+     "first_seen": "2026-11-07T17:02:27Z",
+     "last_seen": "2026-11-07T17:02:42Z"
+    },
+    {
+     "address": "TUYFAa8hHjeEW6bPqBJ4v3RjQR2uKM1Svk",
+     "chain": "tron",
+     "count": 2,
+     "in_count": 1,
+     "out_count": 1,
+     "totals": {
+      "TRX": 790.382885
+     },
+     "first_seen": "2026-11-07T17:06:42Z",
+     "last_seen": "2026-11-07T20:32:51Z"
+    },
+    {
+     "address": "TJPPRcxoboMkhpKdKgvcCEdjwbHJjSpb2G",
+     "chain": "tron",
+     "count": 2,
+     "in_count": 0,
+     "out_count": 2,
+     "totals": {
+      "USDD": 240000.0
+     },
+     "first_seen": "2026-11-07T18:20:06Z",
+     "last_seen": "2026-11-07T18:56:09Z"
+    },
+    {
+     "address": "TRhTtt1wJ4o7vUUGPJsem7XuosVbNAUQT7",
+     "chain": "tron",
+     "count": 1,
+     "in_count": 1,
+     "out_count": 0,
+     "totals": {
+      "TRX": 1e-06
+     },
+     "first_seen": "2026-11-07T17:02:45Z",
+     "last_seen": "2026-11-07T17:02:45Z"
+    },
+    {
+     "address": "TPXGbMxvpaNUZ2saYXpwKak36CWSPBAq73",
+     "chain": "tron",
+     "count": 1,
+     "in_count": 1,
+     "out_count": 0,
+     "totals": {
+      "TRX": 2e-06
+     },
+     "first_seen": "2026-11-07T17:07:03Z",
+     "last_seen": "2026-11-07T17:07:03Z"
+    },
+    {
+     "address": "TYERCBo18CjG3cVk5uXhzYAaTErGrFSSvk",
+     "chain": "tron",
+     "count": 1,
+     "in_count": 1,
+     "out_count": 0,
+     "totals": {
+      "TRX": 4e-06
+     },
+     "first_seen": "2026-11-07T17:07:03Z",
+     "last_seen": "2026-11-07T17:07:03Z"
+    },
+    {
+     "address": "THRAE2VhGNAcvPKtT96AqyXtSQwhiU1XL8",
+     "chain": "tron",
+     "count": 1,
+     "in_count": 0,
+     "out_count": 1,
+     "totals": {
+      "USDT": 1.157920892373162e+71
+     },
+     "first_seen": "2026-11-07T17:07:39Z",
+     "last_seen": "2026-11-07T17:07:39Z"
+    },
+    {
+     "address": "TBerK8mxwFEqvqkAKc41TpnRNYuLdGXV5j",
+     "chain": "tron",
+     "count": 1,
+     "in_count": 0,
+     "out_count": 1,
+     "totals": {
+      "USDT": 30.0
+     },
+     "first_seen": "2026-11-07T17:10:15Z",
+     "last_seen": "2026-11-07T17:10:15Z"
+    },
+    {
+     "address": "TTqPKue9mNpvSZ9WAcJ3Z1PZuzfj1yBGvk",
+     "chain": "tron",
+     "count": 1,
+     "in_count": 1,
+     "out_count": 0,
+     "totals": {
+      "TRC10:1005193": 4444444444.0
+     },
+     "first_seen": "2026-11-07T20:32:57Z",
+     "last_seen": "2026-11-07T20:32:57Z"
+    }
+   ],
+   "approvals": {
+    "count": 9,
+    "unlimited": 1,
+    "spenders": [
+     "THRAE2VhGNAcvPKtT96AqyXtSQwhiU1XL8",
+     "TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ"
+    ]
+   },
+   "dust": {
+    "tiny_native_in": 3,
+    "trc10_in": 4
+   },
+   "frontier": [],
+   "gaps": [
+    "TRON approvals are heuristic (decoded approve selectors)",
+    "sanctions screening: OFAC SDN exact address match only"
+   ],
+   "labels": [],
+   "verdict": {
+    "score": 40,
+    "band": "elevated",
+    "confidence": "confirmed",
+    "fired": [
+     {
+      "id": "R2",
+      "label": "drain pattern",
+      "weight": 30,
+      "fired": true,
+      "detail": "121721 USDD (100.00% of balance) left in one transfer",
+      "inputs": {
+       "variant": "balance_sweep_only",
+       "pct": 100.0
+      }
+     },
+     {
+      "id": "R6",
+      "label": "unlimited approval",
+      "weight": 10,
+      "fired": true,
+      "detail": "1 unlimited token approval(s) present",
+      "inputs": {
+       "count": 1,
+       "spenders": [
+        "THRAE2VhGNAcvPKtT96AqyXtSQwhiU1XL8"
+       ]
+      }
+     }
+    ],
+    "checked": [
+     {
+      "id": "R1",
+      "label": "sanctioned counterparty (1 hop)",
+      "weight": 40,
+      "fired": false,
+      "detail": "no OFAC SDN address match among labelled counterparties",
+      "inputs": {}
+     },
+     {
+      "id": "R3",
+      "label": "privacy-bridge exit",
+      "weight": 15,
+      "fired": false,
+      "detail": "no labelled mixer or privacy bridge in the queried data",
+      "inputs": {}
+     },
+     {
+      "id": "R4",
+      "label": "dormancy break",
+      "weight": 10,
+      "fired": false,
+      "detail": "prior activity 0.0 days before outflow",
+      "inputs": {}
+     },
+     {
+      "id": "R5",
+      "label": "fan-out burst",
+      "weight": 10,
+      "fired": false,
+      "detail": "24 outbound transfers; no 10-minute burst of 10+ recipients",
+      "inputs": {}
+     },
+     {
+      "id": "R7",
+      "label": "bridge round-trip",
+      "weight": 5,
+      "fired": false,
+      "detail": "no bridge round-trip within 7 days",
+      "inputs": {}
+     },
+     {
+      "id": "R8",
+      "label": "address-poisoning dust",
+      "weight": -5,
+      "fired": false,
+      "detail": "7 dust inbound transfers; ignored because a substantive signal fired",
+      "inputs": {}
+     }
+    ],
+    "weights": {
+     "R1": 40,
+     "R2": 30,
+     "R3": 15,
+     "R4": 10,
+     "R5": 10,
+     "R6": 10,
+     "R7": 5,
+     "R8": -5
+    },
+    "method": "deterministic weighted sum; no model output contributes to the score"
+   },
+   "summary": "The subject address on tron shows 42 transfers across 18 inbound and 24 outbound movements between 2026-11-07T17:02:27Z and 2026-11-09T11:45:48Z, with a rapid USDT fan-out to a single counterparty and a later USDD outflow pattern. The largest outflow was 121721 USDD to TPPozdJh5iPZUaWcyqAoZ48R7YsTqHKjXA at 2026-11-07T20:26:27Z, followed 390s later by an inbound 4444444444 TRC10:1005193 transfer. Coverage is limited to tron with no unavailable chains, but approvals are heuristic and sanctions screening is OFAC SDN exact address match only.",
+   "summary_text": "The subject address on tron shows 42 transfers across 18 inbound and 24 outbound movements between 2026-11-07T17:02:27Z and 2026-11-09T11:45:48Z, with a rapid USDT fan-out to a single counterparty and a later USDD outflow pattern. The largest outflow was 121721 USDD to TPPozdJh5iPZUaWcyqAoZ48R7YsTqHKjXA at 2026-11-07T20:26:27Z, followed 390s later by an inbound 4444444444 TRC10:1005193 transfer. Coverage is limited to tron with no unavailable chains, but approvals are heuristic and sanctions screening is OFAC SDN exact address match only."
+  },
+  "routing_log": [
+   {
+    "turn": 1,
+    "task": "plan",
+    "lane_requested": "auto",
+    "model_served": "deepseek-v4p1-flash-1214-ultrafast",
+    "prompt_fingerprint": "a547932cc578d382",
+    "tokens_in": 2024,
+    "tokens_out": 177,
+    "tokens_cached": 622,
+    "cache_status": "provider_reported",
+    "latency_ms": 2314,
+    "ttft_ms": null,
+    "cost_usd_est": 0.0006367,
+    "request_id": "chatcmpl-ed040d84",
+    "fallback": null,
+    "error": null,
+    "at": "2026-12-16T16:41:16.559966+00:00"
+   },
+   {
+    "turn": 2,
+    "task": "query_gen",
+    "lane_requested": "ultrafast",
+    "model_served": "deepseek-v4p1-flash-1017-ultrafast",
+    "prompt_fingerprint": "a547932cc578d382",
+    "tokens_in": 2006,
+    "tokens_out": 126,
+    "tokens_cached": 0,
+    "cache_status": "provider_reported",
+    "latency_ms": 563,
+    "ttft_ms": null,
+    "cost_usd_est": 0.003012,
+    "request_id": "chatcmpl-ccc9ca46",
+    "fallback": null,
+    "error": null,
+    "at": "2026-12-16T16:41:17.144858+00:00"
+   },
+   {
+    "turn": 3,
+    "task": "synthesize",
+    "lane_requested": "ultrafast",
+    "model_served": "deepseek-v4p1-flash-1017-ultrafast",
+    "prompt_fingerprint": "a547932cc578d382",
+    "tokens_in": 7862,
+    "tokens_out": 1782,
+    "tokens_cached": 250,
+    "cache_status": "provider_reported",
+    "latency_ms": 1877,
+    "ttft_ms": 827,
+    "cost_usd_est": 0.017694,
+    "request_id": "chatcmpl-742dd076",
+    "fallback": null,
+    "error": null,
+    "at": "2026-12-16T16:41:19.217334+00:00"
+   }
+  ],
+  "metrics": {
+   "wall_clock_ms": 6800,
+   "llm_turns": 3,
+   "tool_calls": 6,
+   "claims_total": 13,
+   "claims_kept": 13,
+   "claims_dropped": 0,
+   "tokens_in": 11892,
+   "tokens_out": 2085,
+   "tokens_cached": 872,
+   "cache_reported_turns": 3,
+   "cost_usd_est": 0.0213427,
+   "cost_basis": "estimated",
+   "models_served": [
+    "deepseek-v4p1-flash-1017-ultrafast",
+    "deepseek-v4p1-flash-1214-ultrafast"
+   ]
+  },
+  "warnings": [],
+  "notes": [
+   "prompt: v2 (tool schemas changed, provider prompt cache reset)",
+   "summary_source=model"
+  ],
+  "steps": [
+   {
+    "seq": 1,
+    "state": "INTAKE",
+    "at": "2026-12-16T16:41:12.651958+00:00"
+   },
+   {
+    "seq": 2,
+    "state": "PREFETCH",
+    "at": "2026-12-16T16:41:12.663277+00:00"
+   },
+   {
+    "seq": 3,
+    "state": "PLAN",
+    "at": "2026-12-16T16:41:14.237407+00:00"
+   },
+   {
+    "seq": 4,
+    "state": "ACT",
+    "at": "2026-12-16T16:41:17.166424+00:00"
+   },
+   {
+    "seq": 5,
+    "state": "OBSERVE",
+    "at": "2026-12-16T16:41:17.299514+00:00"
+   },
+   {
+    "seq": 6,
+    "state": "DECIDE",
+    "at": "2026-12-16T16:41:17.316074+00:00"
+   },
+   {
+    "seq": 7,
+    "state": "SYNTHESIZE",
+    "at": "2026-12-16T16:41:17.327567+00:00"
+   },
+   {
+    "seq": 8,
+    "state": "VALIDATE",
+    "at": "2026-12-16T16:41:19.239307+00:00"
+   }
+  ]
+ },
+ "evidence": [
+  {
+   "evidence_id": "ev_0001",
+   "kind": "account",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": null,
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.020828Z",
+   "source_name": "trongrid",
+   "source_url": "https://api.trongrid.io/v1/accounts/TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "query": {
+    "path": "account-overview",
+    "chain": "tron"
+   },
+   "payload_sha256": "8c0279461ddf3cec5bea152e7766ea4af885497270b6c9844e5c301fd2f2d884",
+   "summary": "account TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 on tron activated=True native=0 TRX tokens=[USDT=0.597]"
+  },
+  {
+   "evidence_id": "ev_0002",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "21cf74075d208f22f813644dc1e7bb5437a8d9497ba7c8eb98f3c408998d895a",
+   "block": 87850331,
+   "observed_at": "2026-12-16T16:41:13.021010Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/21cf74075d208f22f813644dc1e7bb5437a8d9497ba7c8eb98f3c408998d895a",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-09T11:45:48Z tron in 88888888 TRC10:1005213 from TLDzZmR2kiKnw9d1krokMrYBj1c6c7krQU to TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 in 21cf74075d208f22f813644dc1e7bb5437a8d9497ba7c8eb98f3c408998d895a"
+  },
+  {
+   "evidence_id": "ev_0003",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "64bc851ba77204f625f94459ea90718ba6cd8469eabe014fa36ce994ac0880db",
+   "block": 87811796,
+   "observed_at": "2026-12-16T16:41:13.021132Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/64bc851ba77204f625f94459ea90718ba6cd8469eabe014fa36ce994ac0880db",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-08T03:38:33Z tron in 6666666 TRC10:1005208 from TP7qLqYWFUou6ZmEZRq6bkqG7Ee5TRXcom to TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 in 64bc851ba77204f625f94459ea90718ba6cd8469eabe014fa36ce994ac0880db"
+  },
+  {
+   "evidence_id": "ev_0004",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "f95e61602057b304987b82d4f186e2f1d6af2048c1383336102d68c345c5d1ca",
+   "block": 87803397,
+   "observed_at": "2026-12-16T16:41:13.021236Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/f95e61602057b304987b82d4f186e2f1d6af2048c1383336102d68c345c5d1ca",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-07T20:38:30Z tron in 9999999 TRC10:1005210 from TJai6vj9LQj8sFJn4fk5yWPst1W5TRXcom to TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 in f95e61602057b304987b82d4f186e2f1d6af2048c1383336102d68c345c5d1ca"
+  },
+  {
+   "evidence_id": "ev_0005",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "1175870ca385046b1178f4ccb30dae6a3878fe51275d4b4f0a3a80d87faf6e78",
+   "block": 87803286,
+   "observed_at": "2026-12-16T16:41:13.021390Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/1175870ca385046b1178f4ccb30dae6a3878fe51275d4b4f0a3a80d87faf6e78",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-07T20:32:57Z tron in 4444444444 TRC10:1005193 from TTqPKue9mNpvSZ9WAcJ3Z1PZuzfj1yBGvk to TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 in 1175870ca385046b1178f4ccb30dae6a3878fe51275d4b4f0a3a80d87faf6e78"
+  },
+  {
+   "evidence_id": "ev_0006",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "6e0a82a925a34fbb6f3c90367972fdd5fdcca893823cd222de850ab3c2a9e914",
+   "block": 87803284,
+   "observed_at": "2026-12-16T16:41:13.021528Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/6e0a82a925a34fbb6f3c90367972fdd5fdcca893823cd222de850ab3c2a9e914",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-07T20:32:51Z tron out 760.382885 TRX from TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 to TUYFAa8hHjeEW6bPqBJ4v3RjQR2uKM1Svk in 6e0a82a925a34fbb6f3c90367972fdd5fdcca893823cd222de850ab3c2a9e914"
+  },
+  {
+   "evidence_id": "ev_0007",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "f19c2b3b81e33e51cd97a77136dce99420aa88a8c2db56a38414d36512208eb1",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.021619Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/f19c2b3b81e33e51cd97a77136dce99420aa88a8c2db56a38414d36512208eb1",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-07T20:26:27Z tron out 121721 USDD from TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 to TPPozdJh5iPZUaWcyqAoZ48R7YsTqHKjXA in f19c2b3b81e33e51cd97a77136dce99420aa88a8c2db56a38414d36512208eb1"
+  },
+  {
+   "evidence_id": "ev_0008",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "0aa2cc3da634546ffb2b38d02e0ad5e1c912bed95881f1f5dac1b12bcedbc17f",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.021767Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/0aa2cc3da634546ffb2b38d02e0ad5e1c912bed95881f1f5dac1b12bcedbc17f",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-07T19:58:18Z tron out 120000 USDD from TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 to TPPozdJh5iPZUaWcyqAoZ48R7YsTqHKjXA in 0aa2cc3da634546ffb2b38d02e0ad5e1c912bed95881f1f5dac1b12bcedbc17f"
+  },
+  {
+   "evidence_id": "ev_0009",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "6d07fa5c71effd748567a6c51fe66a80ccc667f2a5ae874430859d5049363804",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.021884Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/6d07fa5c71effd748567a6c51fe66a80ccc667f2a5ae874430859d5049363804",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-07T19:28:24Z tron out 120000 USDD from TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 to TPPozdJh5iPZUaWcyqAoZ48R7YsTqHKjXA in 6d07fa5c71effd748567a6c51fe66a80ccc667f2a5ae874430859d5049363804"
+  },
+  {
+   "evidence_id": "ev_0010",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "822f4b8bc765ee4a51e7273842186eb8735cb976209653e47d56c2f2d9b62ac6",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.021973Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/822f4b8bc765ee4a51e7273842186eb8735cb976209653e47d56c2f2d9b62ac6",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-07T18:56:09Z tron out 120000 USDD from TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 to TJPPRcxoboMkhpKdKgvcCEdjwbHJjSpb2G in 822f4b8bc765ee4a51e7273842186eb8735cb976209653e47d56c2f2d9b62ac6"
+  },
+  {
+   "evidence_id": "ev_0011",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "d786ebcde5f9676116d026b758c2f4d29bc131166397ed1aca62382714be2728",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.022110Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/d786ebcde5f9676116d026b758c2f4d29bc131166397ed1aca62382714be2728",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-07T18:20:06Z tron out 120000 USDD from TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 to TJPPRcxoboMkhpKdKgvcCEdjwbHJjSpb2G in d786ebcde5f9676116d026b758c2f4d29bc131166397ed1aca62382714be2728"
+  },
+  {
+   "evidence_id": "ev_0012",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "b1a30dd01a3e07df9fcdd58fb891ae19690c0a6f234df28bd2038628692a3b4d",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.022262Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/b1a30dd01a3e07df9fcdd58fb891ae19690c0a6f234df28bd2038628692a3b4d",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-07T17:14:36Z tron in 51721 USDD from T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb to TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 in b1a30dd01a3e07df9fcdd58fb891ae19690c0a6f234df28bd2038628692a3b4d"
+  },
+  {
+   "evidence_id": "ev_0013",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "b1a30dd01a3e07df9fcdd58fb891ae19690c0a6f234df28bd2038628692a3b4d",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.022410Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/b1a30dd01a3e07df9fcdd58fb891ae19690c0a6f234df28bd2038628692a3b4d",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-07T17:14:36Z tron out 51721 USDT from TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 to TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ in b1a30dd01a3e07df9fcdd58fb891ae19690c0a6f234df28bd2038628692a3b4d"
+  },
+  {
+   "evidence_id": "ev_0014",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "02ac0ccb0e1f53ecdd056b2c16ab0ddc255e6580c1228d738f8b1e91827cb5dc",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.022552Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/02ac0ccb0e1f53ecdd056b2c16ab0ddc255e6580c1228d738f8b1e91827cb5dc",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-07T17:14:33Z tron out 51721 USDT from TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 to TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ in 02ac0ccb0e1f53ecdd056b2c16ab0ddc255e6580c1228d738f8b1e91827cb5dc"
+  },
+  {
+   "evidence_id": "ev_0015",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "1114a9981db5cb4e029f0312e16c6fd791c15e8a536194c9453d547402342a5b",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.022679Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/1114a9981db5cb4e029f0312e16c6fd791c15e8a536194c9453d547402342a5b",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-07T17:14:21Z tron in 70000 USDD from T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb to TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 in 1114a9981db5cb4e029f0312e16c6fd791c15e8a536194c9453d547402342a5b"
+  },
+  {
+   "evidence_id": "ev_0016",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "1114a9981db5cb4e029f0312e16c6fd791c15e8a536194c9453d547402342a5b",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.022801Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/1114a9981db5cb4e029f0312e16c6fd791c15e8a536194c9453d547402342a5b",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-07T17:14:21Z tron out 70000 USDT from TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 to TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ in 1114a9981db5cb4e029f0312e16c6fd791c15e8a536194c9453d547402342a5b"
+  },
+  {
+   "evidence_id": "ev_0017",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "dab88790b481f9b6e39c2507f043718f8a121be8b735b1375e4747b1e0199b36",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.022917Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/dab88790b481f9b6e39c2507f043718f8a121be8b735b1375e4747b1e0199b36",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-07T17:14:15Z tron out 70000 USDT from TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 to TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ in dab88790b481f9b6e39c2507f043718f8a121be8b735b1375e4747b1e0199b36"
+  },
+  {
+   "evidence_id": "ev_0018",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "51c0c75eded88b8e298104c8b81c3ed3f1b7e964d259c365d8d09a8a61a6a65f",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.023048Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/51c0c75eded88b8e298104c8b81c3ed3f1b7e964d259c365d8d09a8a61a6a65f",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-07T17:14:03Z tron in 70000 USDD from T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb to TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 in 51c0c75eded88b8e298104c8b81c3ed3f1b7e964d259c365d8d09a8a61a6a65f"
+  },
+  {
+   "evidence_id": "ev_0019",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "51c0c75eded88b8e298104c8b81c3ed3f1b7e964d259c365d8d09a8a61a6a65f",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.023191Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/51c0c75eded88b8e298104c8b81c3ed3f1b7e964d259c365d8d09a8a61a6a65f",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-07T17:14:03Z tron out 70000 USDT from TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 to TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ in 51c0c75eded88b8e298104c8b81c3ed3f1b7e964d259c365d8d09a8a61a6a65f"
+  },
+  {
+   "evidence_id": "ev_0020",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "ce1071df7fdb0dae1751a58a7b96eb746b3fd40139183234ea77d0c5b3f4abc8",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.023340Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/ce1071df7fdb0dae1751a58a7b96eb746b3fd40139183234ea77d0c5b3f4abc8",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-07T17:14:00Z tron out 70000 USDT from TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 to TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ in ce1071df7fdb0dae1751a58a7b96eb746b3fd40139183234ea77d0c5b3f4abc8"
+  },
+  {
+   "evidence_id": "ev_0021",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "46d8f32b6e6d72a06103e62b6ebb5e9af8ad1b2b82d488baad03797126548e97",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.023469Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/46d8f32b6e6d72a06103e62b6ebb5e9af8ad1b2b82d488baad03797126548e97",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-07T17:13:45Z tron in 70000 USDD from T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb to TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 in 46d8f32b6e6d72a06103e62b6ebb5e9af8ad1b2b82d488baad03797126548e97"
+  },
+  {
+   "evidence_id": "ev_0022",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "46d8f32b6e6d72a06103e62b6ebb5e9af8ad1b2b82d488baad03797126548e97",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.023602Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/46d8f32b6e6d72a06103e62b6ebb5e9af8ad1b2b82d488baad03797126548e97",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-07T17:13:45Z tron out 70000 USDT from TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 to TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ in 46d8f32b6e6d72a06103e62b6ebb5e9af8ad1b2b82d488baad03797126548e97"
+  },
+  {
+   "evidence_id": "ev_0023",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "faf8ba5c78fa5686f9bc7e94373c144f646a53f8ff9adb870fc15372bd5bdd21",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.023850Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/faf8ba5c78fa5686f9bc7e94373c144f646a53f8ff9adb870fc15372bd5bdd21",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-07T17:13:42Z tron out 70000 USDT from TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 to TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ in faf8ba5c78fa5686f9bc7e94373c144f646a53f8ff9adb870fc15372bd5bdd21"
+  },
+  {
+   "evidence_id": "ev_0024",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "08554743857344bd3da5cf0fb2bf7122854ada394551e5f5d055e72f74bb2a98",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.024000Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/08554743857344bd3da5cf0fb2bf7122854ada394551e5f5d055e72f74bb2a98",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-07T17:13:15Z tron in 70000 USDD from T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb to TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 in 08554743857344bd3da5cf0fb2bf7122854ada394551e5f5d055e72f74bb2a98"
+  },
+  {
+   "evidence_id": "ev_0025",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "08554743857344bd3da5cf0fb2bf7122854ada394551e5f5d055e72f74bb2a98",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.024129Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/08554743857344bd3da5cf0fb2bf7122854ada394551e5f5d055e72f74bb2a98",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-07T17:13:15Z tron out 70000 USDT from TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 to TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ in 08554743857344bd3da5cf0fb2bf7122854ada394551e5f5d055e72f74bb2a98"
+  },
+  {
+   "evidence_id": "ev_0026",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "61c3c00608c930a9706d1acbb9e7eb089e141f12d90d8660222625c5238fc57a",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.024260Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/61c3c00608c930a9706d1acbb9e7eb089e141f12d90d8660222625c5238fc57a",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-07T17:13:09Z tron out 70000 USDT from TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 to TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ in 61c3c00608c930a9706d1acbb9e7eb089e141f12d90d8660222625c5238fc57a"
+  },
+  {
+   "evidence_id": "ev_0027",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "61838ab6b7b0997431494435182ac43e6ff3c8b44b0e83dbf765a3eb400e84d2",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.024389Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/61838ab6b7b0997431494435182ac43e6ff3c8b44b0e83dbf765a3eb400e84d2",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-07T17:11:45Z tron in 90000 USDD from T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb to TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 in 61838ab6b7b0997431494435182ac43e6ff3c8b44b0e83dbf765a3eb400e84d2"
+  },
+  {
+   "evidence_id": "ev_0028",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "61838ab6b7b0997431494435182ac43e6ff3c8b44b0e83dbf765a3eb400e84d2",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.024514Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/61838ab6b7b0997431494435182ac43e6ff3c8b44b0e83dbf765a3eb400e84d2",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-07T17:11:45Z tron out 90000 USDT from TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 to TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ in 61838ab6b7b0997431494435182ac43e6ff3c8b44b0e83dbf765a3eb400e84d2"
+  },
+  {
+   "evidence_id": "ev_0029",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "dded0dded258f21191fd3567269228eb89270213ed9db6e30194879d28d0512f",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.024642Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/dded0dded258f21191fd3567269228eb89270213ed9db6e30194879d28d0512f",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-07T17:11:39Z tron out 90000 USDT from TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 to TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ in dded0dded258f21191fd3567269228eb89270213ed9db6e30194879d28d0512f"
+  },
+  {
+   "evidence_id": "ev_0030",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "96ae780945af8b61dad95a335160d5ed012aef471dfe8d3f442e7a855fb5fa33",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.024777Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/96ae780945af8b61dad95a335160d5ed012aef471dfe8d3f442e7a855fb5fa33",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-07T17:11:24Z tron in 90000 USDD from T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb to TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 in 96ae780945af8b61dad95a335160d5ed012aef471dfe8d3f442e7a855fb5fa33"
+  },
+  {
+   "evidence_id": "ev_0031",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "96ae780945af8b61dad95a335160d5ed012aef471dfe8d3f442e7a855fb5fa33",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.024909Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/96ae780945af8b61dad95a335160d5ed012aef471dfe8d3f442e7a855fb5fa33",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-07T17:11:24Z tron out 90000 USDT from TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 to TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ in 96ae780945af8b61dad95a335160d5ed012aef471dfe8d3f442e7a855fb5fa33"
+  },
+  {
+   "evidence_id": "ev_0032",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "e2f0103fe494282789422350ea5c66db2305933828305f54aee6cae3cd38d2d7",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.025054Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/e2f0103fe494282789422350ea5c66db2305933828305f54aee6cae3cd38d2d7",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-07T17:11:09Z tron out 100000 USDT from TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 to TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ in e2f0103fe494282789422350ea5c66db2305933828305f54aee6cae3cd38d2d7"
+  },
+  {
+   "evidence_id": "ev_0033",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "c5e19449d104383fdfdc8fa27c5d0f67a1400b95387ac39fc00ffcce9ab82d1e",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.025186Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/c5e19449d104383fdfdc8fa27c5d0f67a1400b95387ac39fc00ffcce9ab82d1e",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-07T17:10:57Z tron in 90000 USDD from T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb to TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 in c5e19449d104383fdfdc8fa27c5d0f67a1400b95387ac39fc00ffcce9ab82d1e"
+  },
+  {
+   "evidence_id": "ev_0034",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "c5e19449d104383fdfdc8fa27c5d0f67a1400b95387ac39fc00ffcce9ab82d1e",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.025290Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/c5e19449d104383fdfdc8fa27c5d0f67a1400b95387ac39fc00ffcce9ab82d1e",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-07T17:10:57Z tron out 90000 USDT from TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 to TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ in c5e19449d104383fdfdc8fa27c5d0f67a1400b95387ac39fc00ffcce9ab82d1e"
+  },
+  {
+   "evidence_id": "ev_0035",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "bedbdccc5be7ab10a96f8933540de1279ea1850ec45e628d3a383b00d12b042b",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.025368Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/bedbdccc5be7ab10a96f8933540de1279ea1850ec45e628d3a383b00d12b042b",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-07T17:10:54Z tron out 90000 USDT from TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 to TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ in bedbdccc5be7ab10a96f8933540de1279ea1850ec45e628d3a383b00d12b042b"
+  },
+  {
+   "evidence_id": "ev_0036",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "a7134bc171fb0fbfabb06b9c9c8f8956f81f98ca9f852b6428566aecd223bf48",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.025443Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/a7134bc171fb0fbfabb06b9c9c8f8956f81f98ca9f852b6428566aecd223bf48",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-07T17:10:15Z tron out 30 USDT from TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 to TBerK8mxwFEqvqkAKc41TpnRNYuLdGXV5j in a7134bc171fb0fbfabb06b9c9c8f8956f81f98ca9f852b6428566aecd223bf48"
+  },
+  {
+   "evidence_id": "ev_0037",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "a5d8266d2b48c7d71432acf81c8f1effe3338d68c36f812fd6dca68212f862e7",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.025521Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/a5d8266d2b48c7d71432acf81c8f1effe3338d68c36f812fd6dca68212f862e7",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-07T17:07:39Z tron out 115792089237316195423570985000000000000000000000000000000000000000000000 USDT from TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 to THRAE2VhGNAcvPKtT96AqyXtSQwhiU1XL8 in a5d8266d2b48c7d71432acf81c8f1effe3338d68c36f812fd6dca68212f862e7"
+  },
+  {
+   "evidence_id": "ev_0038",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "15547d114d4c105713dae883cbe44e7de245f50b2a89e1d959702aad1d3329a7",
+   "block": 87799170,
+   "observed_at": "2026-12-16T16:41:13.025651Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/15547d114d4c105713dae883cbe44e7de245f50b2a89e1d959702aad1d3329a7",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-07T17:07:03Z tron in 0.000002 TRX from TPXGbMxvpaNUZ2saYXpwKak36CWSPBAq73 to TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 in 15547d114d4c105713dae883cbe44e7de245f50b2a89e1d959702aad1d3329a7"
+  },
+  {
+   "evidence_id": "ev_0039",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "14ddbf21f4051ea7543a5171009f7eaff9df6518f61ef31b369eacf3b8b94b09",
+   "block": 87799170,
+   "observed_at": "2026-12-16T16:41:13.025863Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/14ddbf21f4051ea7543a5171009f7eaff9df6518f61ef31b369eacf3b8b94b09",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-07T17:07:03Z tron in 0.000004 TRX from TYERCBo18CjG3cVk5uXhzYAaTErGrFSSvk to TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 in 14ddbf21f4051ea7543a5171009f7eaff9df6518f61ef31b369eacf3b8b94b09"
+  },
+  {
+   "evidence_id": "ev_0040",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "fb7005112212808908ecd33c872cde9fba7287c9bd6a6d8573e0cf60c1e9f0f4",
+   "block": 87799163,
+   "observed_at": "2026-12-16T16:41:13.026019Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/fb7005112212808908ecd33c872cde9fba7287c9bd6a6d8573e0cf60c1e9f0f4",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-07T17:06:42Z tron in 30 TRX from TUYFAa8hHjeEW6bPqBJ4v3RjQR2uKM1Svk to TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 in fb7005112212808908ecd33c872cde9fba7287c9bd6a6d8573e0cf60c1e9f0f4"
+  },
+  {
+   "evidence_id": "ev_0041",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "9224b21ad63753d1f4db14b7052a01fc07434a87a9ed5f5169fe15cf55a2a3ac",
+   "block": 87799084,
+   "observed_at": "2026-12-16T16:41:13.026169Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/9224b21ad63753d1f4db14b7052a01fc07434a87a9ed5f5169fe15cf55a2a3ac",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-07T17:02:45Z tron in 0.000001 TRX from TRhTtt1wJ4o7vUUGPJsem7XuosVbNAUQT7 to TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 in 9224b21ad63753d1f4db14b7052a01fc07434a87a9ed5f5169fe15cf55a2a3ac"
+  },
+  {
+   "evidence_id": "ev_0042",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "4732f334a4a84374aca83e0b2578d6007fce35548b72db7630c462ae1dcb3d16",
+   "block": 87799083,
+   "observed_at": "2026-12-16T16:41:13.026316Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/4732f334a4a84374aca83e0b2578d6007fce35548b72db7630c462ae1dcb3d16",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-07T17:02:42Z tron in 766.498831 TRX from TXPryvpXUqruHnx4hbgXrDYKN8wTkfMq73 to TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 in 4732f334a4a84374aca83e0b2578d6007fce35548b72db7630c462ae1dcb3d16"
+  },
+  {
+   "evidence_id": "ev_0043",
+   "kind": "transfer",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "0cd0f9f1a5526f222f74fd3c50879e260b78b2c61c90bb5bbe58d5a753ad618b",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.026471Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/0cd0f9f1a5526f222f74fd3c50879e260b78b2c61c90bb5bbe58d5a753ad618b",
+   "query": {
+    "path": "transfers",
+    "chain": "tron"
+   },
+   "payload_sha256": "578b35a4cd68c04d3057a5c0b78411486cb3b5be5d2f777de99489e9bcc876e7",
+   "summary": "2026-11-07T17:02:27Z tron in 601751.597 USDT from TXPryvpXUqruHnx4hbgXrDYKN8wTkfMq73 to TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 in 0cd0f9f1a5526f222f74fd3c50879e260b78b2c61c90bb5bbe58d5a753ad618b"
+  },
+  {
+   "evidence_id": "ev_0044",
+   "kind": "approval",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "02ac0ccb0e1f53ecdd056b2c16ab0ddc255e6580c1228d738f8b1e91827cb5dc",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.026612Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/02ac0ccb0e1f53ecdd056b2c16ab0ddc255e6580c1228d738f8b1e91827cb5dc",
+   "query": {
+    "path": "approvals",
+    "decoder": "approve-selector"
+   },
+   "payload_sha256": "8050200762e94a3108598c93dc7862febeabcd0935285b54ddfec7984a9177be",
+   "summary": "approval owner=TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 spender=TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ asset=USDT amount_raw=51721000000 unlimited=False tx=02ac0ccb0e1f53ecdd056b2c16ab0ddc255e6580c1228d738f8b1e91827cb5dc"
+  },
+  {
+   "evidence_id": "ev_0045",
+   "kind": "approval",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "dab88790b481f9b6e39c2507f043718f8a121be8b735b1375e4747b1e0199b36",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.026710Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/dab88790b481f9b6e39c2507f043718f8a121be8b735b1375e4747b1e0199b36",
+   "query": {
+    "path": "approvals",
+    "decoder": "approve-selector"
+   },
+   "payload_sha256": "8050200762e94a3108598c93dc7862febeabcd0935285b54ddfec7984a9177be",
+   "summary": "approval owner=TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 spender=TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ asset=USDT amount_raw=70000000000 unlimited=False tx=dab88790b481f9b6e39c2507f043718f8a121be8b735b1375e4747b1e0199b36"
+  },
+  {
+   "evidence_id": "ev_0046",
+   "kind": "approval",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "ce1071df7fdb0dae1751a58a7b96eb746b3fd40139183234ea77d0c5b3f4abc8",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.026783Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/ce1071df7fdb0dae1751a58a7b96eb746b3fd40139183234ea77d0c5b3f4abc8",
+   "query": {
+    "path": "approvals",
+    "decoder": "approve-selector"
+   },
+   "payload_sha256": "8050200762e94a3108598c93dc7862febeabcd0935285b54ddfec7984a9177be",
+   "summary": "approval owner=TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 spender=TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ asset=USDT amount_raw=70000000000 unlimited=False tx=ce1071df7fdb0dae1751a58a7b96eb746b3fd40139183234ea77d0c5b3f4abc8"
+  },
+  {
+   "evidence_id": "ev_0047",
+   "kind": "approval",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "faf8ba5c78fa5686f9bc7e94373c144f646a53f8ff9adb870fc15372bd5bdd21",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.026851Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/faf8ba5c78fa5686f9bc7e94373c144f646a53f8ff9adb870fc15372bd5bdd21",
+   "query": {
+    "path": "approvals",
+    "decoder": "approve-selector"
+   },
+   "payload_sha256": "8050200762e94a3108598c93dc7862febeabcd0935285b54ddfec7984a9177be",
+   "summary": "approval owner=TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 spender=TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ asset=USDT amount_raw=70000000000 unlimited=False tx=faf8ba5c78fa5686f9bc7e94373c144f646a53f8ff9adb870fc15372bd5bdd21"
+  },
+  {
+   "evidence_id": "ev_0048",
+   "kind": "approval",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "61c3c00608c930a9706d1acbb9e7eb089e141f12d90d8660222625c5238fc57a",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.026897Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/61c3c00608c930a9706d1acbb9e7eb089e141f12d90d8660222625c5238fc57a",
+   "query": {
+    "path": "approvals",
+    "decoder": "approve-selector"
+   },
+   "payload_sha256": "8050200762e94a3108598c93dc7862febeabcd0935285b54ddfec7984a9177be",
+   "summary": "approval owner=TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 spender=TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ asset=USDT amount_raw=70000000000 unlimited=False tx=61c3c00608c930a9706d1acbb9e7eb089e141f12d90d8660222625c5238fc57a"
+  },
+  {
+   "evidence_id": "ev_0049",
+   "kind": "approval",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "dded0dded258f21191fd3567269228eb89270213ed9db6e30194879d28d0512f",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.026933Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/dded0dded258f21191fd3567269228eb89270213ed9db6e30194879d28d0512f",
+   "query": {
+    "path": "approvals",
+    "decoder": "approve-selector"
+   },
+   "payload_sha256": "8050200762e94a3108598c93dc7862febeabcd0935285b54ddfec7984a9177be",
+   "summary": "approval owner=TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 spender=TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ asset=USDT amount_raw=90000000000 unlimited=False tx=dded0dded258f21191fd3567269228eb89270213ed9db6e30194879d28d0512f"
+  },
+  {
+   "evidence_id": "ev_0050",
+   "kind": "approval",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "e2f0103fe494282789422350ea5c66db2305933828305f54aee6cae3cd38d2d7",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.026968Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/e2f0103fe494282789422350ea5c66db2305933828305f54aee6cae3cd38d2d7",
+   "query": {
+    "path": "approvals",
+    "decoder": "approve-selector"
+   },
+   "payload_sha256": "8050200762e94a3108598c93dc7862febeabcd0935285b54ddfec7984a9177be",
+   "summary": "approval owner=TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 spender=TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ asset=USDT amount_raw=100000000000 unlimited=False tx=e2f0103fe494282789422350ea5c66db2305933828305f54aee6cae3cd38d2d7"
+  },
+  {
+   "evidence_id": "ev_0051",
+   "kind": "approval",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "bedbdccc5be7ab10a96f8933540de1279ea1850ec45e628d3a383b00d12b042b",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.027002Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/bedbdccc5be7ab10a96f8933540de1279ea1850ec45e628d3a383b00d12b042b",
+   "query": {
+    "path": "approvals",
+    "decoder": "approve-selector"
+   },
+   "payload_sha256": "8050200762e94a3108598c93dc7862febeabcd0935285b54ddfec7984a9177be",
+   "summary": "approval owner=TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 spender=TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ asset=USDT amount_raw=90000000000 unlimited=False tx=bedbdccc5be7ab10a96f8933540de1279ea1850ec45e628d3a383b00d12b042b"
+  },
+  {
+   "evidence_id": "ev_0052",
+   "kind": "approval",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "a5d8266d2b48c7d71432acf81c8f1effe3338d68c36f812fd6dca68212f862e7",
+   "block": null,
+   "observed_at": "2026-12-16T16:41:13.027036Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/a5d8266d2b48c7d71432acf81c8f1effe3338d68c36f812fd6dca68212f862e7",
+   "query": {
+    "path": "approvals",
+    "decoder": "approve-selector"
+   },
+   "payload_sha256": "8050200762e94a3108598c93dc7862febeabcd0935285b54ddfec7984a9177be",
+   "summary": "approval owner=TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 spender=THRAE2VhGNAcvPKtT96AqyXtSQwhiU1XL8 asset=USDT amount_raw=115792089237316195423570985008687907853269984665640564039457584007913129639935 unlimited=True tx=a5d8266d2b48c7d71432acf81c8f1effe3338d68c36f812fd6dca68212f862e7"
+  },
+  {
+   "evidence_id": "ev_0053",
+   "kind": "account",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": null,
+   "block": null,
+   "observed_at": "2026-12-16T16:41:17.218466Z",
+   "source_name": "trongrid",
+   "source_url": "https://api.trongrid.io/v1/accounts/TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "query": {
+    "path": "account-overview",
+    "chain": "tron"
+   },
+   "payload_sha256": "9adc71733268b7aaffe2ae792b38c8a28fc772c528244202407c3fd30d432b54",
+   "summary": "account TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5 on tron activated=True native=0 TRX tokens=[USDT=0.597]"
+  },
+  {
+   "evidence_id": "ev_0054",
+   "kind": "tx",
+   "chain": "tron",
+   "subject": "TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5",
+   "tx_hash": "f19c2b3b81e33e51cd97a77136dce99420aa88a8c2db56a38414d36512208eb1",
+   "block": 87803156,
+   "observed_at": "2026-12-16T16:41:17.275570Z",
+   "source_name": "trongrid",
+   "source_url": "https://tronscan.org/#/transaction/f19c2b3b81e33e51cd97a77136dce99420aa88a8c2db56a38414d36512208eb1",
+   "query": {
+    "path": "tx",
+    "chain": "tron"
+   },
+   "payload_sha256": "48874a525233a76f3f28d81c096f70c029b97bf56225cb7e6c9fcb2e22c088c9",
+   "summary": "tx f19c2b3b81e33e51cd97a77136dce99420aa88a8c2db56a38414d36512208eb1 on tron block=87803156 events=[no events]"
+  }
+ ]
+}

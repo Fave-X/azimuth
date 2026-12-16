@@ -46,7 +46,7 @@ Budgets: 8 LLM turns, 40 tool calls, 120 s soft / 180 s hard wall clock,
 -------------------
 backend/app/main.py                 FastAPI factory, lifespan, static frontend
 backend/app/config.py               pydantic-settings, .env loading
-backend/app/replay.py               recorded replay bundles (6 subjects)
+backend/app/replay.py               recorded replay bundles (7 subjects)
 backend/app/api/routes.py           REST + SSE endpoints
 backend/app/api/sse.py              SSE hub, buffered replay
 backend/app/api/schemas.py          request models
@@ -222,7 +222,7 @@ Tests:     cd backend && .venv/Scripts/python.exe -m pytest -q     (51 passed)
 Build:     cd frontend && npm run build
 Env vars:  FIREWORKS_API_KEY, TRONGRID_API_KEY, ETHERSCAN_API_KEY,
            COINGECKO_API_KEY, AZIMUTH_MODE, AZIMUTH_DATA_MODE
-Replay bundles: 6 subjects; any other subject returns 409.
+Replay bundles: 7 subjects; any other subject returns 409.
 
 13. LIMITATIONS (full list in docs/LIMITATIONS.md)
 --------------------------------------------------
@@ -231,7 +231,7 @@ EVM token balances unknown -> R2 cannot fire on EVM token outflows.
 Solana counterparties shallow. TRON approvals heuristic.
 OFAC exact-address match only, not a compliance determination; unavailable if list fails.
 USD values are current spot, never historical. No actor attribution.
-SQLite single writer; in-process tasks; replay bundles cover 6 subjects.
+SQLite single writer; in-process tasks; replay bundles cover 7 subjects.
 Transaction view inspects one transaction; histories require a pivot.
 Rubric is an indicator, not proof.
 
