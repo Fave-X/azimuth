@@ -17,6 +17,13 @@ export const fmtUsd = (value: number | null): string => {
   return `$${value.toFixed(2)}`;
 };
 
+export const fmtCost = (value: number | null): string => {
+  if (value === null || value === undefined) return "n/a";
+  if (value === 0) return "$0.0000";
+  if (value < 1) return `$${value.toFixed(4)}`;
+  return fmtUsd(value);
+};
+
 export const fmtMs = (value: number): string =>
   value < 1000 ? `${value} ms` : `${(value / 1000).toFixed(2)} s`;
 
@@ -63,5 +70,26 @@ export const detectChain = (value: string): string => {
   if (/^0x[a-fA-F0-9]{40}$/.test(text)) return "EVM";
   if (/^(bc1[a-z0-9]{8,}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})$/.test(text)) return "BTC";
   if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(text)) return "SOL";
-  return "—";
+  return "AUTO";
+};
+
+export const chainDisplay = (chain: string): string => {
+  const names: Record<string, string> = {
+    ethereum: "Ethereum",
+    arbitrum: "Arbitrum",
+    polygon: "Polygon",
+    avalanche: "Avalanche",
+    optimism: "Optimism",
+    base: "Base",
+    bsc: "BSC",
+    doge: "DOGE",
+    litecoin: "LTC",
+    "bitcoin-cash": "BCH",
+    xrp: "XRP",
+    tron: "TRON",
+    bitcoin: "Bitcoin",
+    solana: "Solana",
+    thorchain: "THORChain",
+  };
+  return names[chain.toLowerCase()] ?? chain;
 };
