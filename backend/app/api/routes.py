@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import asyncio
 import secrets
+import time
+from collections import deque
+from threading import Lock
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
@@ -22,6 +25,65 @@ from app.enrich import labels as label_store
 from app import replay as replay_store
 
 router = APIRouter(prefix="/api")
+
+RATE_LIMIT_DETAIL = (
+    "Hourly live investigation limit reached for this IP. "
+    "Try again shortly or use a built-in demo case."
+)
+
+
+class SlidingWindowRateLimiter:
+    """Small in-memory per-key sliding window; adequate for a single instance."""
+
+    def __init__(self, window_seconds: float = 3600.0) -> None:
+        self.window_seconds = window_seconds
+        self._hits: dict[str, deque[float]] = {}
+        self._lock = Lock()
+
+    def reset(self) -> None:
+        with self._lock:
+            self._hits.clear()
+
+    def allow(self, key: str, limit: int, now: float | None = None) -> bool:
+        if limit <= 0:
+            return True
+        stamp = time.monotonic() if now is None else now
+        cutoff = stamp - self.window_seconds
+        with self._lock:
+            hits = self._hits.setdefault(key, deque())
+            while hits and hits[0] <= cutoff:
+                hits.popleft()
+            if len(hits) >= limit:
+                return False
+            hits.append(stamp)
+            return True
+
+
+rate_limiter = SlidingWindowRateLimiter()
+
+
+def _client_ip(request: Request) -> str:
+    """First X-Forwarded-For hop (Render/Railway proxy), then direct peer."""
+    forwarded = request.headers.get("x-forwarded-for", "")
+    if forwarded:
+        first = forwarded.split(",", 1)[0].strip()
+        if first:
+            return first
+    real_ip = request.headers.get("x-real-ip", "").strip()
+    if real_ip:
+        return real_ip
+    if request.client and request.client.host:
+        return request.client.host
+    return "unknown"
+
+
+def _enforce_live_rate_limit(request: Request) -> None:
+    limit = settings.azimuth_rate_limit_per_hour
+    if limit <= 0:
+        return
+    if not rate_limiter.allow(_client_ip(request), limit):
+        raise HTTPException(status_code=429, detail=RATE_LIMIT_DETAIL)
+
 
 DEMO_CASES = [
     {
@@ -86,6 +148,8 @@ async def investigate(req: InvestigateRequest, request: Request) -> InvestigateR
     nexus = request.app.state.nexus
     if mode == "live" and not nexus.enabled:
         mode = "replay"
+    if mode == "live":
+        _enforce_live_rate_limit(request)
 
     inv_id = "inv_" + secrets.token_hex(8)
     store = request.app.state.store
@@ -206,9 +270,14 @@ async def get_evidence(inv_id: str, evidence_id: str, request: Request) -> dict[
 
 @router.post("/investigations/{inv_id}/ask")
 async def ask(inv_id: str, req: AskRequest, request: Request) -> dict[str, Any]:
+    store = request.app.state.store
+    if await store.get_investigation(inv_id) is None:
+        raise HTTPException(status_code=404, detail="unknown investigation")
+    nexus = request.app.state.nexus
+    if getattr(nexus, "enabled", False):
+        _enforce_live_rate_limit(request)
     try:
-        return await followup.answer(request.app.state.store, inv_id, req.question,
-                                     request.app.state.nexus)
+        return await followup.answer(store, inv_id, req.question, nexus)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="unknown investigation") from exc
 

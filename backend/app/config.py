@@ -34,6 +34,9 @@ class Settings(BaseSettings):
 
     # --- runtime -----------------------------------------------------------
     azimuth_mode: Literal["live", "replay"] = "live"
+    # Live requests per client IP per hour across investigate and follow-up.
+    # Set 0 to disable. Replay mode is never limited.
+    azimuth_rate_limit_per_hour: int = 15
     # Data sources can replay from fixtures while inference stays live (used by
     # the latency benchmark). Empty means "same as azimuth_mode".
     azimuth_data_mode: str = ""
