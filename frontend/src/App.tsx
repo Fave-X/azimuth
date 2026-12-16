@@ -28,6 +28,7 @@ import type {
   InvestigationResult,
   RoutingEntry,
 } from "./api/types";
+import AzimuthLogo from "./components/AzimuthLogo";
 import Breadcrumb, { type TrailEntry } from "./components/Breadcrumb";
 import ClaimsPanel from "./components/ClaimsPanel";
 import EvidenceDrawer from "./components/EvidenceDrawer";
@@ -668,16 +669,7 @@ export default function App() {
       <header className="sticky top-0 z-40 border-b border-az-hairline bg-white/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
-            <span
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-az-indigo shadow-sm"
-              aria-hidden="true"
-            >
-              <svg viewBox="0 0 32 32" className="h-5 w-5">
-                <circle cx="16" cy="16" r="10" fill="none" stroke="#FFFFFF" strokeWidth="1.5" opacity="0.9" />
-                <path d="M16 4.5 20.4 16 16 27.5 11.6 16Z" fill="#FFFFFF" />
-                <circle cx="16" cy="16" r="2.1" fill="#4F46E5" />
-              </svg>
-            </span>
+            <AzimuthLogo size={36} className="shrink-0 rounded-xl shadow-sm" />
             <h1 className="truncate text-lg font-semibold tracking-tight text-az-ink">Azimuth</h1>
             <span
               title={

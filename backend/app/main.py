@@ -73,3 +73,19 @@ async def health_alias(request: Request):
 _dist = Path(ROOT_DIR) / "frontend" / "dist"
 if _dist.exists():
     app.mount("/assets", StaticFiles(directory=_dist / "assets"), name="assets")
+
+    @app.get("/favicon.svg", include_in_schema=False)
+    async def favicon_svg():
+        return FileResponse(_dist / "favicon.svg", media_type="image/svg+xml")
+
+    @app.get("/favicon-32x32.png", include_in_schema=False)
+    async def favicon_png():
+        return FileResponse(_dist / "favicon-32x32.png", media_type="image/png")
+
+    @app.get("/apple-touch-icon.png", include_in_schema=False)
+    async def apple_touch_icon():
+        return FileResponse(_dist / "apple-touch-icon.png", media_type="image/png")
+
+    @app.get("/favicon.ico", include_in_schema=False)
+    async def favicon_ico():
+        return FileResponse(_dist / "favicon-32x32.png", media_type="image/png")
