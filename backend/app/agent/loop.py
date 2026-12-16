@@ -10,12 +10,15 @@ import asyncio
 from decimal import Decimal
 from typing import Any
 
+from app.adapters.links import tx_url
 from app.agent import act, decide, facts, intake, observe, planner, prefetch, risk, synthesize, validate
 from app.agent.context import RunContext
 from app.agent.facts import to_jsonable
 from app.agent.states import State, StepRecord, utcnow
 from app.enrich import labels as label_store
 from app.graph.builder import build_graph, build_timeline, describe_flow
+
+MAX_RESULT_TRANSFERS = 500
 
 
 async def _enter(ctx: RunContext, state: State) -> None:
@@ -136,6 +139,55 @@ def _metrics(ctx: RunContext) -> dict[str, Any]:
     }
 
 
+def _select_result_transfers(transfers: list[Any], limit: int = MAX_RESULT_TRANSFERS) -> list[Any]:
+    """Keep every fetched transfer up to the cap; beyond it, mix recent and largest."""
+    if len(transfers) <= limit:
+        return transfers
+    recent = transfers[-max(limit // 2, 1):]
+    largest = sorted(
+        transfers,
+        key=lambda t: (t.usd_value or Decimal(0), t.amount),
+        reverse=True,
+    )
+    selected = {t.key for t in recent}
+    for transfer in largest:
+        if len(selected) >= limit:
+            break
+        selected.add(transfer.key)
+    if len(selected) < limit:
+        for transfer in reversed(transfers):
+            if len(selected) >= limit:
+                break
+            selected.add(transfer.key)
+    return [transfer for transfer in transfers if transfer.key in selected]
+
+
+def _serialize_transfers(transfers: list[Any]) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for t in _select_result_transfers(transfers):
+        rows.append({
+            "chain": t.chain.value,
+            "tx_hash": t.tx_hash,
+            "timestamp": t.timestamp,
+            "direction": t.direction.value,
+            "symbol": t.asset.symbol,
+            "contract": t.asset.contract,
+            "amount": t.amount,
+            "amount_exact": format(t.amount, "f"),
+            "usd_value": t.usd_value,
+            "usd_basis": t.usd_basis,
+            "from_addr": t.from_addr,
+            "to_addr": t.to_addr,
+            "method": t.method,
+            "explorer_url": tx_url(t.chain.value, t.tx_hash),
+            "evidence_id": t.evidence_id,
+            "block": t.block,
+            "counterparty_label": t.counterparty_label,
+            "counterparty_label_source": t.counterparty_label_source,
+        })
+    return rows
+
+
 def build_result(ctx: RunContext, summary: str) -> dict[str, Any]:
     subject = ctx.subject
     transfers = ctx.sorted_transfers()
@@ -186,6 +238,7 @@ def build_result(ctx: RunContext, summary: str) -> dict[str, Any]:
             "dropped": ctx.validation.get("dropped", []),
         },
         "flows": flows,
+        "transfers": _serialize_transfers(transfers),
         "graph": graph,
         "timeline": build_timeline(transfers),
         "tx": ctx.tx_info,

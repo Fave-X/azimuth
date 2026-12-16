@@ -21,6 +21,7 @@ import type {
   Claim,
   DemoCase,
   Evidence,
+  FactSheetFlow,
   GraphNode,
   Health,
   InvestigationResult,
@@ -37,10 +38,13 @@ import ReportHeader from "./components/ReportHeader";
 import RoutingLog from "./components/RoutingLog";
 import SearchBar from "./components/SearchBar";
 import Timeline from "./components/Timeline";
+import type { SelectedFlow } from "./components/TokenSummaryTable";
+import TransactionLedger from "./components/TransactionLedger";
 import TxCard from "./components/TxCard";
 import { caseMeta, prepareDemoCases } from "./lib/demoCases";
 import { downloadJson, downloadMarkdown } from "./lib/exportReport";
 import { detectChain, explorerTx, fmtTime, fmtUsd, shortAddr } from "./lib/format";
+import { buildEvidenceTxMeta, buildLabelMap } from "./lib/reportMeta";
 
 const STATES = ["INTAKE", "PREFETCH", "PLAN", "ACT", "OBSERVE", "DECIDE", "SYNTHESIZE", "VALIDATE"];
 
@@ -155,6 +159,7 @@ export default function App() {
   const [trace, setTrace] = useState<TraceItem[]>([]);
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [traceOpen, setTraceOpen] = useState(true);
+  const [selectedFlow, setSelectedFlow] = useState<SelectedFlow | null>(null);
   const traceRef = useRef<TraceItem[]>([]);
   const traceSeq = useRef(0);
   const bundleRef = useRef<ReplayBundle | null>(null);
@@ -223,6 +228,7 @@ export default function App() {
     setEvidence(null);
     setEvError(null);
     setSelectedNode(null);
+    setSelectedFlow(null);
     setActiveTab("overview");
     setTraceOpen(true);
     return runId;
@@ -445,11 +451,40 @@ export default function App() {
     setPhase(entry.result.status === "failed" ? "error" : "done");
     setError(null);
     setSelectedNode(null);
+    setSelectedFlow(null);
     setTrail((prev) => prev.slice(0, index + 1));
+  }, []);
+
+  const handleSelectFlow = useCallback((flow: FactSheetFlow) => {
+    setSelectedFlow((prev) =>
+      prev &&
+      prev.chain === flow.chain &&
+      prev.symbol.toUpperCase() === flow.symbol.toUpperCase()
+        ? null
+        : { chain: flow.chain, symbol: flow.symbol },
+    );
+    setActiveTab("overview");
+    window.setTimeout(() => {
+      const element = document.getElementById("transaction-ledger");
+      if (!element) return;
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({
+        top: element.getBoundingClientRect().top + window.scrollY - 88,
+        behavior: reduce ? "auto" : "smooth",
+      });
+    }, 60);
   }, []);
 
   const entries = result?.routing_log ?? routing;
   const claims = result?.claims ?? liveClaims;
+  const evidenceTxMeta = useMemo(
+    () => (result ? buildEvidenceTxMeta(result) : {}),
+    [result],
+  );
+  const counterpartyLabels = useMemo(
+    () => (result ? buildLabelMap(result) : {}),
+    [result],
+  );
   const chainHint = useMemo(() => detectChain(subject), [subject]);
   const isIdle = phase === "idle";
   const activeIndex = useMemo(() => {
@@ -738,6 +773,8 @@ export default function App() {
                 <article className="mx-auto w-full max-w-5xl overflow-hidden rounded-2xl border border-az-hairline bg-white shadow-sm">
                   <ReportHeader
                     result={result}
+                    selectedFlow={selectedFlow}
+                    onSelectFlow={handleSelectFlow}
                     onExportMd={() => downloadMarkdown(result)}
                     onExportJson={() => downloadJson(result)}
                   />
@@ -807,7 +844,30 @@ export default function App() {
                           </div>
                         )}
 
-                        <ClaimsPanel claims={claims} onEvidence={openEvidence} />
+                        <TransactionLedger
+                          transfers={result.transfers}
+                          fallbackFlows={result.flows}
+                          subjectAddress={result.subject.address}
+                          selectedFlow={selectedFlow}
+                          onClearFlow={() => setSelectedFlow(null)}
+                          onEvidence={openEvidence}
+                          onInvestigate={(address) => void start(address)}
+                          labels={counterpartyLabels}
+                        />
+
+                        <section>
+                          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                            <h3 className="text-base font-semibold text-az-ink">Findings</h3>
+                            <span className="text-xs text-az-muted">
+                              {claims.length} cited finding{claims.length === 1 ? "" : "s"}
+                            </span>
+                          </div>
+                          <ClaimsPanel
+                            claims={claims}
+                            onEvidence={openEvidence}
+                            txMeta={evidenceTxMeta}
+                          />
+                        </section>
 
                         <details className="group rounded-xl border border-az-hairline bg-white">
                           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3.5 text-sm font-semibold text-az-body">

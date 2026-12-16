@@ -1,10 +1,12 @@
 import { useMemo, useState } from "react";
 import type { Claim } from "../api/types";
+import type { EvidenceTxMeta } from "../lib/reportMeta";
 import ClaimCard from "./ClaimCard";
 
 type Props = {
   claims: Claim[];
   onEvidence: (evidenceId: string) => void;
+  txMeta?: Record<string, EvidenceTxMeta>;
 };
 
 type Filter = "all" | "fact" | "assessment";
@@ -15,7 +17,7 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: "assessment", label: "Assessments" },
 ];
 
-export default function ClaimsPanel({ claims, onEvidence }: Props) {
+export default function ClaimsPanel({ claims, onEvidence, txMeta = {} }: Props) {
   const [filter, setFilter] = useState<Filter>("all");
 
   const counts = useMemo(
@@ -64,7 +66,7 @@ export default function ClaimsPanel({ claims, onEvidence }: Props) {
 
       <div className="flex flex-col gap-3">
         {visible.map((claim) => (
-          <ClaimCard key={claim.claim_id} claim={claim} onEvidence={onEvidence} />
+          <ClaimCard key={claim.claim_id} claim={claim} onEvidence={onEvidence} txMeta={txMeta} />
         ))}
         {visible.length === 0 && (
           <p className="rounded-xl border border-az-hairline bg-az-subtle p-4 text-sm text-az-muted">

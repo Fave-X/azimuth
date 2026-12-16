@@ -90,6 +90,7 @@ class Store:
 
     async def save_result(self, inv_id: str, result: dict[str, Any], status: str,
                           updated_at: str) -> None:
+        """Persist the full result JSON, including normalized transfers and evidence index."""
         await self._exec(
             "UPDATE investigations SET result_json=?, status=?, updated_at=? WHERE id=?",
             (json.dumps(result, default=str), status, updated_at, inv_id),

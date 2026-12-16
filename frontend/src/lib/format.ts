@@ -29,6 +29,44 @@ export const fmtMs = (value: number): string =>
 
 export const fmtTime = (iso: string): string => iso.replace("T", " ").slice(0, 19) + "Z";
 
+export const fmtDateTimeParts = (iso: string | null | undefined): { date: string; time: string } => {
+  if (!iso) return { date: "Unknown", time: "Unknown" };
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) {
+    return {
+      date: iso.length >= 10 ? iso.slice(0, 10) : "Unknown",
+      time: iso.length >= 19 ? `${iso.slice(11, 19)} UTC` : "Unknown",
+    };
+  }
+  const normalized = parsed.toISOString();
+  return {
+    date: normalized.slice(0, 10),
+    time: `${normalized.slice(11, 19)} UTC`,
+  };
+};
+
+export const fmtSignedAmount = (value: number): string => {
+  if (value === 0) return "0";
+  return `${value > 0 ? "+" : "−"}${fmtAmount(Math.abs(value))}`;
+};
+
+export const explorerName = (chain: string): string => {
+  const names: Record<string, string> = {
+    tron: "Tronscan",
+    ethereum: "Etherscan",
+    arbitrum: "Arbiscan",
+    polygon: "Polygonscan",
+    avalanche: "Snowtrace",
+    optimism: "Optimism Explorer",
+    base: "Basescan",
+    bsc: "BscScan",
+    bitcoin: "Mempool",
+    solana: "Solscan",
+    thorchain: "THORChain",
+  };
+  return names[chain.toLowerCase()] ?? "Explorer";
+};
+
 const EXPLORERS: Record<string, string> = {
   tron: "https://tronscan.org/#/transaction/{hash}",
   ethereum: "https://etherscan.io/tx/{hash}",

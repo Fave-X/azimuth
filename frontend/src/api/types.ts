@@ -67,6 +67,55 @@ export type Flow = {
   evidence_id: string;
 };
 
+export type TransferRow = {
+  chain: string;
+  tx_hash: string;
+  timestamp: string | null;
+  direction: "in" | "out" | "self";
+  symbol: string;
+  contract: string | null;
+  amount: number;
+  amount_exact?: string;
+  usd_value: number | null;
+  usd_basis?: string;
+  from_addr: string;
+  to_addr: string;
+  method: string | null;
+  explorer_url: string;
+  evidence_id: string;
+  block?: number | null;
+  counterparty_label?: string | null;
+  counterparty_label_source?: string | null;
+};
+
+export type FactSheetFlow = {
+  chain: string;
+  symbol: string;
+  contract: string | null;
+  in: number;
+  out: number;
+  net: number;
+  count_in: number;
+  count_out: number;
+  usd_in: number | null;
+  usd_out: number | null;
+  balance_now: number | null;
+};
+
+export type FactSheet = {
+  flows?: FactSheetFlow[];
+  labels?: {
+    address?: string;
+    chain?: string;
+    label?: string;
+    class?: string;
+    source?: string;
+  }[];
+  largest_outflow?: Record<string, unknown> | null;
+  top_inflows?: Record<string, unknown>[];
+  [key: string]: unknown;
+};
+
 export type GraphNode = {
   id: string;
   address: string;
@@ -168,6 +217,8 @@ export type InvestigationResult = {
     dropped: { claim_id: string; reason: string; text: string }[];
   };
   flows: Flow[];
+  transfers?: TransferRow[];
+  fact_sheet?: FactSheet;
   graph: { nodes: GraphNode[]; edges: GraphEdge[] };
   timeline: { symbol: string | null; basis: string; buckets: TimelineBucket[] };
   tx: TxInfo | null;

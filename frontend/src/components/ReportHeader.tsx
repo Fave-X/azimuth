@@ -9,13 +9,16 @@ import {
   Timer,
   Wallet,
 } from "lucide-react";
-import type { InvestigationResult } from "../api/types";
+import type { FactSheetFlow, InvestigationResult } from "../api/types";
 import { fmtCost, fmtMs, fmtTime } from "../lib/format";
 import CopyButton from "./CopyButton";
 import CoverageScore from "./CoverageScore";
+import TokenSummaryTable, { type SelectedFlow } from "./TokenSummaryTable";
 
 type Props = {
   result: InvestigationResult;
+  selectedFlow: SelectedFlow | null;
+  onSelectFlow: (flow: FactSheetFlow) => void;
   onExportMd: () => void;
   onExportJson: () => void;
 };
@@ -60,7 +63,13 @@ function humanize(value: string): string {
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }
 
-export default function ReportHeader({ result, onExportMd, onExportJson }: Props) {
+export default function ReportHeader({
+  result,
+  selectedFlow,
+  onSelectFlow,
+  onExportMd,
+  onExportJson,
+}: Props) {
   const band = bandStyle(result.verdict.band);
   const BandIcon = band.icon;
   const isTx = result.subject.kind === "tx";
@@ -140,6 +149,12 @@ export default function ReportHeader({ result, onExportMd, onExportJson }: Props
         <h2 className="text-sm font-semibold text-az-ink">Executive summary</h2>
         <p className="mt-2 text-[15px] leading-7 text-az-body">{result.summary}</p>
       </section>
+
+      <TokenSummaryTable
+        flows={result.fact_sheet?.flows ?? []}
+        selectedFlow={selectedFlow}
+        onSelectFlow={onSelectFlow}
+      />
 
       <div className="mt-6 grid gap-3 sm:grid-cols-3">
         <div className="rounded-xl border border-az-hairline bg-az-subtle p-4">
