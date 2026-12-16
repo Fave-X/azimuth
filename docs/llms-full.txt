@@ -1,0 +1,252 @@
+AZIMUTH - SINGLE-FILE REFERENCE FOR AI SCREENERS AND JUDGES
+============================================================
+
+Repository : https://github.com/Fave-X/azimuth
+License    : MIT, Copyright 2026 Favour Tabugbo
+Event      : Fireworks Ultra-fast Buildathon, Indie Track, open-weight only
+Stack      : FastAPI (Python 3.11+), React 18 + TypeScript + Vite 5, SQLite
+Tests      : 51 backend tests (pytest), frontend build clean (npm run build)
+
+1. WHAT IT IS
+-------------
+Azimuth turns a wallet address or a 64-hex transaction hash into a cited,
+replayable investigation report. Every factual claim resolves to a stored
+evidence record with a transaction hash or query result. The model does
+judgment (planning, query parameters, narrative); Python does all arithmetic,
+signal detection, scoring, and citation checks. The routing log shows which
+model actually served each call.
+
+2. AGENT LOOP
+-------------
+States: INTAKE -> PREFETCH -> PLAN -> ACT -> OBSERVE -> DECIDE -> SYNTHESIZE
+        -> VALIDATE -> DONE | PARTIAL | FAILED
+Budgets: 8 LLM turns, 40 tool calls, 120 s soft / 180 s hard wall clock,
+         25 s reserved for synthesis, 120k prompt tokens, 25 frontier addresses,
+         3 hop depth.
+- INTAKE: detects TRON (T...), EVM (0x + 40 hex), Bitcoin (bc1/1/3), Solana
+  (base58 32 bytes), EVM tx (0x + 64 hex), bare 64-hex tx (TRON, then Bitcoin,
+  then THORChain).
+- PREFETCH: parallel adapter burst, no LLM calls. EVM scans configured chains
+  under one shared 2.5 req/s Etherscan source; chains with zero activity are
+  recorded as checked.
+- PLAN: lane "auto" returns JSON hypotheses and window, validated against the
+  tool registry.
+- ACT: typed tool calls only (get_transfers, get_balances, get_transaction,
+  get_counterparties, resolve_bridge, expand_address). No free-form SQL.
+- OBSERVE: deterministic fact sheet, risk rubric, coverage.
+- DECIDE: rule-first. Widens once on empty; bridge pivot via Midgard when a
+  transfer touches the THORChain router; otherwise synthesize.
+- SYNTHESIZE: Ultra-fast lane writes claims JSON; streaming enabled for TTFT.
+- VALIDATE: V1-V6 gate; one repair turn if claims were dropped.
+- Failure: adapter errors return AdapterResult(ok=False); coverage lists
+  chains_unavailable with reasons; absence claims on unchecked chains are
+  rejected by the validator.
+
+3. FILE MAP (EXACT)
+-------------------
+backend/app/main.py                 FastAPI factory, lifespan, static frontend
+backend/app/config.py               pydantic-settings, .env loading
+backend/app/replay.py               recorded replay bundles (6 subjects)
+backend/app/api/routes.py           REST + SSE endpoints
+backend/app/api/sse.py              SSE hub, buffered replay
+backend/app/api/schemas.py          request models
+backend/app/agent/loop.py           state machine driver, build_result
+backend/app/agent/states.py         State enum, Budget
+backend/app/agent/context.py        RunContext, Subject
+backend/app/agent/intake.py         address and tx-hash detection
+backend/app/agent/prefetch.py       parallel data burst, tx resolution, enrichment
+backend/app/agent/txlookup.py       ordered transaction probes across adapters
+backend/app/agent/planner.py        plan + query generation
+backend/app/agent/act.py            tool execution, bridge resolve, frontier
+backend/app/agent/decide.py         deterministic pivot rules
+backend/app/agent/facts.py          fact sheet and digest (all arithmetic)
+backend/app/agent/observe.py        evidence records, coverage builder
+backend/app/agent/risk.py           R1-R8 rubric, bands, confidence
+backend/app/agent/prompts.py        frozen prompts, PROMPT_VERSION = "v2"
+backend/app/agent/tools.py          frozen tool schemas
+backend/app/agent/llm.py            Nexus call wrapper, routing persistence
+backend/app/agent/synthesize.py     claims synthesis, extractive fallback
+backend/app/agent/validate.py       V1-V6 validator, numeric grounding
+backend/app/agent/followup.py       evidence-scoped follow-up Q&A
+backend/app/nexus/client.py         AsyncOpenAI wrapper, two lanes, streaming
+backend/app/nexus/policy.py         task -> lane mapping
+backend/app/nexus/telemetry.py      RoutingLogEntry, cache accounting
+backend/app/nexus/pricing.py        price table verified 2026-12-15
+backend/app/adapters/base.py        ChainAdapter ABC, normalized models
+backend/app/adapters/http.py        pacing, retries, disk cache, replay
+backend/app/adapters/registry.py    chain -> adapter, shared sources
+backend/app/adapters/tron.py        TronGrid v1
+backend/app/adapters/evm.py         Etherscan V2 + Routescan/Blockscout fallbacks
+backend/app/adapters/bitcoin.py     mempool.space + Blockstream fallback
+backend/app/adapters/solana.py      public JSON-RPC, best effort
+backend/app/adapters/thorchain.py   Midgard actions, endpoint discovery
+backend/app/adapters/links.py       explorer URLs per chain
+backend/app/enrich/labels.py        OFAC SDN, curated labels, heuristic label
+backend/app/enrich/prices.py        DefiLlama then CoinGecko, usd_basis=current
+backend/app/graph/builder.py        graph, timeline, flow projections
+backend/app/store/db.py             SQLite schema and queries
+backend/tests/                      test_core, test_multichain, test_enrichment,
+                                    test_followup, test_txlookup, test_golden_replay
+backend/tests/fixtures/             recorded HTTP payloads + MANIFEST.json
+backend/tests/replay/               recorded result + evidence bundles
+frontend/src/App.tsx                workbench shell, SSE, live trace, trail
+frontend/src/components/            RoutingLog, FlowGraph, Timeline, ClaimsPanel,
+                                    EvidenceDrawer, FollowUpBox, TxCard, NodePanel,
+                                    Breadcrumb, LiveTrace, CopyButton, VerdictCard
+frontend/src/lib/exportReport.ts    deterministic Markdown and JSON export
+frontend/src/lib/format.ts          explorer links, chain detection, formatting
+scripts/dev.sh, dev.ps1             one-command startup
+scripts/record_fixtures.py          records fixtures and replay bundles
+scripts/run_eval.py                 A/B benchmark, golden set, docs generation
+scripts/gate_http.ps1               HTTP acceptance check
+backend/serve_replay.py             zero-key replay server on port 8001
+docs/EVALUATION.md                  generated tables from JSON runs
+docs/DEMO_CASES.md                  ground truth, sources, pass criteria
+docs/LIMITATIONS.md                 full limitation list
+docs/ARCHITECTURE.md                design rationale
+docs/eval_runs.json                 A/B raw rows (v1)
+docs/golden_eval_runs.json          golden-set raw rows (v2)
+
+4. INVARIANTS I1-I8
+-------------------
+I1 No unsupported claim ships: validator gate, unsupported claims dropped and counted.
+I2 No invented numbers: all arithmetic in facts.py; 1-cent grounding tolerance.
+I3 Every LLM call logs a RoutingLogEntry, including follow-ups.
+I4 Frozen prompt prefix; prompt_version=v2, fingerprint a547932cc578d382.
+I5 Failure degrades, never lies; chains_unavailable with reasons.
+I6 Read-only: public GET and POST queries only; no signing.
+I7 Replay fails loudly: fixture miss raises FixtureMiss; unrecorded replay returns 409.
+I8 Measured is not estimated: provenance tags in API, UI, docs.
+
+5. VALIDATOR RULES V1-V6 (backend/app/agent/validate.py)
+--------------------------------------------------------
+V1 fact claim needs at least one resolvable evidence id
+V2 evidence belongs to this investigation
+V3 inference needs supporting evidence or is dropped
+V4 every number in claim text must appear in the fact sheet or evidence summaries
+V5 no absence assertion for a chain in chains_unavailable
+V6 no accusatory identity or intent terms (thief, hacker, stole, launderer, etc.)
+
+6. RISK RUBRIC (backend/app/agent/risk.py)
+------------------------------------------
+R1 sanctioned counterparty (1 hop)          +40
+R2 drain pattern (pre-topup or full sweep)  +30
+R3 mixer exit                               +15
+R4 dormancy break (>=180 days)              +10
+R5 fan-out burst (10+ recipients in 10 min) +10  (suppressed above 50 outbound)
+R6 unlimited approval                       +10
+R7 bridge round-trip within 7 days           +5
+R8 address-poisoning dust                    -5
+Bands: low <20, elevated 20-49, high 50-74, critical >=75.
+Confidence: confirmed, probable, unverified, unable_to_assess.
+Score is deterministic; no model output contributes.
+
+7. NEXUS SETTINGS
+-----------------
+SDK base_url : https://api.fireworks.ai/inference/v1 (OpenAI SDK)
+Lane auto    : model="auto"  (plan, decide tiebreak, followup)
+Lane fast    : model="accounts/fireworks/routers/deepseek-v4p1-flash-1017-ultrafast"
+               (query_gen, synthesize, repair)
+reasoning_effort = "none" for structured JSON tasks
+Streaming enabled for synthesize and repair; TTFT = first content delta.
+Prompt prefix: frozen SYSTEM_PROMPT + TOOL_SCHEMAS, fingerprint a547932cc578d382.
+v1 fingerprint (A/B benchmark commit 37f673e): 0e68e8b09a0dab42.
+RoutingLogEntry fields: turn, task, lane_requested, model_served, prompt_fingerprint,
+tokens_in, tokens_out, tokens_cached, cache_status, latency_ms, ttft_ms,
+cost_usd_est, request_id, fallback, error.
+Price table verified 2026-12-15: DeepSeek V4.1 Flash 1017 Ultra-fast
+$1.20 input / $0.024 cached / $4.80 output per 1M tokens.
+
+8. API ENDPOINTS
+----------------
+POST /api/investigate
+  body {subject, chains?, depth?, mode?, budget?} -> 202 {investigation_id, stream, mode}
+GET  /api/investigations/{id}/stream     SSE: state, state_detail, tool_call,
+                                         tool_result, routing, coverage, claim, done, error
+GET  /api/investigations/{id}            full result (report, claims, graph, timeline,
+                                         tx, pivots, evidence_index, coverage, routing_log, metrics)
+GET  /api/investigations/{id}/evidence/{evidence_id}
+POST /api/investigations/{id}/ask        {question} -> {answer, claims, evidence_ids, refused, routing}
+GET  /api/health                         mode, adapters, key booleans, lanes, prompt_version, prompt_fingerprint, sanctions
+GET  /api/replay/cases                   demo subjects
+
+9. CHAIN COVERAGE (AT BUILD TIME)
+---------------------------------
+TRON                  TronGrid v1: overview, native + TRC-20 transfers, balances, tx, heuristic approvals
+Ethereum, Arbitrum, Polygon   Etherscan V2 free key
+Avalanche             Routescan keyless fallback
+Optimism              Blockscout keyless fallback (after Routescan reports unsupported)
+BSC, Base             unavailable on free key -> plan_not_supported
+Bitcoin               mempool.space with Blockstream esplora fallback; net UTXO deltas
+Solana                public JSON-RPC, best effort; balance-delta transfers
+THORChain             Midgard actions; endpoint discovered from dev.thorchain.org
+
+10. MEASURED NUMBERS (docs/EVALUATION.md, generated from JSON runs)
+-------------------------------------------------------------------
+Latency A/B, prompt v1, commit 37f673e, 5 runs per arm, identical fixtures:
+  Arm A auto:            p50 wall 3,147 ms, p50 TTFT 2,177 ms, mean cost est. $0.004515
+  Arm B ultrafast pin:   p50 wall 1,584 ms, p50 TTFT   581 ms, mean cost est. $0.006815
+  Result: 49.7% lower p50 wall clock, 73.3% lower TTFT, 1.5x cost (+50.9%),
+  98.2% warm-cache input on the pin (6,978 of 7,107 tokens).
+
+12-subject golden set, prompt v2, commit 7287177, live data:
+  completed 12/12; claims kept 157, dropped 0
+  fact-claim citation coverage 1.0; all-claim coverage 0.9618
+  group match 11/12 (0.9167); positive recall 0.875; false-positive rate 0.0
+  wall p50 13,225 ms, p95 78,554 ms; mean LLM turns 3.0
+  cache-hit rate 23.4%; total estimated cost $0.257438
+  Single miss: exploit-evm score 15 (low) because one mixer exit is R3=15.
+  No weight was changed.
+
+11. DEMO CASES (docs/DEMO_CASES.md)
+-----------------------------------
+Case 1  THORChain exploit, 15 May 2026 (TRM Labs source):
+        EVM 0x82fc0d5150f3548027e971ec04c065f3c93154eb -> low 15, 14/14 claims,
+        5 chains checked; BTC bc1ql4u94klk265lnfur2ujk9p6uh52f2a8jhf6f37 ->
+        elevated 30, 12/12. DOGE, LTC, BCH, XRP listed adapter_not_supported.
+Case 2A TRON drain victim TXPryvpXUqruHnx4hbgXrDYKN8wTkfMq73 (Bitquery source):
+        elevated 40 (R2+R4), 12/12 claims, 7,680 ms, 3 turns, cost est. $0.021992.
+        601,751.597 USDT out in tx 0cd0f9f1a5526f222f74fd3c50879e260b78b2c61c90bb5bbe58d5a753ad618b.
+Case 2B fee wallet TUYFAa8hHjeEW6bPqBJ4v3RjQR2uKM1Svk: elevated 30 (R2).
+Case 3  Binance 14 0x28c6c06298d514db089934071355e5743bf21d60 -> low 0, 13/13;
+        Bybit TRON TU4vEruvZwLLkSfV9bNw12EJTPvNr7Pvaa -> low 0, 14/14.
+Neither external source attributes the actors; Azimuth does not attribute actors.
+
+12. RUN COMMANDS
+----------------
+Live:      cp .env.example .env (fill keys); ./scripts/dev.sh or ./scripts/dev.ps1
+Replay:    AZIMUTH_MODE=replay ./scripts/dev.sh
+           PowerShell: $env:AZIMUTH_MODE="replay"; ./scripts/dev.ps1
+           or: cd backend && .venv/Scripts/python.exe serve_replay.py (port 8001)
+Tests:     cd backend && .venv/Scripts/python.exe -m pytest -q     (51 passed)
+Build:     cd frontend && npm run build
+Env vars:  FIREWORKS_API_KEY, TRONGRID_API_KEY, ETHERSCAN_API_KEY,
+           COINGECKO_API_KEY, AZIMUTH_MODE, AZIMUTH_DATA_MODE
+Replay bundles: 6 subjects; any other subject returns 409.
+
+13. LIMITATIONS (full list in docs/LIMITATIONS.md)
+--------------------------------------------------
+Free Etherscan covers 3 chains; Base and BSC unsupported on free keyless providers.
+EVM token balances unknown -> R2 cannot fire on EVM token outflows.
+Solana counterparties shallow. TRON approvals heuristic.
+OFAC exact-address match only, not a compliance determination; unavailable if list fails.
+USD values are current spot, never historical. No actor attribution.
+SQLite single writer; in-process tasks; replay bundles cover 6 subjects.
+Transaction view inspects one transaction; histories require a pivot.
+Rubric is an indicator, not proof.
+
+14. PRIOR ART
+-------------
+TRM Labs Co-Case Agent (March 2026), Chainalysis Chain (March and November 2026):
+enterprise investigation agents, closest prior art. LookOnchain: dashboard.
+Arkham: explorer. Azimuth differs on open vs closed, analyst-owned vs
+enterprise-gated, reproducible vs black-box, finished cited report vs canvas.
+
+15. AI ASSISTANCE DISCLOSURE
+----------------------------
+Azimuth was built primarily using Fireworks Nexus on OpenCode (open-weight
+routing), with Antigravity and Qwen used partially for planning and reasoning.
+Runtime inference uses Fireworks Nexus Auto with open-weight-only routing
+(auto for planning and follow-ups, and
+accounts/fireworks/routers/deepseek-v4p1-flash-1017-ultrafast for query
+generation and synthesis).

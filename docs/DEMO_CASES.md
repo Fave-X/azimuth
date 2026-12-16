@@ -16,7 +16,7 @@ behaviour and cites it; it does not name people, groups or countries.
 
 ---
 
-## Case 1 — THORChain exploit, 15 May 2026 (EVM leg and BTC leg)
+## Case 1: THORChain exploit, 15 May 2026 (EVM leg and BTC leg)
 
 **Ground truth (TRM Labs).** More than USD 11M drained across at least nine chains: Bitcoin,
 Ethereum, BSC, Base, Avalanche, DOGE, Litecoin, Bitcoin Cash and XRP. TRM tagged five initial
@@ -63,7 +63,7 @@ adjusted to move this case; see the calibration note in `EVALUATION.md`.
 
 ---
 
-## Case 2A — TRON USDT drain victim, November 2026
+## Case 2A: TRON USDT drain victim, November 2026
 
 **Subject.** `TXPryvpXUqruHnx4hbgXrDYKN8wTkfMq73`.
 
@@ -91,7 +91,7 @@ later by 766.498831 TRX to the same counterparty, after a 1,183.4-day dormancy.
 
 ---
 
-## Case 2B — TRON drain fee wallet
+## Case 2B: TRON drain fee wallet
 
 **Subject.** `TUYFAa8hHjeEW6bPqBJ4v3RjQR2uKM1Svk`.
 
@@ -111,7 +111,7 @@ without a match.
 
 ---
 
-## Case 3 — Benign high-volume wallets (false-positive discipline)
+## Case 3: Benign high-volume wallets (false-positive discipline)
 
 **Subjects.** Binance 14 `0x28c6c06298d514db089934071355e5743bf21d60` (label source: Etherscan
 public nametag) and the Bybit TRON hot wallet `TU4vEruvZwLLkSfV9bNw12EJTPvNr7Pvaa` (label source:

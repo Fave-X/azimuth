@@ -2,8 +2,8 @@
 
 Two measurements, kept separate on purpose:
 
-1. **Latency A/B (prompt v1, commit `37f673e`)** — the same synthesis call on the `auto` lane versus the Ultra-fast pin, replayed over identical fixtures.
-2. **12-subject golden set (prompt v2, commit `7287177`)** — live investigations across EVM, TRON and Bitcoin, scored by the deterministic rubric.
+1. **Latency A/B (prompt v1, commit `37f673e`)**: the same synthesis call on the `auto` lane versus the Ultra-fast pin, replayed over identical fixtures.
+2. **12-subject golden set (prompt v2, commit `7287177`)**: live investigations across EVM, TRON and Bitcoin, scored by the deterministic rubric.
 
 Prompt/tool version disclosure (D17): the A/B benchmark ran on the **v1** frozen prefix with fingerprint `0e68e8b09a0dab42`. Stage 2b-1 added multi-chain tool schemas and bumped the frozen prefix to **v2**, fingerprint `a547932cc578d382`. That bump resets the provider prompt cache by design; the v1 cache numbers below are not comparable to v2 runs.
 
@@ -11,7 +11,7 @@ Every table on this page is generated from `docs/eval_runs.json` and `docs/golde
 
 ---
 
-## Part 1 — Latency A/B (prompt v1)
+## Part 1: Latency A/B (prompt v1)
 
 Run date: **2026-12-15T12:01:30+00:00** · subject `TXPryvpXUqruHnx4hbgXrDYKN8wTkfMq73` · 5 runs per arm, alternating A,B,A,B,…
 
@@ -76,9 +76,9 @@ If cost is the binding constraint rather than latency, auto's `glm-5p3-flash` pa
 
 | Field | Provenance |
 |---|---|
-| wall ms, TTFT ms | **measured** — monotonic clock around the HTTP call / first content delta |
-| tokens in/out/cached, cache status, model served | **measured** — provider `usage` and `response.model` |
-| cost est. | **estimated** — token counts × price table verified 2026-12-15 |
+| wall ms, TTFT ms | **measured**: monotonic clock around the HTTP call / first content delta |
+| tokens in/out/cached, cache status, model served | **measured**: provider `usage` and `response.model` |
+| cost est. | **estimated**: token counts × price table verified 2026-12-15 |
 
 ## Limits of this benchmark
 
@@ -90,7 +90,7 @@ If cost is the binding constraint rather than latency, auto's `glm-5p3-flash` pa
 - The Ultra-fast pin is a premium mode: it is faster per token but priced higher. The cost column is the trade, not a footnote.
 - Provider queueing and warm-up still contribute variance; alternating order reduces but does not remove it.
 
-## Part 2 — 12-subject golden set (prompt v2)
+## Part 2: 12-subject golden set (prompt v2)
 
 Run date: **2026-12-15T15:26:57+00:00** · prompt **v2** · fingerprint `a547932cc578d382` · data mode `live`
 

@@ -136,7 +136,7 @@ async def run_arm(arm: str, lane: Lane, store: Store, nexus: NexusClient,
 
 
 def fmt_ms(value: float | None) -> str:
-    return "—" if value is None else f"{value:,.0f}"
+    return "-" if value is None else f"{value:,.0f}"
 
 
 def fmt_usd(value: float | None) -> str:
@@ -161,7 +161,7 @@ def build_report(rows: dict[str, list[dict[str, Any]]], started_at: str,
     models_b = sorted({r["model_served"] for r in b})
 
     lines: list[str] = []
-    lines.append("# Evaluation — latency A/B (synthesize lane)")
+    lines.append("# Evaluation: latency A/B (synthesize lane)")
     lines.append("")
     lines.append(f"Run date: **{started_at}** · subject `{SUBJECT}` · "
                  f"{RUNS_PER_ARM} runs per arm, alternating A,B,A,B,…")
@@ -188,7 +188,7 @@ def build_report(rows: dict[str, list[dict[str, Any]]], started_at: str,
             lines.append(
                 f"| {r['arm']} | {r['run']} | `{r['lane_requested']}` | `{r['model_served']}` | "
                 f"{r['wall_ms']:,} | {r['ttft_ms']:,} | {r['tokens_in']:,} | {r['tokens_out']:,} | "
-                f"{r['tokens_cached'] if r['tokens_cached'] is not None else '—'} | {r['cache_status']} | "
+                f"{r['tokens_cached'] if r['tokens_cached'] is not None else '-'} | {r['cache_status']} | "
                 f"{fmt_usd(r['cost_usd_est'])} | {r['total_ms']:,} | {r['claims_kept']} |")
     lines.append("")
     lines.append("Wall clock, TTFT, tokens, cache status and served model are **measured**. "
@@ -324,9 +324,9 @@ def build_report(rows: dict[str, list[dict[str, Any]]], started_at: str,
     lines.append("")
     lines.append("| Field | Provenance |")
     lines.append("|---|---|")
-    lines.append("| wall ms, TTFT ms | **measured** — monotonic clock around the HTTP call / first content delta |")
-    lines.append("| tokens in/out/cached, cache status, model served | **measured** — provider `usage` and `response.model` |")
-    lines.append("| cost est. | **estimated** — token counts × price table verified 2026-12-15 |")
+    lines.append("| wall ms, TTFT ms | **measured**: monotonic clock around the HTTP call / first content delta |")
+    lines.append("| tokens in/out/cached, cache status, model served | **measured**: provider `usage` and `response.model` |")
+    lines.append("| cost est. | **estimated**: token counts × price table verified 2026-12-15 |")
     lines.append("")
     lines.append("## Limits of this benchmark")
     lines.append("")
@@ -606,7 +606,7 @@ def build_golden_report(blob: dict[str, Any]) -> str:
     rows = blob["rows"]
     summary = blob["summary"]
     lines: list[str] = []
-    lines.append("## Part 2 — 12-subject golden set (prompt v2)")
+    lines.append("## Part 2: 12-subject golden set (prompt v2)")
     lines.append("")
     lines.append(f"Run date: **{blob['run_at']}** · prompt **{blob['prompt_version']}** · "
                  f"fingerprint `{blob['prompt_fingerprint']}` · data mode `{blob['data_mode']}`")
@@ -712,9 +712,9 @@ def build_evaluation_docs() -> str:
         "",
         "Two measurements, kept separate on purpose:",
         "",
-        "1. **Latency A/B (prompt v1, commit `37f673e`)** — the same synthesis call on the `auto` "
+        "1. **Latency A/B (prompt v1, commit `37f673e`)**: the same synthesis call on the `auto` "
         "lane versus the Ultra-fast pin, replayed over identical fixtures.",
-        "2. **12-subject golden set (prompt v2, commit `7287177`)** — live investigations across "
+        "2. **12-subject golden set (prompt v2, commit `7287177`)**: live investigations across "
         "EVM, TRON and Bitcoin, scored by the deterministic rubric.",
         "",
         "Prompt/tool version disclosure (D17): the A/B benchmark ran on the **v1** frozen prefix "
@@ -727,7 +727,7 @@ def build_evaluation_docs() -> str:
         "",
         "---",
         "",
-        "## Part 1 — Latency A/B (prompt v1)",
+        "## Part 1: Latency A/B (prompt v1)",
         "",
     ]
     return "\n".join(header) + ab_body + "\n" + build_golden_report(golden)

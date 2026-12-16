@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  :root {
+    --bg: #f4f6f9; --panel: #ffffff; --elevated: #eef2f6; --line: #d5dde7;
+    --text: #0d1520; --muted: #4d5d72; --faint: #7a8a9e; --accent: #1f6fe0;
+    --low: #0f9d6a; --amber: #b7791f; --accent-soft: #e7f0fd;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); }
+  body { width: 2560px; height: 1280px; overflow: hidden; font-family: "Inter", "Segoe UI", system-ui, sans-serif; color: var(--text); }
+  .banner { position: relative; width: 2560px; height: 1280px; padding: 92px 120px 0; background: var(--bg); }
+  .top { display: flex; align-items: center; gap: 34px; }
+  .mark {
+    width: 112px; height: 112px; border-radius: 22px; border: 2px solid var(--accent);
+    background: var(--elevated); color: var(--accent); display: grid; place-items: center;
+    font-family: "JetBrains Mono", Consolas, monospace; font-size: 44px; font-weight: 700; letter-spacing: 0.04em;
+  }
+  .wordmark { font-size: 148px; font-weight: 700; letter-spacing: 0.09em; line-height: 1; }
+  .positioning { margin-top: 40px; font-size: 46px; color: var(--muted); letter-spacing: 0.005em; }
+  .positioning b { color: var(--text); font-weight: 600; }
+  .positioning i { font-style: normal; color: var(--faint); padding: 0 14px; }
+
+  .pipeline { margin-top: 72px; display: flex; align-items: flex-start; }
+  .stage { width: 252px; }
+  .box {
+    height: 96px; border: 2px solid var(--line); border-radius: 14px; background: var(--panel);
+    display: grid; place-items: center; font-family: "JetBrains Mono", Consolas, monospace;
+    font-size: 27px; font-weight: 600; letter-spacing: 0.05em; color: var(--text);
+  }
+  .stage.lane .box { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .tag { margin-top: 12px; text-align: center; font-family: "JetBrains Mono", Consolas, monospace; font-size: 19px; color: var(--faint); }
+  .stage.lane .tag { color: var(--accent); }
+  .arrow { width: 30px; height: 96px; display: grid; place-items: center; color: var(--faint); font-family: "JetBrains Mono", Consolas, monospace; font-size: 26px; }
+
+  .log {
+    margin-top: 70px; border: 2px solid var(--line); border-radius: 18px; background: var(--panel); padding: 26px 34px 22px;
+  }
+  .log-head { display: flex; align-items: center; gap: 22px; }
+  .log-title { font-family: "JetBrains Mono", Consolas, monospace; font-size: 25px; font-weight: 700; letter-spacing: 0.12em; color: var(--accent); }
+  .log-sub { font-family: "JetBrains Mono", Consolas, monospace; font-size: 21px; letter-spacing: 0.14em; color: var(--faint); }
+  .log-stats { margin-left: auto; display: flex; align-items: center; gap: 22px; font-size: 25px; color: var(--muted); }
+  .log-stats b { color: var(--text); font-family: "JetBrains Mono", Consolas, monospace; font-weight: 600; }
+  .meter { width: 220px; height: 12px; border-radius: 6px; background: var(--elevated); overflow: hidden; }
+  .meter span { display: block; height: 100%; width: 98.2%; background: var(--accent); }
+  table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+  th {
+    text-align: left; font-family: "JetBrains Mono", Consolas, monospace; font-size: 17px; font-weight: 500;
+    letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); padding: 8px 12px; border-bottom: 2px solid var(--line);
+  }
+  td { padding: 16px 12px 8px; font-size: 27px; color: var(--text); border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td.mono { font-family: "JetBrains Mono", Consolas, monospace; font-variant-numeric: tabular-nums; }
+  td.num, th.num { text-align: right; }
+  td.model { color: var(--accent); }
+  .lane { font-family: "JetBrains Mono", Consolas, monospace; font-size: 21px; padding: 4px 12px; border-radius: 8px; border: 2px solid var(--accent); color: var(--accent); background: var(--accent-soft); }
+  .hit { font-family: "JetBrains Mono", Consolas, monospace; font-size: 21px; padding: 4px 12px; border-radius: 8px; border: 2px solid var(--low); color: var(--low); }
+
+  .stats { display: flex; gap: 24px; margin-top: 46px; }
+  .stat { flex: 1; border: 2px solid var(--line); border-radius: 16px; background: var(--panel); padding: 24px 30px; }
+  .stat b { display: block; font-family: "JetBrains Mono", Consolas, monospace; font-size: 58px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .stat span { display: block; margin-top: 8px; font-size: 25px; color: var(--muted); }
+  .stat.accent b { color: var(--accent); }
+  .foot { position: absolute; left: 120px; right: 120px; bottom: 54px; display: flex; justify-content: space-between; font-family: "JetBrains Mono", Consolas, monospace; font-size: 22px; color: var(--faint); }
+  .foot b { color: var(--muted); font-weight: 500; }
+</style>
+</head>
+<body>
+  <div class="banner">
+    <div class="top">
+      <div class="mark">AZ</div>
+      <div class="wordmark">AZIMUTH</div>
+    </div>
+
+    <div class="positioning">
+      <b>Evidence-first multi-chain investigation agent</b><i>·</i>Open models<i>·</i>Cited reports
+    </div>
+
+    <div class="pipeline">
+      <div class="stage"><div class="box">INTAKE</div><div class="tag">deterministic</div></div>
+      <div class="arrow">→</div>
+      <div class="stage"><div class="box">PREFETCH</div><div class="tag">deterministic</div></div>
+      <div class="arrow">→</div>
+      <div class="stage lane"><div class="box">PLAN</div><div class="tag">Nexus auto</div></div>
+      <div class="arrow">→</div>
+      <div class="stage"><div class="box">ACT</div><div class="tag">deterministic</div></div>
+      <div class="arrow">→</div>
+      <div class="stage"><div class="box">OBSERVE</div><div class="tag">deterministic</div></div>
+      <div class="arrow">→</div>
+      <div class="stage"><div class="box">DECIDE</div><div class="tag">rules first</div></div>
+      <div class="arrow">→</div>
+      <div class="stage lane"><div class="box">SYNTHESIZE</div><div class="tag">Nexus ultrafast</div></div>
+      <div class="arrow">→</div>
+      <div class="stage"><div class="box">VALIDATE</div><div class="tag">deterministic</div></div>
+    </div>
+
+    <div class="log">
+      <div class="log-head">
+        <span class="log-title">NEXUS AUTO</span>
+        <span class="log-sub">ROUTING LOG</span>
+        <span class="log-stats">
+          <span class="meter"><span></span></span>
+          <span><b>98.2%</b> cached input</span>
+          <span>p50 <b>1,584 ms</b></span>
+          <span>TTFT <b>581 ms</b></span>
+        </span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th>task</th><th>lane</th><th>model served</th>
+            <th class="num">in</th><th class="num">out</th><th class="num">cached</th>
+            <th class="num">latency</th><th>cache</th><th class="num">cost est.</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="mono">3</td>
+            <td>synthesize</td>
+            <td><span class="lane">ultrafast</span></td>
+            <td class="mono model">deepseek-v4p1-flash-1017-ultrafast</td>
+            <td class="mono num">7,107</td>
+            <td class="mono num">1,341</td>
+            <td class="mono num">6,978</td>
+            <td class="mono num">1,537 ms</td>
+            <td><span class="hit">hit</span></td>
+            <td class="mono num">$0.006759</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="stats">
+      <div class="stat accent"><b>49.7%</b><span>faster p50 wall clock, Ultra-fast pin</span></div>
+      <div class="stat"><b>98.2%</b><span>warm cache hit rate on the pinned lane</span></div>
+      <div class="stat"><b>1.0</b><span>fact-claim citation coverage, 12-subject set</span></div>
+      <div class="stat"><b>0.0%</b><span>false-positive rate, 4 benign subjects</span></div>
+    </div>
+
+    <div class="foot">
+      <span><b>loop.py</b> · <b>telemetry.py</b> · <b>validate.py</b> · <b>facts.py</b></span>
+      <span>github.com/Fave-X/azimuth · MIT</span>
+    </div>
+  </div>
+</body>
+</html>
