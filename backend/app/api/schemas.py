@@ -28,3 +28,9 @@ class InvestigateResponse(BaseModel):
 class AskRequest(BaseModel):
     question: str = Field(min_length=3, max_length=500)
     result_snapshot: dict[str, Any] | None = None
+
+
+class WatchRequest(BaseModel):
+    address: str = Field(min_length=10, max_length=128)
+    label: str | None = Field(default=None, max_length=80)
+    webhook_url: str | None = Field(default=None, max_length=500)

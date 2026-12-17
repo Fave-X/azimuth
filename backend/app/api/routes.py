@@ -13,12 +13,12 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
 from app.adapters.registry import registry
-from app.agent import followup, intake, loop
+from app.agent import followup, intake, loop, watch
 from app.agent.context import RunContext
 from app.agent.llm import PROMPT_FINGERPRINT
 from app.agent.prompts import PROMPT_VERSION
 from app.agent.states import Budget, utcnow
-from app.api.schemas import AskRequest, InvestigateRequest, InvestigateResponse
+from app.api.schemas import AskRequest, InvestigateRequest, InvestigateResponse, WatchRequest
 from app.api.sse import encode, hub
 from app.config import settings
 from app.enrich import labels as label_store
@@ -311,3 +311,52 @@ async def health(request: Request) -> dict[str, Any]:
 @router.get("/replay/cases")
 async def replay_cases() -> list[dict[str, Any]]:
     return DEMO_CASES
+
+
+@router.post("/watch", status_code=201)
+async def create_watch(req: WatchRequest, request: Request) -> dict[str, Any]:
+    try:
+        return await watch.register_watch(
+            request.app.state.store, req.address, req.label, req.webhook_url)
+    except watch.WatchError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+@router.get("/watch")
+async def get_watchlist(request: Request) -> dict[str, Any]:
+    store = request.app.state.store
+    return {
+        "watches": await store.list_watches(),
+        "alerts": await store.list_watch_alerts(),
+        "unread_count": await store.count_unread_alerts(),
+    }
+
+
+@router.delete("/watch/{watch_id}")
+async def remove_watch(watch_id: str, request: Request) -> dict[str, Any]:
+    deleted = await request.app.state.store.delete_watch(watch_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="unknown watch")
+    return {"deleted": True}
+
+
+@router.post("/watch/check")
+async def check_watch(request: Request, watch_id: str | None = None) -> dict[str, Any]:
+    try:
+        return await watch.check_watches(request.app.state.store, watch_id=watch_id)
+    except watch.WatchError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+@router.post("/watch/{watch_id}/test-ping")
+async def watch_test_ping(watch_id: str, request: Request) -> dict[str, Any]:
+    try:
+        return await watch.send_test_ping(request.app.state.store, watch_id)
+    except watch.WatchError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+@router.post("/watch/alerts/read")
+async def watch_alerts_read(request: Request) -> dict[str, Any]:
+    await request.app.state.store.mark_alerts_seen()
+    return {"ok": True}

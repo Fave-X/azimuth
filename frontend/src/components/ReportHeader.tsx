@@ -1,5 +1,7 @@
 import {
   AlertTriangle,
+  Bell,
+  BellRing,
   Check,
   ChevronDown,
   Clock,
@@ -9,6 +11,7 @@ import {
   FileSpreadsheet,
   FileText,
   Link2,
+  Loader2,
   Receipt,
   ShieldAlert,
   ShieldCheck,
@@ -24,6 +27,9 @@ import CoverageScore from "./CoverageScore";
 type Props = {
   result: InvestigationResult;
   shareUrl: string;
+  watching: boolean;
+  watchBusy?: boolean;
+  onWatch: () => void;
   onExportMd: () => void;
   onExportCsv: () => void;
   onExportJson: () => void;
@@ -122,6 +128,9 @@ function latestActivity(result: InvestigationResult): {
 export default function ReportHeader({
   result,
   shareUrl,
+  watching,
+  watchBusy = false,
+  onWatch,
   onExportMd,
   onExportCsv,
   onExportJson,
@@ -217,6 +226,30 @@ export default function ReportHeader({
             {linkCopied ? <Check size={14} strokeWidth={1.5} /> : <Link2 size={14} strokeWidth={1.5} />}
             {linkCopied ? "Link copied" : "Copy link"}
           </button>
+
+          {!isTx && (
+            <button
+              type="button"
+              onClick={onWatch}
+              disabled={watchBusy}
+              title={watching ? "Open watchlist" : "Watch this wallet for new transfers"}
+              className={[
+                "inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors disabled:opacity-60",
+                watching
+                  ? "border-az-safe-border bg-az-safe-soft text-az-safe hover:border-az-safe-bright"
+                  : "border-az-hairline bg-white text-az-body hover:border-az-hairline-strong hover:text-az-ink",
+              ].join(" ")}
+            >
+              {watchBusy ? (
+                <Loader2 size={14} strokeWidth={1.5} className="animate-spin" />
+              ) : watching ? (
+                <BellRing size={14} strokeWidth={1.5} />
+              ) : (
+                <Bell size={14} strokeWidth={1.5} />
+              )}
+              {watching ? "Watching" : "Watch"}
+            </button>
+          )}
 
           <div className="relative" ref={exportRef}>
             <button

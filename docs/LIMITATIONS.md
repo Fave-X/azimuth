@@ -80,7 +80,17 @@ in the product.
   Recent links that return 404 fall back to a fresh investigation for the saved subject.
 - **Render free-tier cold start.** The hosted app can take ~25–35 seconds to wake after idle.
 - **Live rate limit.** `AZIMUTH_RATE_LIMIT_PER_HOUR` defaults to 15 live requests per IP per hour
-  across investigate and follow-up (`0` disables it); replay mode is bypassed.
+  across investigate and follow-up (`0` disables it); replay mode is bypassed. Watchlist endpoints
+  and `POST /api/watch/check` are not counted against the LLM investigation limit and make zero
+  LLM calls.
+- **Wallet watchlist checks are bounded.** Each check reads recent transfers from the chain adapter,
+  emits at most the 10 newest transfers, and deduplicates alerts by `(watch_id, tx_hash)`. Browser
+  alerts poll every 60s only while the tab is open; for 24/7 pings call `POST /api/watch/check`
+  from an external cron. Watched `{address, label, webhook_url}` entries mirror to `localStorage`
+  and re-register when the Watchlist opens after a Render SQLite reset.
+- **Webhooks are HTTPS-only.** Localhost, private, loopback, link-local, and reserved targets are
+  rejected at registration and again on DNS resolution at send time. A webhook failure logs a
+  warning and does not fail the watch check.
 - **Public API rate limits** are respected with pacing and caching, but a provider outage still
   degrades coverage. Bitcoin has a Blockstream fallback because mempool.space was intermittently
   unreachable during this build.

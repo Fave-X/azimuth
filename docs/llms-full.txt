@@ -6,10 +6,10 @@ Live app   : https://azimuth-a3h5.onrender.com/ (Render free tier, ~25-35 s cold
 Static demo: https://fave-x.github.io/azimuth/ (7 recorded replay cases, no backend)
 License    : MIT, Copyright 2026 Favour Tabugbo
 Event      : Fireworks Ultra-fast Buildathon, Indie Track, open-weight only
-Commit     : 39877f4
+Build date : 2026-12-17 (wallet watchlist release)
 Stack      : FastAPI (Python 3.11+), React 18 + TypeScript + Vite 5 + Tailwind CSS v4
              + lucide-react + @xyflow/react + Chart.js, SQLite
-Tests      : 65 backend tests (pytest) + 3 frontend CSV tests (node --test),
+Tests      : 78 backend tests (pytest) + 3 frontend CSV tests (node --test),
              frontend build clean (npm run build)
 
 1. WHAT IT IS
@@ -50,17 +50,18 @@ Budgets: 8 LLM turns, 40 tool calls, 120 s soft / 180 s hard wall clock,
   chains_unavailable with reasons; absence claims on unchecked chains are
   rejected by the validator.
 
-3. PRODUCT SURFACE (commit 39877f4)
------------------------------------
+3. PRODUCT SURFACE (wallet watchlist release, 2026-12-17)
+----------------------------------------------------------
 - Report order: Overview & Proof opens with plain-English Executive Summary
   bullets and Key Transaction Details, then the newest-first Transaction &
   Transfer Ledger (current-spot USD values, Direction and Chain filters,
   Newest first / Oldest first / Largest amount sort toggle, filtered CSV
   export), then Token Summary (click a row to filter the ledger), then
   Findings & Citations with proof drawers.
-- Header: Copy link plus one Export menu (Markdown report .md, filtered ledger
-  .csv, raw data .json). Topbar shows logo, LIVE/REPLAY badge, Methodology,
-  and GitHub. Plain-English verdict meanings: Low 0-19, Elevated 20-49,
+- Header: Copy link, Watch / Watching for wallet reports, and one Export menu
+  (Markdown report .md, filtered ledger .csv, raw data .json). Topbar shows
+  logo, LIVE/REPLAY badge, Watchlist with unread coral badge, Methodology, and
+  GitHub. Plain-English verdict meanings: Low 0-19, Elevated 20-49,
   High 50-74, Critical 75-100.
 - Permalinks and resume: /i/{inv_id} SPA route on the backend and #/i/{inv_id}
   on static GitHub Pages. Reload restores a completed report from
@@ -83,10 +84,24 @@ Budgets: 8 LLM turns, 40 tool calls, 120 s soft / 180 s hard wall clock,
 - Solana SPL upgrade: up to 50 signatures and 30 transaction lookups, closed
   SPL token account capture from pre/post balance deltas, open SPL balances
   via getTokenAccountsByOwner, and DefiLlama SPL ticker and USD resolution.
+- Wallet watchlist and live ping alerts: one-click Watch on a wallet report
+  baselines last_tx_hash without emitting old alerts. Watchlist drawer adds
+  wallets by address, optional label, and optional Discord or generic HTTPS
+  webhook; includes browser notification permission, 60s auto-check toggle,
+  Check now, per-wallet Test ping, Investigate, Remove, and a newest-first
+  alert feed with UTC time, IN/OUT or TEST badge, amount and USD, counterparty,
+  explorer link, and Investigate action. POST /api/watch/check makes zero LLM
+  calls, caps alerts at 10 newest transfers per check, deduplicates by
+  (watch_id, tx_hash), and works from an external cron for 24/7 Discord pings.
+  Webhooks accept public HTTPS only and reject localhost, private, loopback,
+  link-local, and reserved targets. Watched entries mirror to localStorage and
+  re-register when Watchlist opens after a Render SQLite reset. Static GitHub
+  Pages shows a note that live alerts need the live backend.
 - Deployment: Dockerfile + render.yaml for Render/Railway; GitHub Pages static
   replay via .github/workflows/pages.yml. Live requests share a per-IP limit
   of 15 per hour by default (AZIMUTH_RATE_LIMIT_PER_HOUR, 0 disables, replay
-  mode bypassed).
+  mode bypassed). Watchlist endpoints and POST /api/watch/check are not counted
+  against the LLM investigation rate limit.
 
 4. FILE MAP (EXACT)
 -------------------
@@ -105,9 +120,9 @@ backend/run_gate.py                  acceptance gate runner
 backend/app/main.py                  FastAPI factory, lifespan, static frontend, /i/{inv_id}
 backend/app/config.py                pydantic-settings, .env loading, rate limit default
 backend/app/replay.py                recorded replay bundles (7 subjects)
-backend/app/api/routes.py            REST + SSE endpoints, demo cases, rehydration
+backend/app/api/routes.py            REST + SSE endpoints, demo cases, rehydration, watch routes
 backend/app/api/sse.py               SSE hub, buffered replay
-backend/app/api/schemas.py           request models, optional result_snapshot
+backend/app/api/schemas.py           request models, result_snapshot, WatchRequest
 backend/app/agent/loop.py            state machine driver, build_result, evidence_index
 backend/app/agent/states.py          State enum, Budget
 backend/app/agent/context.py         RunContext, Subject
@@ -127,6 +142,7 @@ backend/app/agent/llm.py             Nexus call wrapper, routing persistence
 backend/app/agent/synthesize.py      claims synthesis, extractive fallback
 backend/app/agent/validate.py        V1-V6 validator, numeric grounding
 backend/app/agent/followup.py        token-aware Q&A, running balances, rehydrate
+backend/app/agent/watch.py           watchlist baseline, checks, alerts, webhook SSRF guard, test ping
 backend/app/nexus/client.py          AsyncOpenAI wrapper, two lanes, streaming
 backend/app/nexus/policy.py          task -> lane mapping
 backend/app/nexus/telemetry.py       RoutingLogEntry, cache accounting
@@ -143,11 +159,11 @@ backend/app/adapters/links.py        explorer URLs per chain
 backend/app/enrich/labels.py         OFAC SDN, curated labels, heuristic label
 backend/app/enrich/prices.py         DefiLlama then CoinGecko, SPL ticker resolution
 backend/app/graph/builder.py         graph, timeline, flow projections
-backend/app/store/db.py              SQLite schema and queries
+backend/app/store/db.py              SQLite schema and queries, watched_wallets + watch_alerts
 backend/tests/                       test_core, test_multichain, test_enrichment,
                                      test_followup, test_txlookup, test_golden_replay,
                                      test_streaming, test_ratelimit, test_refinements,
-                                     test_rehydrate (65 tests)
+                                     test_rehydrate, test_watch (78 tests)
 backend/tests/fixtures/              recorded HTTP payloads + MANIFEST.json
 backend/tests/replay/                7 recorded result + evidence bundles
 frontend/index.html                  Vite HTML entry
@@ -169,6 +185,7 @@ frontend/src/components/FlowGraph.tsx, NodePanel.tsx money-flow graph
 frontend/src/components/Timeline.tsx Chart.js activity timeline
 frontend/src/components/EvidenceDrawer.tsx local-first proof drawer
 frontend/src/components/FollowUpBox.tsx starter chips and token-aware Q&A
+frontend/src/components/WatchlistDrawer.tsx wallet watchlist, live controls, alerts feed
 frontend/src/components/MethodologyModal.tsx in-app methodology and limitations
 frontend/src/components/RoutingLog.tsx docked Fireworks Nexus routing bar
 frontend/src/components/TxCard.tsx transaction-hash report card
@@ -180,6 +197,7 @@ frontend/src/lib/exportReport.ts     deterministic Markdown and JSON export
 frontend/src/lib/format.ts           explorer links, chain detection, formatting
 frontend/src/lib/demoCases.ts        demo case labels and ordering
 frontend/src/lib/reportMeta.ts       labels, evidence tx metadata, summary bullets
+frontend/src/lib/watchLocal.ts       localStorage watch mirror for Render restarts
 frontend/tests/csv.test.mjs          3 CSV tests (node --test)
 scripts/dev.sh, dev.ps1              one-command local startup
 scripts/build_pages.py               static GitHub Pages demo build
@@ -261,10 +279,17 @@ POST /api/investigations/{id}/ask        {question, result_snapshot?}
 GET  /api/health                         mode, adapters, key booleans, lanes, prompt_version,
                                          prompt_fingerprint, sanctions
 GET  /api/replay/cases                   demo subjects
+POST /api/watch                          {address, label?, webhook_url?} -> 201 watched wallet
+GET  /api/watch                          {watches, alerts, unread_count}
+DELETE /api/watch/{watch_id}             -> {deleted: true}
+POST /api/watch/check?watch_id=...       -> {checked, new_alerts} (zero LLM calls)
+POST /api/watch/{watch_id}/test-ping     -> {ok, webhook_sent, alert}
+POST /api/watch/alerts/read              -> {ok: true}
 GET  /i/{inv_id}                         SPA fallback for shareable report permalinks
 GET  /health                             alias for /api/health
 Live POST /api/investigate and live follow-up POST /ask share a per-IP limit of
 15 per hour by default (AZIMUTH_RATE_LIMIT_PER_HOUR; 0 disables; replay bypassed).
+Watchlist endpoints and POST /api/watch/check are not counted against that limit.
 
 10. CHAIN COVERAGE (AT BUILD TIME)
 ----------------------------------
@@ -319,7 +344,7 @@ Live:      cp .env.example .env (fill keys); ./scripts/dev.sh or ./scripts/dev.p
 Replay:    AZIMUTH_MODE=replay ./scripts/dev.sh
            PowerShell: $env:AZIMUTH_MODE="replay"; ./scripts/dev.ps1
            or: cd backend && .venv/Scripts/python.exe serve_replay.py (port 8001)
-Tests:     cd backend && .venv/Scripts/python.exe -m pytest -q     (65 passed)
+Tests:     cd backend && .venv/Scripts/python.exe -m pytest -q     (78 passed)
 CSV tests: cd frontend && node --test tests/csv.test.mjs           (3 passed)
 Build:     cd frontend && npm run build
 Static:    python scripts/build_pages.py
@@ -342,6 +367,11 @@ SQLite single writer; in-process tasks; replay bundles cover 7 subjects.
 Render free tier cold-starts in ~25-35 s and has ephemeral SQLite; View proof
 uses local evidence_index first and Ask Q&A retries with result_snapshot
 rehydration after a restart.
+Watchlist checks make zero LLM calls; at most 10 newest transfers per check,
+deduped by (watch_id, tx_hash). Browser alerts poll every 60s only while the
+tab is open; use an external cron for 24/7 pings. Webhooks are HTTPS-only and
+reject localhost/private/reserved targets. Watched entries mirror to
+localStorage and re-register when Watchlist opens after a Render reset.
 Transaction view inspects one transaction; histories require a pivot.
 Rubric is an indicator, not proof.
 

@@ -49,6 +49,35 @@ CREATE TABLE IF NOT EXISTS routing (
     payload_json TEXT NOT NULL,
     PRIMARY KEY (inv_id, turn)
 );
+CREATE TABLE IF NOT EXISTS watched_wallets (
+    id TEXT PRIMARY KEY,
+    address TEXT NOT NULL,
+    chain TEXT NOT NULL,
+    label TEXT,
+    webhook_url TEXT,
+    last_tx_hash TEXT,
+    last_tx_at TEXT,
+    last_checked_at TEXT,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS watch_alerts (
+    id TEXT PRIMARY KEY,
+    watch_id TEXT NOT NULL,
+    address TEXT NOT NULL,
+    chain TEXT NOT NULL,
+    tx_hash TEXT NOT NULL,
+    direction TEXT,
+    symbol TEXT,
+    amount TEXT,
+    usd_value TEXT,
+    counterparty TEXT,
+    timestamp TEXT,
+    explorer_url TEXT,
+    seen INTEGER DEFAULT 0,
+    created_at TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_watch_alerts_watch_tx
+    ON watch_alerts (watch_id, tx_hash);
 """
 
 
@@ -160,3 +189,128 @@ class Store:
             rows = await cur.fetchall()
         return [{"seq": r["seq"], "state": r["state"], "at": r["at"],
                  "detail": json.loads(r["detail_json"] or "{}")} for r in rows]
+
+    # ------------------------------------------------------------- watchlist
+    async def add_watch(self, watch_id: str, address: str, chain: str,
+                        label: str | None, webhook_url: str | None,
+                        last_tx_hash: str | None, last_tx_at: str | None,
+                        created_at: str) -> dict[str, Any]:
+        await self._exec(
+            "INSERT INTO watched_wallets"
+            " (id, address, chain, label, webhook_url, last_tx_hash, last_tx_at,"
+            " last_checked_at, created_at)"
+            " VALUES (?,?,?,?,?,?,?,?,?)",
+            (watch_id, address, chain, label, webhook_url, last_tx_hash, last_tx_at,
+             created_at, created_at),
+        )
+        row = await self.get_watch(watch_id)
+        assert row is not None
+        return row
+
+    async def list_watches(self) -> list[dict[str, Any]]:
+        assert self._db is not None
+        async with self._lock:
+            cur = await self._db.execute(
+                "SELECT * FROM watched_wallets ORDER BY created_at DESC, rowid DESC")
+            rows = await cur.fetchall()
+        return [dict(row) for row in rows]
+
+    async def get_watch(self, watch_id: str) -> dict[str, Any] | None:
+        assert self._db is not None
+        async with self._lock:
+            cur = await self._db.execute(
+                "SELECT * FROM watched_wallets WHERE id=?", (watch_id,))
+            row = await cur.fetchone()
+        return dict(row) if row else None
+
+    async def delete_watch(self, watch_id: str) -> bool:
+        assert self._db is not None
+        async with self._lock:
+            cur = await self._db.execute(
+                "DELETE FROM watched_wallets WHERE id=?", (watch_id,))
+            await self._db.execute(
+                "DELETE FROM watch_alerts WHERE watch_id=?", (watch_id,))
+            await self._db.commit()
+            return cur.rowcount > 0
+
+    async def update_watch_cursor(self, watch_id: str, last_tx_hash: str | None,
+                                  last_tx_at: str | None,
+                                  last_checked_at: str | None) -> None:
+        await self._exec(
+            "UPDATE watched_wallets SET last_tx_hash=?, last_tx_at=?, last_checked_at=?"
+            " WHERE id=?",
+            (last_tx_hash, last_tx_at, last_checked_at, watch_id),
+        )
+
+    async def add_watch_alert(self, alert: dict[str, Any]) -> dict[str, Any] | None:
+        """Insert an alert once per (watch_id, tx_hash); return None on duplicate."""
+        assert self._db is not None
+        async with self._lock:
+            cur = await self._db.execute(
+                "INSERT OR IGNORE INTO watch_alerts"
+                " (id, watch_id, address, chain, tx_hash, direction, symbol, amount,"
+                " usd_value, counterparty, timestamp, explorer_url, seen, created_at)"
+                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (
+                    alert["id"], alert["watch_id"], alert["address"], alert["chain"],
+                    alert["tx_hash"], alert.get("direction"), alert.get("symbol"),
+                    alert.get("amount"), alert.get("usd_value"),
+                    alert.get("counterparty"), alert.get("timestamp"),
+                    alert.get("explorer_url"), int(bool(alert.get("seen", False))),
+                    alert["created_at"],
+                ),
+            )
+            await self._db.commit()
+            inserted = cur.rowcount > 0
+        if not inserted:
+            return None
+        return await self.get_watch_alert(alert["id"])
+
+    async def get_watch_alert(self, alert_id: str) -> dict[str, Any] | None:
+        assert self._db is not None
+        async with self._lock:
+            cur = await self._db.execute(
+                "SELECT * FROM watch_alerts WHERE id=?", (alert_id,))
+            row = await cur.fetchone()
+        if row is None:
+            return None
+        data = dict(row)
+        data["seen"] = bool(data.get("seen"))
+        return data
+
+    async def list_watch_alerts(self, limit: int = 100,
+                                watch_id: str | None = None) -> list[dict[str, Any]]:
+        assert self._db is not None
+        async with self._lock:
+            if watch_id:
+                cur = await self._db.execute(
+                    "SELECT * FROM watch_alerts WHERE watch_id=?"
+                    " ORDER BY created_at DESC, rowid DESC LIMIT ?",
+                    (watch_id, limit))
+            else:
+                cur = await self._db.execute(
+                    "SELECT * FROM watch_alerts ORDER BY created_at DESC, rowid DESC LIMIT ?",
+                    (limit,))
+            rows = await cur.fetchall()
+        out = []
+        for row in rows:
+            data = dict(row)
+            data["seen"] = bool(data.get("seen"))
+            out.append(data)
+        return out
+
+    async def mark_alerts_seen(self) -> int:
+        assert self._db is not None
+        async with self._lock:
+            cur = await self._db.execute(
+                "UPDATE watch_alerts SET seen=1 WHERE seen=0")
+            await self._db.commit()
+            return cur.rowcount
+
+    async def count_unread_alerts(self) -> int:
+        assert self._db is not None
+        async with self._lock:
+            cur = await self._db.execute(
+                "SELECT COUNT(*) AS n FROM watch_alerts WHERE seen=0")
+            row = await cur.fetchone()
+        return int(row["n"]) if row else 0

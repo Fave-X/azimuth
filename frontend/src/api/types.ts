@@ -287,3 +287,49 @@ export type Health = {
   prompt_fingerprint: string;
   sanctions?: { available: boolean; fetched_at: string | null; counts: Record<string, number> };
 };
+
+export type WatchedWallet = {
+  id: string;
+  address: string;
+  chain: string;
+  label: string | null;
+  webhook_url: string | null;
+  last_tx_hash: string | null;
+  last_tx_at: string | null;
+  last_checked_at: string | null;
+  created_at: string;
+};
+
+export type WatchAlert = {
+  id: string;
+  watch_id: string;
+  address: string;
+  chain: string;
+  tx_hash: string;
+  direction: string | null;
+  symbol: string | null;
+  amount: string | null;
+  usd_value: string | null;
+  counterparty: string | null;
+  timestamp: string | null;
+  explorer_url: string | null;
+  seen: boolean;
+  created_at: string;
+};
+
+export type WatchListResponse = {
+  watches: WatchedWallet[];
+  alerts: WatchAlert[];
+  unread_count: number;
+};
+
+export type WatchCheckResponse = {
+  checked: number;
+  new_alerts: WatchAlert[];
+};
+
+export type WatchTestPingResponse = {
+  ok: boolean;
+  webhook_sent: boolean;
+  alert: WatchAlert;
+};

@@ -6,6 +6,7 @@ import {
   ArrowLeftRight,
   ArrowRight,
   ArrowUpRight,
+  Bell,
   BookOpen,
   ChevronDown,
   ExternalLink,
@@ -16,7 +17,19 @@ import {
   Waypoints,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { getDemoCases, getEvidence, getHealth, getResult, startInvestigation } from "./api/client";
+import {
+  addWatch,
+  checkWatches,
+  getDemoCases,
+  getEvidence,
+  getHealth,
+  getResult,
+  getWatchlist,
+  markWatchAlertsRead,
+  removeWatch,
+  startInvestigation,
+  testWatchPing,
+} from "./api/client";
 import { STATIC_CASES, STATIC_MODE, loadBundle, type ReplayBundle } from "./api/staticReplay";
 import type {
   Claim,
@@ -28,6 +41,8 @@ import type {
   InvestigationResult,
   RoutingEntry,
   TransferRow,
+  WatchAlert,
+  WatchedWallet,
 } from "./api/types";
 import AzimuthLogo from "./components/AzimuthLogo";
 import Breadcrumb, { type TrailEntry } from "./components/Breadcrumb";
@@ -46,11 +61,18 @@ import Timeline from "./components/Timeline";
 import TokenSummaryTable, { type SelectedFlow } from "./components/TokenSummaryTable";
 import TransactionLedger from "./components/TransactionLedger";
 import TxCard from "./components/TxCard";
+import WatchlistDrawer, { type AddWatchInput } from "./components/WatchlistDrawer";
 import { downloadTransfersCsv } from "./lib/csv";
 import { caseMeta, prepareDemoCases } from "./lib/demoCases";
 import { downloadJson, downloadMarkdown } from "./lib/exportReport";
 import { detectChain, explorerTx, fmtDateTimeParts, fmtTime, fmtUsd, shortAddr } from "./lib/format";
 import { buildEvidenceTxMeta, buildLabelMap, summaryBullets } from "./lib/reportMeta";
+import {
+  loadLocalWatches,
+  mergeLocalWatches,
+  removeLocalWatch,
+  upsertLocalWatch,
+} from "./lib/watchLocal";
 
 const STATES = ["INTAKE", "PREFETCH", "PLAN", "ACT", "OBSERVE", "DECIDE", "SYNTHESIZE", "VALIDATE"];
 
@@ -92,6 +114,35 @@ type RecentInvestigation = {
 };
 
 const RECENT_KEY = "azimuth:recent";
+
+function browserNotify(title: string, body: string, tag?: string): void {
+  if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+  try {
+    new Notification(title, { body, tag });
+  } catch {
+    /* browser notifications can be unavailable in restricted contexts */
+  }
+}
+
+function notifyWatchAlerts(alerts: WatchAlert[], watches: WatchedWallet[]): void {
+  if (alerts.length === 0) return;
+  const first = alerts[0];
+  const watch = watches.find((item) => item.id === first.watch_id);
+  const name = watch?.label || shortAddr(first.address, 6, 4);
+  const title =
+    alerts.length === 1
+      ? `Azimuth alert: ${name}`
+      : `Azimuth: ${alerts.length} new alerts for ${name}`;
+  const direction = (first.direction || "tx").toUpperCase();
+  const amount = [first.amount, first.symbol].filter(Boolean).join(" ");
+  const usd = first.usd_value ? ` ($${first.usd_value})` : "";
+  const counterparty = shortAddr(first.counterparty || "", 8, 6);
+  browserNotify(
+    title,
+    `${direction} ${amount}${usd} · ${counterparty}`,
+    `azimuth-watch-${first.id}`,
+  );
+}
 
 function loadRecentInvestigations(): RecentInvestigation[] {
   try {
@@ -254,6 +305,22 @@ export default function App() {
   const [healthSlow, setHealthSlow] = useState(false);
   const [recent, setRecent] = useState<RecentInvestigation[]>(() => loadRecentInvestigations());
   const [filteredTransfers, setFilteredTransfers] = useState<TransferRow[]>([]);
+  const [watchOpen, setWatchOpen] = useState(false);
+  const [watches, setWatches] = useState<WatchedWallet[]>([]);
+  const [watchAlerts, setWatchAlerts] = useState<WatchAlert[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [watchError, setWatchError] = useState<string | null>(null);
+  const [watchNotice, setWatchNotice] = useState<string | null>(null);
+  const [autoCheck, setAutoCheck] = useState(false);
+  const [watchChecking, setWatchChecking] = useState(false);
+  const [watchBusyAddress, setWatchBusyAddress] = useState<string | null>(null);
+  const [notificationPermission, setNotificationPermission] = useState<
+    NotificationPermission | "unsupported"
+  >(() => {
+    if (typeof Notification === "undefined") return "unsupported";
+    return Notification.permission;
+  });
+  const watchCheckInFlightRef = useRef(false);
   const traceRef = useRef<TraceItem[]>([]);
   const traceSeq = useRef(0);
   const bundleRef = useRef<ReplayBundle | null>(null);
@@ -1003,11 +1070,242 @@ export default function App() {
     [openPermalink, start],
   );
 
+  const refreshWatchlist = useCallback(async (syncLocal = false): Promise<boolean> => {
+    if (STATIC_MODE) return true;
+    try {
+      let data = await getWatchlist();
+      if (syncLocal) {
+        const local = loadLocalWatches();
+        const known = new Set(data.watches.map((item) => item.address.toLowerCase()));
+        let added = 0;
+        for (const item of local) {
+          if (known.has(item.address.toLowerCase())) continue;
+          try {
+            await addWatch(item.address, item.label, item.webhook_url);
+            added += 1;
+          } catch {
+            /* keep the rest of the local mirror syncing */
+          }
+        }
+        if (added > 0) data = await getWatchlist();
+      }
+      mergeLocalWatches(data.watches);
+      setWatches(data.watches);
+      setWatchAlerts(data.alerts);
+      setUnreadCount(data.unread_count);
+      setWatchError(null);
+      return true;
+    } catch (err) {
+      setWatchError(err instanceof Error ? err.message : String(err));
+      return false;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (STATIC_MODE) return;
+    void refreshWatchlist(false);
+  }, [refreshWatchlist]);
+
+  const openWatchlist = useCallback(() => {
+    setWatchOpen(true);
+    setWatchNotice(null);
+    void refreshWatchlist(true);
+  }, [refreshWatchlist]);
+
+  const handleAddWatch = useCallback(
+    async (input: AddWatchInput): Promise<boolean> => {
+      if (STATIC_MODE) return false;
+      setWatchError(null);
+      try {
+        const created = await addWatch(
+          input.address.trim(),
+          input.label.trim() || null,
+          input.webhook_url.trim() || null,
+        );
+        upsertLocalWatch({
+          address: created.address,
+          label: created.label,
+          webhook_url: created.webhook_url,
+        });
+        await refreshWatchlist(false);
+        setWatchNotice(`Watching ${created.label || shortAddr(created.address, 6, 4)}.`);
+        return true;
+      } catch (err) {
+        setWatchError(err instanceof Error ? err.message : String(err));
+        return false;
+      }
+    },
+    [refreshWatchlist],
+  );
+
+  const handleRemoveWatch = useCallback(
+    async (watchId: string) => {
+      if (STATIC_MODE) return;
+      setWatchError(null);
+      const target = watches.find((item) => item.id === watchId);
+      try {
+        await removeWatch(watchId);
+        if (target) removeLocalWatch(target.address);
+        await refreshWatchlist(false);
+        setWatchNotice("Wallet removed from watchlist.");
+      } catch (err) {
+        setWatchError(err instanceof Error ? err.message : String(err));
+      }
+    },
+    [refreshWatchlist, watches],
+  );
+
+  const handleCheckNow = useCallback(
+    async (watchId?: string) => {
+      if (STATIC_MODE || watchCheckInFlightRef.current) return;
+      watchCheckInFlightRef.current = true;
+      setWatchChecking(true);
+      setWatchError(null);
+      try {
+        const data = await checkWatches(watchId);
+        if (data.new_alerts.length > 0) {
+          notifyWatchAlerts(data.new_alerts, watches);
+          setWatchNotice(
+            `${data.new_alerts.length} new alert${data.new_alerts.length === 1 ? "" : "s"} found.`,
+          );
+        } else {
+          setWatchNotice(
+            watchId ? "No new transfers for this wallet." : "No new transfers found.",
+          );
+        }
+        await refreshWatchlist(false);
+      } catch (err) {
+        setWatchError(err instanceof Error ? err.message : String(err));
+      } finally {
+        watchCheckInFlightRef.current = false;
+        setWatchChecking(false);
+      }
+    },
+    [refreshWatchlist, watches],
+  );
+
+  useEffect(() => {
+    if (STATIC_MODE || !autoCheck) return undefined;
+    const timer = window.setInterval(() => {
+      void handleCheckNow();
+    }, 60000);
+    return () => window.clearInterval(timer);
+  }, [autoCheck, handleCheckNow]);
+
+  const handleTestPing = useCallback(
+    async (watchId: string) => {
+      if (STATIC_MODE) return;
+      setWatchError(null);
+      try {
+        const data = await testWatchPing(watchId);
+        const target = watches.find((item) => item.id === watchId);
+        const name = target?.label || shortAddr(target?.address ?? "", 6, 4);
+        browserNotify(
+          "[TEST ALERT] Azimuth Wallet Watch",
+          `${name}: test ping${data.webhook_sent ? " sent to webhook" : ""}`,
+          `azimuth-test-${data.alert.id}`,
+        );
+        await refreshWatchlist(false);
+        setWatchNotice(
+          data.webhook_sent
+            ? "Test alert created and sent to your webhook."
+            : "Test alert created.",
+        );
+      } catch (err) {
+        setWatchError(err instanceof Error ? err.message : String(err));
+      }
+    },
+    [refreshWatchlist, watches],
+  );
+
+  const handleMarkAlertsRead = useCallback(async () => {
+    if (STATIC_MODE) return;
+    setWatchError(null);
+    try {
+      await markWatchAlertsRead();
+      await refreshWatchlist(false);
+    } catch (err) {
+      setWatchError(err instanceof Error ? err.message : String(err));
+    }
+  }, [refreshWatchlist]);
+
+  const handleEnableNotifications = useCallback(async () => {
+    if (typeof Notification === "undefined") {
+      setNotificationPermission("unsupported");
+      return;
+    }
+    try {
+      const permission = await Notification.requestPermission();
+      setNotificationPermission(permission);
+      if (permission === "granted") {
+        browserNotify(
+          "Azimuth browser alerts enabled",
+          "New wallet alerts and test pings will appear here.",
+          "azimuth-alerts-enabled",
+        );
+      }
+    } catch {
+      setNotificationPermission("denied");
+    }
+  }, []);
+
+  const handleWatchReport = useCallback(
+    async (address: string) => {
+      if (STATIC_MODE) {
+        setWatchOpen(true);
+        return;
+      }
+      if (watches.some((item) => item.address.toLowerCase() === address.toLowerCase())) {
+        openWatchlist();
+        return;
+      }
+      setWatchBusyAddress(address);
+      setWatchError(null);
+      try {
+        const created = await addWatch(address, null, null);
+        upsertLocalWatch({
+          address: created.address,
+          label: created.label,
+          webhook_url: created.webhook_url,
+        });
+        await refreshWatchlist(false);
+        setWatchNotice(`Watching ${shortAddr(created.address, 6, 4)}.`);
+      } catch (err) {
+        setWatchError(err instanceof Error ? err.message : String(err));
+        setWatchOpen(true);
+      } finally {
+        setWatchBusyAddress(null);
+      }
+    },
+    [openWatchlist, refreshWatchlist, watches],
+  );
+
+  const handleToggleAutoCheck = useCallback((value: boolean) => {
+    setAutoCheck(value);
+    if (value) {
+      setWatchNotice("Auto-check enabled: polling every 60s while this tab is open.");
+    }
+  }, []);
+
+  const handleWatchInvestigate = useCallback(
+    (address: string) => {
+      setWatchOpen(false);
+      void start(address);
+    },
+    [start],
+  );
+
   const shareUrl = invId
     ? shareUrlForInv(invId)
     : typeof window !== "undefined"
       ? window.location.href
       : "";
+
+  const isWatched = result
+    ? watches.some(
+        (item) => item.address.toLowerCase() === result.subject.address.toLowerCase(),
+      )
+    : false;
 
   useEffect(() => {
     setFilteredTransfers(result?.transfers ?? []);
@@ -1073,6 +1371,21 @@ export default function App() {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={openWatchlist}
+              aria-label="Open wallet watchlist"
+              title="Wallet watchlist"
+              className="relative inline-flex h-9 items-center gap-1.5 rounded-xl border border-az-hairline bg-white px-2.5 text-xs font-semibold text-az-body transition-colors hover:border-az-hairline-strong hover:text-az-ink"
+            >
+              <Bell size={15} strokeWidth={1.5} />
+              <span className="hidden sm:inline">Watchlist</span>
+              {unreadCount > 0 && (
+                <span className="ml-0.5 inline-flex min-w-[18px] items-center justify-center rounded-full border border-az-coral-border bg-az-coral-soft px-1.5 py-0.5 text-[10px] font-semibold leading-none text-az-coral tabular-nums">
+                  {unreadCount > 99 ? "99+" : unreadCount}
+                </span>
+              )}
+            </button>
             <button
               type="button"
               onClick={() => setMethodologyOpen(true)}
@@ -1364,6 +1677,9 @@ export default function App() {
                   <ReportHeader
                     result={result}
                     shareUrl={shareUrl}
+                    watching={isWatched}
+                    watchBusy={watchBusyAddress === result.subject.address}
+                    onWatch={() => void handleWatchReport(result.subject.address)}
                     onExportMd={() => downloadMarkdown(result)}
                     onExportCsv={() =>
                       downloadTransfersCsv(filteredTransfers, result.subject.address)
@@ -1743,6 +2059,28 @@ export default function App() {
         onClose={() => setMethodologyOpen(false)}
         promptVersion={promptVersion}
         promptFingerprint={promptFingerprint}
+      />
+
+      <WatchlistDrawer
+        open={watchOpen}
+        onClose={() => setWatchOpen(false)}
+        staticMode={STATIC_MODE}
+        watches={watches}
+        alerts={watchAlerts}
+        unreadCount={unreadCount}
+        error={watchError}
+        notice={watchNotice}
+        autoCheck={autoCheck}
+        checking={watchChecking}
+        notificationPermission={notificationPermission}
+        onAdd={handleAddWatch}
+        onRemove={handleRemoveWatch}
+        onCheck={handleCheckNow}
+        onTestPing={handleTestPing}
+        onMarkRead={handleMarkAlertsRead}
+        onInvestigate={handleWatchInvestigate}
+        onToggleAutoCheck={handleToggleAutoCheck}
+        onEnableNotifications={handleEnableNotifications}
       />
     </div>
   );

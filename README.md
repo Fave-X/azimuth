@@ -27,6 +27,7 @@
 | Two Nexus lanes: `auto` for planning and follow-ups, the Ultra-fast router pinned for query generation and synthesis. | [`backend/app/nexus/policy.py`](backend/app/nexus/policy.py), [`backend/app/nexus/client.py`](backend/app/nexus/client.py) |
 | Queries TRON, EVM (Ethereum, Arbitrum, Polygon, Avalanche, Optimism), Bitcoin, and Solana. Chains that cannot be reached are reported as gaps, never as clean. | [`backend/app/adapters/`](backend/app/adapters), [`backend/app/agent/prefetch.py`](backend/app/agent/prefetch.py) |
 | Deterministic risk rubric (R1 to R8) with separate confidence labels. No model output feeds the score. | [`backend/app/agent/risk.py`](backend/app/agent/risk.py) |
+| Wallet watchlist: one-click Watch from any wallet report, 60s browser polling, OS browser notifications, HTTPS-only Discord or generic webhooks, and localStorage mirroring for Render restarts. | [`backend/app/agent/watch.py`](backend/app/agent/watch.py), [`frontend/src/components/WatchlistDrawer.tsx`](frontend/src/components/WatchlistDrawer.tsx) |
 | 12-subject golden set: 12/12 completed, fact-claim citation coverage 1.0, group match 11/12, false-positive rate 0.0 on four benign subjects, 13.2 s p50, $0.257 total estimated cost. | [`docs/EVALUATION.md`](docs/EVALUATION.md), [`docs/golden_eval_runs.json`](docs/golden_eval_runs.json) |
 | Latency A/B on identical fixtures: the Ultra-fast pin cut p50 wall clock by 49.7% and TTFT by 73.3%, at 1.5x estimated cost and 98.2% warm-cache input. | [`docs/EVALUATION.md`](docs/EVALUATION.md), [`docs/eval_runs.json`](docs/eval_runs.json) |
 
@@ -92,7 +93,7 @@ Python owns chain detection, HTTP, pagination, retries, normalisation, arithmeti
 | Backend | Python 3.11+, FastAPI, httpx, openai, pydantic-settings, aiosqlite |
 | Frontend | React 18, TypeScript, Vite 5, Tailwind CSS v4, lucide-react, @xyflow/react, Chart.js |
 | Storage | SQLite, single writer |
-| Tests | 65 backend tests (`pytest`) + 3 frontend CSV tests (`node --test`) |
+| Tests | 78 backend tests (`pytest`) + 3 frontend CSV tests (`node --test`) |
 | Deployment | `Dockerfile` + `render.yaml` for Render/Railway; GitHub Pages static replay via `.github/workflows/pages.yml` |
 
 ## Speed benchmarks & golden-set evaluation
@@ -158,6 +159,8 @@ Files: [`backend/app/adapters/`](backend/app/adapters), [`backend/app/adapters/r
 
 **Permalinks, resume, recent runs, and recovery.** `/i/{inv_id}` SPA permalinks plus `Copy link` share a report; reload restores a completed report through `GET /api/investigations/{id}` and resumes a running report through SSE. Recent investigations persist in `localStorage`, and a recent link that returns 404 after a Render restart falls back to a fresh live investigation for the saved subject. The docked `Powered by Fireworks Nexus` routing bar logs every call, and the in-app Methodology & Limitations modal shows the rubric, validator, provenance, prompt version, and prompt fingerprint. `result.evidence_index` stores full proof fields so the evidence drawer resolves locally first and calls `GET /evidence/{id}` only as fallback. Files: [`frontend/src/App.tsx`](frontend/src/App.tsx), [`frontend/src/components/MethodologyModal.tsx`](frontend/src/components/MethodologyModal.tsx), [`frontend/src/components/RoutingLog.tsx`](frontend/src/components/RoutingLog.tsx), [`backend/app/agent/loop.py`](backend/app/agent/loop.py), [`backend/app/api/routes.py`](backend/app/api/routes.py).
 
+**Wallet watchlist and live ping alerts.** Click Watch on any wallet report to baseline the wallet's latest transfer without emitting old alerts. The Watchlist drawer adds wallets by address, optional label, and optional Discord or generic HTTPS webhook; supports browser notifications, a 60s auto-check toggle, Check now, per-wallet Test ping, Investigate, and Remove; and lists newest alerts with UTC time, IN/OUT or TEST badge, amount and USD value, counterparty, explorer link, and Investigate action. `POST /api/watch/check` makes zero LLM calls, caps new alerts at 10 newest transfers per check, deduplicates by `(watch_id, tx_hash)`, and works from an external cron for 24/7 Discord pings. Webhooks allow public HTTPS URLs only and reject localhost, private, loopback, link-local, and reserved targets. Watched `{address, label, webhook_url}` entries mirror to `localStorage` and re-register when the Watchlist opens after a Render SQLite reset. Files: [`backend/app/agent/watch.py`](backend/app/agent/watch.py), [`backend/app/store/db.py`](backend/app/store/db.py), [`frontend/src/components/WatchlistDrawer.tsx`](frontend/src/components/WatchlistDrawer.tsx), [`frontend/src/lib/watchLocal.ts`](frontend/src/lib/watchLocal.ts).
+
 **Transaction-hash intake.** A 64-hex hash (with or without `0x`) resolves across the configured EVM chains or probes TRON, then Bitcoin, then THORChain. A resolved transaction shows sender, recipient, value, block, time, explorer link, and one-click pivots to investigate either address. A miss returns `partial` with the chains attempted and reasons. Files: [`backend/app/agent/txlookup.py`](backend/app/agent/txlookup.py), [`frontend/src/components/TxCard.tsx`](frontend/src/components/TxCard.tsx).
 
 **Zero-key replay.** 7 recorded replay bundles (Case 1 EVM, Case 1 BTC, Case 2A, Case 2A collector, Case 2B, Binance 14, Bybit TRON) serve the full report and recorded routing log with no network calls and no Fireworks key. Any other subject returns HTTP 409 rather than inventing a result. File: [`backend/app/replay.py`](backend/app/replay.py).
@@ -197,21 +200,21 @@ Indie Track, open-weight only.
 | Criterion | How Azimuth addresses it | Evidence |
 |---|---|---|
 | User value (40%) | A drain victim or independent analyst gets a cited first-pass report in about 13 seconds at p50 for about 2 cents, with one-click Markdown, filtered CSV, and JSON export plus a counterparty pivot that keeps context. | [Worked example](#worked-example), [`docs/DEMO_CASES.md`](docs/DEMO_CASES.md), [`frontend/src/lib/exportReport.ts`](frontend/src/lib/exportReport.ts), [`frontend/src/lib/csv.ts`](frontend/src/lib/csv.ts) |
-| Technical execution (30%) | Full agent loop with budgets and graceful degradation, deterministic fact sheet and rubric, validator gate, SQLite evidence store, 11 adapters across five chain families, 65 backend tests + 3 frontend CSV tests. | [`backend/app/agent/loop.py`](backend/app/agent/loop.py), [`backend/app/agent/validate.py`](backend/app/agent/validate.py), [`backend/tests/`](backend/tests), [`frontend/tests/csv.test.mjs`](frontend/tests/csv.test.mjs) |
-| Presentation and demo (25%) | Forensic workbench UI with live trace, docked routing log, flow graph, timeline, evidence drawer, token-aware follow-up Q&A, permalinks, methodology modal, and zero-key replay for judges. | [`frontend/src/App.tsx`](frontend/src/App.tsx), [`frontend/src/components/RoutingLog.tsx`](frontend/src/components/RoutingLog.tsx), [`docs/DEMO_CASES.md`](docs/DEMO_CASES.md) |
+| Technical execution (30%) | Full agent loop with budgets and graceful degradation, deterministic fact sheet and rubric, validator gate, SQLite evidence store, wallet watchlist with webhook SSRF guard, 11 adapters across five chain families, 78 backend tests + 3 frontend CSV tests. | [`backend/app/agent/loop.py`](backend/app/agent/loop.py), [`backend/app/agent/validate.py`](backend/app/agent/validate.py), [`backend/app/agent/watch.py`](backend/app/agent/watch.py), [`backend/tests/`](backend/tests), [`frontend/tests/csv.test.mjs`](frontend/tests/csv.test.mjs) |
+| Presentation and demo (25%) | Forensic workbench UI with live trace, docked routing log, flow graph, timeline, evidence drawer, token-aware follow-up Q&A, watchlist alerts, permalinks, methodology modal, and zero-key replay for judges. | [`frontend/src/App.tsx`](frontend/src/App.tsx), [`frontend/src/components/RoutingLog.tsx`](frontend/src/components/RoutingLog.tsx), [`frontend/src/components/WatchlistDrawer.tsx`](frontend/src/components/WatchlistDrawer.tsx), [`docs/DEMO_CASES.md`](docs/DEMO_CASES.md) |
 | Documentation (5%) | Generated evaluation tables, sourced demo cases, honest limitations, single-file AI reference. | [`docs/EVALUATION.md`](docs/EVALUATION.md), [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md), [`docs/llms-full.txt`](docs/llms-full.txt) |
 | Open-weight Nexus requirement | Runtime inference uses Nexus Auto with open-weight-only routing: `auto` for planning and follow-ups, the DeepSeek V4.1 Flash 1017 Ultra-fast router for query generation and synthesis. Every served model is logged. | [`backend/app/nexus/policy.py`](backend/app/nexus/policy.py), [`backend/app/nexus/telemetry.py`](backend/app/nexus/telemetry.py), [`docs/EVALUATION.md`](docs/EVALUATION.md) |
 
 ## Code map
 
 ```
-backend/app/agent/      loop, fact sheet, rubric, validator, synthesis, follow-up, tx lookup
+backend/app/agent/      loop, fact sheet, rubric, validator, synthesis, follow-up, tx lookup, wallet watch
 backend/app/adapters/   TronGrid, Etherscan V2, Routescan, Blockscout, mempool/Blockstream, Solana, Midgard
 backend/app/nexus/      two lanes, routing telemetry, pricing table
 backend/app/enrich/     OFAC SDN, curated labels, DefiLlama and CoinGecko pricing
-backend/app/store/      SQLite: investigations, steps, evidence, claims, routing
-backend/tests/          65 backend tests, 7 replay bundles, recorded fixtures
-frontend/src/           workbench UI: report, ledger, token summary, graph, timeline, follow-up, export, routing log
+backend/app/store/      SQLite: investigations, steps, evidence, claims, routing, watched_wallets, watch_alerts
+backend/tests/          78 backend tests, 7 replay bundles, recorded fixtures
+frontend/src/           workbench UI: report, ledger, token summary, graph, timeline, follow-up, watchlist, export, routing log
 frontend/tests/         3 CSV tests (csv.test.mjs)
 docs/                   ARCHITECTURE, DEMO_CASES, EVALUATION, LIMITATIONS, llms-full.txt
 scripts/                dev, build_pages, record_fixtures, run_eval, gate_http, e2e_2b
@@ -279,7 +282,7 @@ Any subject without a recorded bundle returns HTTP 409 in replay mode.
 **Checks.**
 
 ```bash
-cd backend && .venv/Scripts/python.exe -m pytest -q      # 65 passed
+cd backend && .venv/Scripts/python.exe -m pytest -q      # 78 passed
 cd frontend && node --test tests/csv.test.mjs            # 3 passed
 cd frontend && npm run build                              # TypeScript and Vite build
 python scripts/build_pages.py                             # static GitHub Pages demo
@@ -299,6 +302,7 @@ TRM Labs Co-Case Agent (March 2026) and Chainalysis Chain (March and November 20
 - USD values are current spot prices, never historical. Missing prices stay `None`.
 - Azimuth does not identify people, groups, or countries, and does not assert intent.
 - Storage is single-writer SQLite with in-process tasks. Replay bundles cover 7 subjects. On Render free tier the disk is ephemeral and cold starts can take ~25–35 seconds; `View proof` resolves from the report's local `evidence_index` first, and Ask Q&A retries once with `result_snapshot` to rehydrate after a restart. A transaction view inspects one transaction and does not fetch either address history until you pivot.
+- Wallet watchlist checks make zero LLM calls. Browser alerts poll every 60s only while the tab is open; for 24/7 pings call `POST /api/watch/check` from an external cron. Webhooks accept public HTTPS URLs only and reject localhost, private, loopback, link-local, and reserved targets. Watched wallets mirror to `localStorage` and re-register when the Watchlist opens after a Render SQLite reset.
 - The rubric is an indicator, not proof. A single mixer exit scores 15, below the elevated threshold.
 
 The full list, including data freshness and evaluation caveats, is in [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md).
