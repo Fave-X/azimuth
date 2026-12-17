@@ -696,6 +696,64 @@ def _append_followup(result: dict[str, Any], question: str, answer: str,
     })
 
 
+async def rehydrate(store: Store, inv_id: str, snapshot: Any) -> None:
+    """Restore an investigation and its evidence from a frontend result snapshot.
+
+    Used when a Render restart wiped the ephemeral SQLite database while a
+    browser still holds the report in memory.
+    """
+    if not isinstance(snapshot, dict):
+        raise ValueError("result_snapshot must be an object")
+    subject = snapshot.get("subject")
+    if not isinstance(subject, dict) or not subject.get("address"):
+        raise ValueError("result_snapshot is missing subject.address")
+    result = dict(snapshot)
+    result["investigation_id"] = inv_id
+    created_at = str(result.get("created_at") or utcnow())
+    status = str(result.get("status") or "done")
+    address = str(subject["address"])
+    chain = str(subject.get("chain") or "unknown")
+
+    await store.create_investigation(inv_id, address, chain, created_at)
+
+    evidence_index = result.get("evidence_index") or {}
+    if isinstance(evidence_index, dict):
+        for key, entry in evidence_index.items():
+            if not isinstance(entry, dict):
+                continue
+            payload = dict(entry)
+            evidence_id = str(payload.get("evidence_id") or key or "")
+            if not evidence_id:
+                continue
+            payload["evidence_id"] = evidence_id
+            payload.setdefault("kind", "unknown")
+            payload.setdefault("chain", chain)
+            payload.setdefault("subject", address)
+            payload.setdefault("tx_hash", None)
+            payload.setdefault("block", None)
+            payload.setdefault("observed_at", created_at)
+            payload.setdefault("source_name", "result_snapshot")
+            payload.setdefault("source_url", "")
+            payload.setdefault("query", {})
+            payload.setdefault("payload_sha256", "")
+            payload.setdefault("summary", "")
+            await store.save_evidence(inv_id, evidence_id, payload)
+
+    for claim in result.get("claims") or []:
+        if isinstance(claim, dict) and claim.get("claim_id"):
+            await store.save_claim(inv_id, str(claim["claim_id"]), claim)
+    for entry in result.get("routing_log") or []:
+        if not isinstance(entry, dict):
+            continue
+        try:
+            turn = int(entry.get("turn") or 0)
+        except (TypeError, ValueError):
+            turn = 0
+        await store.save_routing(inv_id, turn, entry)
+
+    await store.save_result(inv_id, result, status, utcnow())
+
+
 async def answer(store: Store, inv_id: str, question: str, nexus: Any) -> dict[str, Any]:
     row = await store.get_investigation(inv_id)
     if row is None or row.get("result") is None:

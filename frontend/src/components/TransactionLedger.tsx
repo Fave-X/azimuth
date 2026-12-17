@@ -24,6 +24,7 @@ type Props = {
   onEvidence: (evidenceId: string) => void;
   onInvestigate: (address: string) => void;
   labels: Record<string, CounterpartyLabel>;
+  onFilteredRowsChange?: (rows: TransferRow[]) => void;
 };
 
 type SortMode = "newest" | "oldest" | "largest";
@@ -63,6 +64,7 @@ export default function TransactionLedger({
   onEvidence,
   onInvestigate,
   labels,
+  onFilteredRowsChange,
 }: Props) {
   const [query, setQuery] = useState("");
   const [visibleCount, setVisibleCount] = useState(25);
@@ -150,6 +152,10 @@ export default function TransactionLedger({
   useEffect(() => {
     setVisibleCount(25);
   }, [normalizedQuery, selectedFlow?.chain, selectedFlow?.symbol, sortMode, directionFilter, chainFilter]);
+
+  useEffect(() => {
+    onFilteredRowsChange?.(filtered);
+  }, [filtered, onFilteredRowsChange]);
 
   const visibleRows = filtered.slice(0, visibleCount);
   const remaining = filtered.length - visibleRows.length;

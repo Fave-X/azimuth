@@ -4,6 +4,8 @@ import { useEffect } from "react";
 type Props = {
   open: boolean;
   onClose: () => void;
+  promptVersion?: string;
+  promptFingerprint?: string;
 };
 
 const RUBRIC = [
@@ -51,7 +53,12 @@ const LIMITATIONS = [
   "Azimuth reports observable behaviour and never attributes identity, group, country, or intent.",
 ];
 
-export default function MethodologyModal({ open, onClose }: Props) {
+export default function MethodologyModal({
+  open,
+  onClose,
+  promptVersion,
+  promptFingerprint,
+}: Props) {
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (event: KeyboardEvent) => {
@@ -98,6 +105,20 @@ export default function MethodologyModal({ open, onClose }: Props) {
         </header>
 
         <div className="max-h-[75vh] space-y-7 overflow-y-auto px-5 py-6 sm:px-6">
+          {(promptVersion || promptFingerprint) && (
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-az-hairline bg-az-subtle px-3.5 py-2.5 text-xs text-az-body">
+              <span className="font-semibold text-az-ink">Prompt</span>
+              <span className="rounded-md border border-az-indigo/15 bg-az-indigo-soft px-2 py-0.5 font-mono text-[11px] font-semibold text-az-indigo-tint">
+                {promptVersion ?? "v2"}
+              </span>
+              <span className="text-az-muted">·</span>
+              <span className="font-semibold text-az-ink">Fingerprint</span>
+              <span className="break-all font-mono text-[11px] text-az-body">
+                {promptFingerprint ?? "unknown"}
+              </span>
+            </div>
+          )}
+
           <section>
             <h3 className="inline-flex items-center gap-2 text-sm font-semibold text-az-ink">
               <ShieldCheck size={16} strokeWidth={1.5} className="text-az-indigo" />

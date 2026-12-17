@@ -51,7 +51,7 @@ Case 2A, the November 2026 TRON drain: [`TXPryvpXUqruHnx4hbgXrDYKN8wTkfMq73`](do
 3. The report returns 12 cited claims and 0 dropped claims. Verdict: **elevated 40**, confidence `confirmed`, fired signals R2 (drain pattern, +30) and R4 (dormancy break, +10), coverage `tron`.
 4. The lead finding: 601,751.597 USDT, 100% of the USDT balance, left in transaction `0cd0f9f1a5526f222f74fd3c50879e260b78b2c61c90bb5bbe58d5a753ad618b` at `2026-11-07T17:02:27Z` to `TJCY7r7shYmy3yWncGB9MvwWa8QS6du2C5`. Fifteen seconds later 766.498831 TRX followed to the same counterparty, after 1,183.4 days of dormancy.
 5. Click the counterparty node in the flow graph. The panel shows the full address, label, class, explorer link, and **Investigate this address**. Pivoting appends `TJCY7r…2C5` to the trail (`TXPryv…Mq73 → TJCY7r…2C5`); clicking the first crumb restores the cached report without refetching.
-6. **Export .md** produces a Markdown incident report with the verdict, rubric inputs, every claim with `[ev_####]` explorer links, the largest-flows table, coverage gaps, the routing log, and provenance.
+6. **Export ▾** offers a Markdown incident report (verdict, rubric inputs, every claim with `[ev_####]` explorer links, largest flows, coverage gaps, routing log, provenance), the filtered ledger as CSV, and the raw JSON result.
 
 Measured in the golden run: 12/12 claims kept, 3 LLM turns, 7,680 ms wall clock, $0.021992 estimated cost ([`docs/EVALUATION.md`](docs/EVALUATION.md)). The same subject is one of seven recorded replay bundles, so the whole walkthrough also runs with no API key.
 
@@ -89,7 +89,7 @@ Python owns chain detection, HTTP, pagination, retries, normalisation, arithmeti
 | Backend | Python 3.11+, FastAPI, httpx, openai, pydantic-settings, aiosqlite |
 | Frontend | React 18, TypeScript, Vite 5, @xyflow/react, Chart.js |
 | Storage | SQLite, single writer |
-| Tests | 51 backend tests (`pytest`), frontend build via `npm run build` |
+| Tests | 65 backend tests (`pytest`), frontend build via `npm run build` |
 
 ## Speed benchmarks & golden-set evaluation
 
@@ -191,7 +191,7 @@ Indie Track, open-weight only.
 | Criterion | How Azimuth addresses it | Evidence |
 |---|---|---|
 | User value (40%) | A drain victim or independent analyst gets a cited first-pass report in about 13 seconds at p50 for about 2 cents, with a one-click Markdown incident export and a counterparty pivot that keeps context. | [Worked example](#worked-example), [`docs/DEMO_CASES.md`](docs/DEMO_CASES.md), [`frontend/src/lib/exportReport.ts`](frontend/src/lib/exportReport.ts) |
-| Technical execution (30%) | Full agent loop with budgets and graceful degradation, deterministic fact sheet and rubric, validator gate, SQLite evidence store, 11 adapters across five chain families, 51 tests. | [`backend/app/agent/loop.py`](backend/app/agent/loop.py), [`backend/app/agent/validate.py`](backend/app/agent/validate.py), [`backend/tests/`](backend/tests) |
+| Technical execution (30%) | Full agent loop with budgets and graceful degradation, deterministic fact sheet and rubric, validator gate, SQLite evidence store, 11 adapters across five chain families, 65 tests. | [`backend/app/agent/loop.py`](backend/app/agent/loop.py), [`backend/app/agent/validate.py`](backend/app/agent/validate.py), [`backend/tests/`](backend/tests) |
 | Presentation and demo (25%) | Forensic workbench UI with live trace, docked routing log, flow graph, timeline, evidence drawer, follow-up Q&A, and zero-key replay for judges. | [`frontend/src/App.tsx`](frontend/src/App.tsx), [`frontend/src/components/RoutingLog.tsx`](frontend/src/components/RoutingLog.tsx), [`docs/DEMO_CASES.md`](docs/DEMO_CASES.md) |
 | Documentation (5%) | Generated evaluation tables, sourced demo cases, honest limitations, single-file AI reference. | [`docs/EVALUATION.md`](docs/EVALUATION.md), [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md), [`docs/llms-full.txt`](docs/llms-full.txt) |
 | Open-weight Nexus requirement | Runtime inference uses Nexus Auto with open-weight-only routing: `auto` for planning and follow-ups, the DeepSeek V4.1 Flash 1017 Ultra-fast router for query generation and synthesis. Every served model is logged. | [`backend/app/nexus/policy.py`](backend/app/nexus/policy.py), [`backend/app/nexus/telemetry.py`](backend/app/nexus/telemetry.py), [`docs/EVALUATION.md`](docs/EVALUATION.md) |
@@ -204,7 +204,7 @@ backend/app/adapters/   TronGrid, Etherscan V2, Routescan, Blockscout, mempool/B
 backend/app/nexus/      two lanes, routing telemetry, pricing table
 backend/app/enrich/     OFAC SDN, curated labels, DefiLlama and CoinGecko pricing
 backend/app/store/      SQLite: investigations, steps, evidence, claims, routing
-backend/tests/          51 tests, replay bundles, recorded fixtures
+backend/tests/          65 tests, replay bundles, recorded fixtures
 frontend/src/           workbench UI: report, graph, timeline, follow-up, export, routing log
 docs/                   ARCHITECTURE, DEMO_CASES, EVALUATION, LIMITATIONS, llms-full.txt
 scripts/                dev, record_fixtures, run_eval, gate_http, e2e_2b
@@ -268,7 +268,7 @@ Any subject without a recorded bundle returns HTTP 409 in replay mode.
 **Checks.**
 
 ```bash
-cd backend && .venv/Scripts/python.exe -m pytest -q      # 63 tests
+cd backend && .venv/Scripts/python.exe -m pytest -q      # 65 tests
 cd frontend && npm run build                              # TypeScript and Vite build
 python scripts/build_pages.py                             # static GitHub Pages demo
 ```

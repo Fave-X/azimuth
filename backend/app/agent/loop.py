@@ -202,6 +202,9 @@ def build_result(ctx: RunContext, summary: str) -> dict[str, Any]:
     referenced: set[str] = set()
     for claim in ctx.claims:
         referenced.update(claim.get("evidence_ids") or [])
+    for transfer in transfers:
+        if transfer.evidence_id:
+            referenced.add(transfer.evidence_id)
     for flow in flows:
         if flow.get("evidence_id"):
             referenced.add(flow["evidence_id"])
@@ -210,8 +213,20 @@ def build_result(ctx: RunContext, summary: str) -> dict[str, Any]:
     if ctx.tx_info and ctx.tx_info.get("evidence_id"):
         referenced.add(ctx.tx_info["evidence_id"])
     evidence_index = {
-        eid: {"kind": ev.kind, "chain": ev.chain,
-              "tx_hash": ev.tx_hash, "source_url": ev.source_url, "summary": ev.summary}
+        eid: {
+            "evidence_id": eid,
+            "kind": ev.kind,
+            "chain": ev.chain,
+            "subject": ev.subject,
+            "source_name": ev.source_name,
+            "source_url": ev.source_url,
+            "observed_at": ev.observed_at,
+            "tx_hash": ev.tx_hash,
+            "block": ev.block,
+            "payload_sha256": ev.payload_sha256,
+            "summary": ev.summary,
+            "query": ev.query,
+        }
         for eid, ev in ctx.evidence.items() if eid in referenced
     }
 

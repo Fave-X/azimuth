@@ -1,6 +1,7 @@
 import { AlertTriangle, ArrowRight, Loader2, MessageCircle, Send, Sparkles } from "lucide-react";
 import { useMemo, useState } from "react";
-import type { Claim, FollowUpResponse, InvestigationResult, RoutingEntry } from "../api/types";
+import { askFollowUp } from "../api/client";
+import type { Claim, InvestigationResult, RoutingEntry } from "../api/types";
 
 type Turn = {
   question: string;
@@ -52,14 +53,7 @@ export default function FollowUpBox({ invId, result, onEvidence, onRouting }: Pr
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(`/api/investigations/${invId}/ask`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: trimmed }),
-      });
-      const body = await response.json();
-      if (!response.ok) throw new Error(body.detail ?? `${response.status}`);
-      const data = body as FollowUpResponse;
+      const data = await askFollowUp(invId, trimmed, result ?? null);
       setTurns((prev) => [
         ...prev,
         {

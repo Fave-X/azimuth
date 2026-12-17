@@ -1,10 +1,13 @@
 import {
   AlertTriangle,
   Check,
+  ChevronDown,
   Clock,
   Download,
   FileCheck,
   FileJson,
+  FileSpreadsheet,
+  FileText,
   Link2,
   Receipt,
   ShieldAlert,
@@ -12,46 +15,31 @@ import {
   Timer,
   Wallet,
 } from "lucide-react";
-import { useState } from "react";
-import type { FactSheetFlow, InvestigationResult } from "../api/types";
+import { useEffect, useRef, useState } from "react";
+import type { InvestigationResult } from "../api/types";
 import { fmtAmount, fmtCost, fmtDateTimeParts, fmtMs, fmtTime } from "../lib/format";
 import CopyButton from "./CopyButton";
 import CoverageScore from "./CoverageScore";
-import TokenSummaryTable, { type SelectedFlow } from "./TokenSummaryTable";
 
 type Props = {
   result: InvestigationResult;
-  selectedFlow: SelectedFlow | null;
   shareUrl: string;
-  onSelectFlow: (flow: FactSheetFlow) => void;
   onExportMd: () => void;
+  onExportCsv: () => void;
   onExportJson: () => void;
 };
-
-function summaryBullets(summary: string): string[] {
-  const trimmed = summary.trim();
-  if (!trimmed) return [];
-  let parts = trimmed
-    .split(/(?<=[.!?])\s+(?=[A-Z0-9$])/)
-    .map((part) => part.trim())
-    .filter(Boolean);
-  if (parts.length > 4) {
-    parts = [...parts.slice(0, 3), parts.slice(3).join(" ")];
-  }
-  if (parts.length < 3) {
-    const clauses = trimmed
-      .split(/;\s+/)
-      .map((part) => part.trim())
-      .filter(Boolean);
-    if (clauses.length >= 3) parts = clauses.slice(0, 4);
-  }
-  return parts;
-}
 
 type BandStyle = {
   pill: string;
   icon: typeof ShieldCheck;
   label: string;
+};
+
+const BAND_MEANING: Record<InvestigationResult["verdict"]["band"], string> = {
+  low: "Low (0–19): No strong warning signs",
+  elevated: "Elevated (20–49): Warning signs worth reviewing",
+  high: "High (50–74): Multiple strong risk signals",
+  critical: "Critical (75–100): Severe combined risk signals",
 };
 
 function bandStyle(band: InvestigationResult["verdict"]["band"]): BandStyle {
@@ -133,14 +121,33 @@ function latestActivity(result: InvestigationResult): {
 
 export default function ReportHeader({
   result,
-  selectedFlow,
   shareUrl,
-  onSelectFlow,
   onExportMd,
+  onExportCsv,
   onExportJson,
 }: Props) {
   const [linkCopied, setLinkCopied] = useState(false);
-  const bullets = summaryBullets(result.summary);
+  const [exportOpen, setExportOpen] = useState(false);
+  const exportRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!exportOpen) return undefined;
+    const onPointerDown = (event: MouseEvent) => {
+      if (exportRef.current && !exportRef.current.contains(event.target as Node)) {
+        setExportOpen(false);
+      }
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setExportOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [exportOpen]);
+
   const copyLink = async () => {
     let copied = false;
     try {
@@ -166,6 +173,7 @@ export default function ReportHeader({
       window.setTimeout(() => setLinkCopied(false), 1600);
     }
   };
+
   const band = bandStyle(result.verdict.band);
   const BandIcon = band.icon;
   const isTx = result.subject.kind === "tx";
@@ -209,22 +217,68 @@ export default function ReportHeader({
             {linkCopied ? <Check size={14} strokeWidth={1.5} /> : <Link2 size={14} strokeWidth={1.5} />}
             {linkCopied ? "Link copied" : "Copy link"}
           </button>
-          <button
-            type="button"
-            onClick={onExportMd}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-az-hairline bg-white px-3 py-2 text-xs font-semibold text-az-body transition-colors hover:border-az-hairline-strong hover:text-az-ink"
-          >
-            <Download size={14} strokeWidth={1.5} />
-            Export .md
-          </button>
-          <button
-            type="button"
-            onClick={onExportJson}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-az-hairline bg-white px-3 py-2 text-xs font-semibold text-az-body transition-colors hover:border-az-hairline-strong hover:text-az-ink"
-          >
-            <FileJson size={14} strokeWidth={1.5} />
-            JSON
-          </button>
+
+          <div className="relative" ref={exportRef}>
+            <button
+              type="button"
+              onClick={() => setExportOpen((value) => !value)}
+              aria-haspopup="menu"
+              aria-expanded={exportOpen}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-az-hairline bg-white px-3 py-2 text-xs font-semibold text-az-body transition-colors hover:border-az-hairline-strong hover:text-az-ink"
+            >
+              <Download size={14} strokeWidth={1.5} />
+              Export
+              <ChevronDown
+                size={14}
+                strokeWidth={1.5}
+                className={`transition-transform ${exportOpen ? "rotate-180" : ""}`}
+              />
+            </button>
+            {exportOpen && (
+              <div
+                role="menu"
+                aria-label="Export report"
+                className="absolute right-0 z-30 mt-2 w-56 rounded-xl border border-az-hairline bg-white p-1.5 shadow-lg"
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setExportOpen(false);
+                    onExportMd();
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-az-body transition-colors hover:bg-az-subtle hover:text-az-ink"
+                >
+                  <FileText size={14} strokeWidth={1.5} className="text-az-indigo" />
+                  Markdown report (.md)
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setExportOpen(false);
+                    onExportCsv();
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-az-body transition-colors hover:bg-az-subtle hover:text-az-ink"
+                >
+                  <FileSpreadsheet size={14} strokeWidth={1.5} className="text-az-indigo" />
+                  Filtered ledger (.csv)
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setExportOpen(false);
+                    onExportJson();
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-az-body transition-colors hover:bg-az-subtle hover:text-az-ink"
+                >
+                  <FileJson size={14} strokeWidth={1.5} className="text-az-indigo" />
+                  Raw data (.json)
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -251,6 +305,7 @@ export default function ReportHeader({
           </span>
         )}
       </div>
+      <p className="mt-2 text-xs leading-relaxed text-az-body">{BAND_MEANING[result.verdict.band]}</p>
 
       <div className="mt-4 flex flex-wrap items-center gap-2.5 rounded-xl border border-az-hairline bg-az-subtle px-3.5 py-3">
         <span className="text-xs font-medium text-az-muted">Subject</span>
@@ -277,24 +332,6 @@ export default function ReportHeader({
           </span>
         </div>
       )}
-
-      <section className="mt-6">
-        <h2 className="text-sm font-semibold text-az-ink">Executive summary</h2>
-        <ul className="mt-2 space-y-2">
-          {bullets.map((bullet, index) => (
-            <li key={`${index}-${bullet.slice(0, 24)}`} className="flex gap-2.5 text-[15px] leading-7 text-az-body">
-              <span className="mt-[11px] h-1.5 w-1.5 shrink-0 rounded-full bg-az-indigo" aria-hidden="true" />
-              <span className="min-w-0 break-anywhere">{bullet}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <TokenSummaryTable
-        flows={result.fact_sheet?.flows ?? []}
-        selectedFlow={selectedFlow}
-        onSelectFlow={onSelectFlow}
-      />
 
       <div className="mt-6 grid gap-3 sm:grid-cols-3">
         <div className="rounded-xl border border-az-hairline bg-az-subtle p-4">

@@ -8,11 +8,9 @@ import {
   ArrowUpRight,
   BookOpen,
   ChevronDown,
-  Download,
   ExternalLink,
   FileText,
   History,
-  Info,
   Loader2,
   MessageCircle,
   Waypoints,
@@ -29,6 +27,7 @@ import type {
   Health,
   InvestigationResult,
   RoutingEntry,
+  TransferRow,
 } from "./api/types";
 import AzimuthLogo from "./components/AzimuthLogo";
 import Breadcrumb, { type TrailEntry } from "./components/Breadcrumb";
@@ -36,6 +35,7 @@ import ClaimsPanel from "./components/ClaimsPanel";
 import EvidenceDrawer from "./components/EvidenceDrawer";
 import FlowGraph from "./components/FlowGraph";
 import FollowUpBox from "./components/FollowUpBox";
+import KeyTransactionDetails from "./components/KeyTransactionDetails";
 import LiveTrace, { type TraceItem } from "./components/LiveTrace";
 import MethodologyModal from "./components/MethodologyModal";
 import NodePanel from "./components/NodePanel";
@@ -43,13 +43,14 @@ import ReportHeader from "./components/ReportHeader";
 import RoutingLog from "./components/RoutingLog";
 import SearchBar from "./components/SearchBar";
 import Timeline from "./components/Timeline";
-import type { SelectedFlow } from "./components/TokenSummaryTable";
+import TokenSummaryTable, { type SelectedFlow } from "./components/TokenSummaryTable";
 import TransactionLedger from "./components/TransactionLedger";
 import TxCard from "./components/TxCard";
+import { downloadTransfersCsv } from "./lib/csv";
 import { caseMeta, prepareDemoCases } from "./lib/demoCases";
 import { downloadJson, downloadMarkdown } from "./lib/exportReport";
 import { detectChain, explorerTx, fmtDateTimeParts, fmtTime, fmtUsd, shortAddr } from "./lib/format";
-import { buildEvidenceTxMeta, buildLabelMap } from "./lib/reportMeta";
+import { buildEvidenceTxMeta, buildLabelMap, summaryBullets } from "./lib/reportMeta";
 
 const STATES = ["INTAKE", "PREFETCH", "PLAN", "ACT", "OBSERVE", "DECIDE", "SYNTHESIZE", "VALIDATE"];
 
@@ -252,6 +253,7 @@ export default function App() {
   const [methodologyOpen, setMethodologyOpen] = useState(false);
   const [healthSlow, setHealthSlow] = useState(false);
   const [recent, setRecent] = useState<RecentInvestigation[]>(() => loadRecentInvestigations());
+  const [filteredTransfers, setFilteredTransfers] = useState<TransferRow[]>([]);
   const traceRef = useRef<TraceItem[]>([]);
   const traceSeq = useRef(0);
   const bundleRef = useRef<ReplayBundle | null>(null);
@@ -597,11 +599,11 @@ export default function App() {
   );
 
   const start = useCallback(
-    async (address: string) => {
+    async (address: string, options?: { pushHistory?: boolean }) => {
       const target = address.trim();
+      const shouldPush = options?.pushHistory !== false;
       const current = currentSnapshotRef.current;
       const currentIndex = historyIndexRef.current;
-      if (current) pagesRef.current[currentIndex] = current;
       const nextTrail = [
         ...(current?.trail ?? []),
         {
@@ -611,7 +613,6 @@ export default function App() {
           result: null,
         },
       ];
-      const nextIndex = currentIndex + 1;
       const nextSnapshot: HistorySnapshot = {
         subject: target,
         inputValue: target,
@@ -623,10 +624,16 @@ export default function App() {
         trail: nextTrail,
         selectedFlow: null,
       };
-      pagesRef.current = [...pagesRef.current.slice(0, nextIndex), nextSnapshot];
-      historyIndexRef.current = nextIndex;
-      setHistoryIndex(nextIndex);
-      pushHistoryState(nextIndex);
+      if (shouldPush) {
+        if (current) pagesRef.current[currentIndex] = current;
+        const nextIndex = currentIndex + 1;
+        pagesRef.current = [...pagesRef.current.slice(0, nextIndex), nextSnapshot];
+        historyIndexRef.current = nextIndex;
+        setHistoryIndex(nextIndex);
+        pushHistoryState(nextIndex);
+      } else {
+        pagesRef.current[currentIndex] = nextSnapshot;
+      }
 
       const runId = reset();
       setSubject(target);
@@ -678,7 +685,11 @@ export default function App() {
   );
 
   const openPermalink = useCallback(
-    async (invId: string, mode: "initial" | "push" | "replace" | "none" = "none") => {
+    async (
+      invId: string,
+      mode: "initial" | "push" | "replace" | "none" = "none",
+      fallbackSubject?: string,
+    ) => {
       if (mode === "push") {
         const current = currentSnapshotRef.current;
         const currentIndex = historyIndexRef.current;
@@ -800,11 +811,17 @@ export default function App() {
         attachStream(invId, runId);
       } catch (err) {
         if (runId !== runSeq.current) return;
+        const status = (err as Error & { status?: number }).status;
+        if (status === 404 && fallbackSubject) {
+          setError(null);
+          void start(fallbackSubject, { pushHistory: false });
+          return;
+        }
         setPhase("error");
         setError(err instanceof Error ? err.message : String(err));
       }
     },
-    [attachStream, pushHistoryState, replaceHistoryState, reset],
+    [attachStream, pushHistoryState, replaceHistoryState, reset, start],
   );
 
   openPermalinkRef.current = openPermalink;
@@ -818,6 +835,36 @@ export default function App() {
   const openEvidence = useCallback(
     async (evidenceId: string) => {
       if (!invId) return;
+      const local = result?.evidence_index?.[evidenceId];
+      if (
+        local &&
+        local.evidence_id &&
+        local.kind &&
+        local.chain &&
+        local.summary &&
+        local.payload_sha256 &&
+        local.source_name &&
+        local.source_url &&
+        local.observed_at
+      ) {
+        setEvLoading(false);
+        setEvError(null);
+        setEvidence({
+          evidence_id: local.evidence_id,
+          kind: local.kind,
+          chain: local.chain,
+          subject: local.subject ?? result?.subject.address ?? "",
+          tx_hash: local.tx_hash ?? null,
+          block: local.block ?? null,
+          observed_at: local.observed_at,
+          source_name: local.source_name,
+          source_url: local.source_url,
+          query: local.query ?? {},
+          payload_sha256: local.payload_sha256,
+          summary: local.summary,
+        });
+        return;
+      }
       if (STATIC_MODE) {
         const found =
           bundleRef.current?.evidence.find((item) => item.evidence_id === evidenceId) ?? null;
@@ -836,7 +883,7 @@ export default function App() {
         setEvLoading(false);
       }
     },
-    [invId],
+    [invId, result],
   );
 
   const closeEvidence = useCallback(() => {
@@ -951,7 +998,7 @@ export default function App() {
         void start(item.subject);
         return;
       }
-      void openPermalink(item.inv_id, "push");
+      void openPermalink(item.inv_id, "push", item.subject);
     },
     [openPermalink, start],
   );
@@ -961,6 +1008,10 @@ export default function App() {
     : typeof window !== "undefined"
       ? window.location.href
       : "";
+
+  useEffect(() => {
+    setFilteredTransfers(result?.transfers ?? []);
+  }, [result]);
 
   const entries = result?.routing_log ?? routing;
   const claims = result?.claims ?? liveClaims;
@@ -1019,13 +1070,6 @@ export default function App() {
               <span className="h-1.5 w-1.5 rounded-full bg-current" />
               {isReplay ? "REPLAY" : "LIVE"}
             </span>
-            <span
-              title={`Prompt fingerprint: ${promptFingerprint}`}
-              className="hidden cursor-default items-center gap-1 rounded-full border border-az-hairline bg-white px-2.5 py-1 font-mono text-[11px] text-az-muted sm:inline-flex"
-            >
-              <Info size={12} strokeWidth={1.5} />
-              prompt {promptVersion}
-            </span>
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
@@ -1049,17 +1093,6 @@ export default function App() {
             >
               <GitHubMark size={16} />
             </a>
-            {result && (
-              <button
-                type="button"
-                onClick={() => downloadMarkdown(result)}
-                aria-label="Export report"
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-az-hairline bg-white px-3 text-xs font-semibold text-az-body transition-colors hover:border-az-hairline-strong hover:text-az-ink"
-              >
-                <Download size={14} strokeWidth={1.5} className="text-az-indigo" />
-                <span className="hidden sm:inline">Export report</span>
-              </button>
-            )}
           </div>
         </div>
       </header>
@@ -1330,10 +1363,11 @@ export default function App() {
                 <article className="mx-auto w-full max-w-5xl overflow-hidden rounded-2xl border border-az-hairline bg-white shadow-sm">
                   <ReportHeader
                     result={result}
-                    selectedFlow={selectedFlow}
                     shareUrl={shareUrl}
-                    onSelectFlow={handleSelectFlow}
                     onExportMd={() => downloadMarkdown(result)}
+                    onExportCsv={() =>
+                      downloadTransfersCsv(filteredTransfers, result.subject.address)
+                    }
                     onExportJson={() => downloadJson(result)}
                   />
 
@@ -1402,6 +1436,28 @@ export default function App() {
                           </div>
                         )}
 
+                        <section aria-label="Executive summary">
+                          <h2 className="text-sm font-semibold text-az-ink">Executive summary</h2>
+                          <ul className="mt-2 space-y-2">
+                            {summaryBullets(result.summary).map((bullet, index) => (
+                              <li
+                                key={`${index}-${bullet.slice(0, 24)}`}
+                                className="flex gap-2.5 text-[15px] leading-7 text-az-body"
+                              >
+                                <span
+                                  className="mt-[11px] h-1.5 w-1.5 shrink-0 rounded-full bg-az-indigo"
+                                  aria-hidden="true"
+                                />
+                                <span>{bullet}</span>
+                              </li>
+                            ))}
+                          </ul>
+                          <KeyTransactionDetails
+                            result={result}
+                            onInvestigate={(address) => void start(address)}
+                          />
+                        </section>
+
                         <TransactionLedger
                           transfers={result.transfers}
                           fallbackFlows={result.flows}
@@ -1411,11 +1467,20 @@ export default function App() {
                           onEvidence={openEvidence}
                           onInvestigate={(address) => void start(address)}
                           labels={counterpartyLabels}
+                          onFilteredRowsChange={setFilteredTransfers}
+                        />
+
+                        <TokenSummaryTable
+                          flows={result.fact_sheet?.flows ?? []}
+                          selectedFlow={selectedFlow}
+                          onSelectFlow={handleSelectFlow}
                         />
 
                         <section>
                           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                            <h3 className="text-base font-semibold text-az-ink">Findings</h3>
+                            <h3 className="text-base font-semibold text-az-ink">
+                              Findings &amp; citations
+                            </h3>
                             <span className="text-xs text-az-muted">
                               {claims.length} cited finding{claims.length === 1 ? "" : "s"}
                             </span>
@@ -1658,7 +1723,13 @@ export default function App() {
         </>
       )}
 
-      <RoutingLog entries={entries} metrics={result?.metrics} live={phase === "running"} />
+      <RoutingLog
+        entries={entries}
+        metrics={result?.metrics}
+        live={phase === "running"}
+        promptVersion={promptVersion}
+        promptFingerprint={promptFingerprint}
+      />
 
       <EvidenceDrawer
         evidence={evidence}
@@ -1667,7 +1738,12 @@ export default function App() {
         onClose={closeEvidence}
       />
 
-      <MethodologyModal open={methodologyOpen} onClose={() => setMethodologyOpen(false)} />
+      <MethodologyModal
+        open={methodologyOpen}
+        onClose={() => setMethodologyOpen(false)}
+        promptVersion={promptVersion}
+        promptFingerprint={promptFingerprint}
+      />
     </div>
   );
 }

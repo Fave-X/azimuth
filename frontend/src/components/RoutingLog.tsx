@@ -7,6 +7,8 @@ type Props = {
   entries: RoutingEntry[];
   metrics?: Metrics | null;
   live: boolean;
+  promptVersion?: string;
+  promptFingerprint?: string;
 };
 
 const shortModel = (model: string) => model.split("/").pop() ?? model;
@@ -17,8 +19,50 @@ function laneClass(lane: string): string {
   return "border-az-hairline bg-white text-az-body";
 }
 
-export default function RoutingLog({ entries, metrics, live }: Props) {
+export default function RoutingLog({
+  entries,
+  metrics,
+  live,
+  promptVersion,
+  promptFingerprint,
+}: Props) {
   const [expanded, setExpanded] = useState(false);
+
+  if (entries.length === 0) {
+    return (
+      <section
+        className="sticky bottom-0 z-30 border-t border-az-hairline bg-white/95 backdrop-blur"
+        aria-live="polite"
+        aria-label="Fireworks Nexus routing"
+      >
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-3 text-xs text-az-body sm:px-6">
+          <span className="inline-flex items-center gap-1.5 font-semibold text-az-ink">
+            <Sparkles size={14} strokeWidth={1.5} className="text-az-indigo" />
+            Powered by Fireworks Nexus
+            <span
+              title="Two-lane routing: plan and followup use the auto lane; query_gen and synthesize use the ultrafast pin. Ultra-fast is faster at a higher token price."
+              aria-label="Two-lane routing: plan and followup use the auto lane; query_gen and synthesize use the ultrafast pin."
+              className="inline-flex cursor-help items-center text-az-muted hover:text-az-indigo"
+            >
+              <Info size={13} strokeWidth={1.5} />
+            </span>
+          </span>
+          <span className="text-az-hairline-strong" aria-hidden="true">·</span>
+          <span>
+            {live
+              ? "Waiting for the first routing turn…"
+              : "Live model routing appears here when you run an investigation"}
+          </span>
+          {live && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-az-safe-border bg-az-safe-soft px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-az-safe">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-az-safe-bright" />
+              live
+            </span>
+          )}
+        </div>
+      </section>
+    );
+  }
 
   const reported = entries.filter((entry) => entry.tokens_cached !== null && entry.tokens_in > 0);
   const cachedRatio =
@@ -108,8 +152,8 @@ export default function RoutingLog({ entries, metrics, live }: Props) {
                 Routing turns will appear here as soon as the investigation starts.
               </p>
             ) : (
-              <div className="mx-auto max-w-6xl overflow-x-auto px-4 pb-3 pt-2 sm:px-6">
-                <div className="max-h-64 overflow-y-auto rounded-xl border border-az-hairline bg-white">
+              <div className="mx-auto max-w-6xl px-4 pb-3 pt-2 sm:px-6">
+                <div className="max-h-64 overflow-x-auto overflow-y-auto rounded-xl border border-az-hairline bg-white">
                   <table className="w-full min-w-[820px] border-collapse text-left text-xs">
                     <thead className="sticky top-0 z-10 bg-az-subtle text-[11px] text-az-muted">
                       <tr>
@@ -200,6 +244,11 @@ export default function RoutingLog({ entries, metrics, live }: Props) {
                       .filter((entry) => entry.error)
                       .map((entry) => `turn ${entry.turn} ${entry.error}`)
                       .join("; ")}
+                  </p>
+                )}
+                {(promptVersion || promptFingerprint) && (
+                  <p className="mt-2 font-mono text-[11px] text-az-muted">
+                    Prompt {promptVersion ?? "v2"} · fingerprint {promptFingerprint ?? "unknown"}
                   </p>
                 )}
               </div>

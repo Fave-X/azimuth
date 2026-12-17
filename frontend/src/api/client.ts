@@ -1,4 +1,4 @@
-import type { DemoCase, Evidence, Health, InvestigationResult } from "./types";
+import type { DemoCase, Evidence, FollowUpResponse, Health, InvestigationResult } from "./types";
 
 async function json<T>(response: Response): Promise<T> {
   if (!response.ok) {
@@ -9,7 +9,9 @@ async function json<T>(response: Response): Promise<T> {
     } catch {
       /* keep the status text */
     }
-    throw new Error(detail);
+    const error = new Error(detail) as Error & { status?: number };
+    error.status = response.status;
+    throw error;
   }
   return (await response.json()) as T;
 }
@@ -41,4 +43,27 @@ export async function getHealth() {
 export async function getDemoCases() {
   const response = await fetch("/api/replay/cases");
   return json<DemoCase[]>(response);
+}
+
+export async function askFollowUp(
+  invId: string,
+  question: string,
+  resultSnapshot?: InvestigationResult | null,
+): Promise<FollowUpResponse> {
+  const send = (withSnapshot: boolean) =>
+    fetch(`/api/investigations/${invId}/ask`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(
+        withSnapshot
+          ? { question, result_snapshot: resultSnapshot }
+          : { question },
+      ),
+    });
+
+  let response = await send(false);
+  if (response.status === 404 && resultSnapshot) {
+    response = await send(true);
+  }
+  return json<FollowUpResponse>(response);
 }

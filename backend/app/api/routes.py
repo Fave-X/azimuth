@@ -272,7 +272,12 @@ async def get_evidence(inv_id: str, evidence_id: str, request: Request) -> dict[
 async def ask(inv_id: str, req: AskRequest, request: Request) -> dict[str, Any]:
     store = request.app.state.store
     if await store.get_investigation(inv_id) is None:
-        raise HTTPException(status_code=404, detail="unknown investigation")
+        if req.result_snapshot is None:
+            raise HTTPException(status_code=404, detail="unknown investigation")
+        try:
+            await followup.rehydrate(store, inv_id, req.result_snapshot)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
     nexus = request.app.state.nexus
     if getattr(nexus, "enabled", False):
         _enforce_live_rate_limit(request)

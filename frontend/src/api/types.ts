@@ -174,11 +174,18 @@ export type Pivot = {
 };
 
 export type EvidenceIndexEntry = {
+  evidence_id?: string;
   kind: string;
   chain: string;
-  tx_hash: string | null;
+  subject?: string;
+  source_name?: string;
   source_url: string;
+  observed_at?: string;
+  tx_hash: string | null;
+  block?: number | null;
+  payload_sha256?: string;
   summary: string;
+  query?: Record<string, unknown>;
 };
 
 export type Metrics = {

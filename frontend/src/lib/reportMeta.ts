@@ -98,3 +98,23 @@ export function counterpartyAddress(transfer: Pick<TransferRow, "direction" | "f
   if (transfer.direction === "in") return transfer.from_addr || transfer.to_addr;
   return transfer.to_addr || transfer.from_addr;
 }
+
+export function summaryBullets(summary: string): string[] {
+  const trimmed = summary.trim();
+  if (!trimmed) return [];
+  let parts = trimmed
+    .split(/(?<=[.!?])\s+(?=[A-Z0-9$])/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (parts.length > 4) {
+    parts = [...parts.slice(0, 3), parts.slice(3).join(" ")];
+  }
+  if (parts.length < 3) {
+    const clauses = trimmed
+      .split(/;\s+/)
+      .map((part) => part.trim())
+      .filter(Boolean);
+    if (clauses.length >= 3) parts = clauses.slice(0, 4);
+  }
+  return parts;
+}
