@@ -15,7 +15,10 @@ in the product.
 - **DOGE, Litecoin, Bitcoin Cash and XRP are not integrated.** THORChain can move value on them;
   they are listed in `coverage.chains_unavailable` with reason `adapter_not_supported`.
 - **Solana is best effort.** The public RPC rate-limits and sometimes times out; the adapter
-  degrades. Counterparties are derived from balance deltas, not parsed instructions, so the graph
+  degrades. It reads up to 50 signatures, inspects up to 30 transactions, captures closed SPL token
+  accounts from pre/post token balance deltas, reads open SPL balances through
+  `getTokenAccountsByOwner`, and resolves SPL tickers and USD values through DefiLlama where
+  available. Counterparties are derived from balance deltas, not parsed instructions, so the graph
   is shallow and outflows show `multiple-accounts` rather than a resolved recipient.
 
 ## Balances and values
@@ -26,16 +29,17 @@ in the product.
 - **USD values are current spot prices** (DefiLlama, CoinGecko fallback), tagged
   `usd_basis="current"`. They are not historical values at transaction time. A missing price stays
   `None`, never zero.
-- **Token symbols come from the chain.** Spam tokens can carry misleading names; the report shows
-  what the chain says and does not endorse it.
+- **Token symbols come from the chain.** Solana SPL symbols start as mint prefixes and are replaced
+  with the DefiLlama ticker when a quote resolves. Spam tokens can carry misleading names; the
+  report shows what the chain says and does not endorse it.
 
 ## Data quality and freshness
 
 - **TRON approvals are heuristic**, decoded from `approve`/`increaseAllowance` selectors. They are
   marked heuristic, and no claim depends on their completeness.
 - **EVM approvals** come from `Approval` logs where the provider serves them.
-- **Transfers are capped** (500 per EVM chain, 200 for TRON, 25 per Bitcoin page, 12 Solana
-  transaction lookups). Truncation is reported, never hidden.
+- **Transfers are capped** (500 per EVM chain, 200 for TRON, 25 per Bitcoin page, 30 Solana
+  transaction lookups out of 50 signatures). Truncation is reported, never hidden.
 - **Sanctions screening is exact-address matching** against the OFAC SDN list, cached for 24 hours.
   It is an address match, not a compliance determination. If the list cannot be loaded, screening
   is reported unavailable; the tool never says an address is not sanctioned.
@@ -68,11 +72,19 @@ in the product.
 
 - **SQLite with a single writer connection.** One process, one investigation writer; the dev server
   is not a multi-tenant deployment.
-- **In-process background tasks.** A server restart loses in-flight runs; completed results persist.
+- **In-process background tasks.** A server restart loses in-flight runs; completed results persist
+  on disk. On Render free tier the disk is ephemeral, so a restart or redeploy can clear stored
+  investigations and evidence. `View proof` resolves locally from the report's `evidence_index`
+  first and calls `GET /evidence/{id}` only as fallback; Ask Q&A retries once with
+  `result_snapshot` so the backend can rehydrate the investigation and evidence before answering.
+  Recent links that return 404 fall back to a fresh investigation for the saved subject.
+- **Render free-tier cold start.** The hosted app can take ~25–35 seconds to wake after idle.
+- **Live rate limit.** `AZIMUTH_RATE_LIMIT_PER_HOUR` defaults to 15 live requests per IP per hour
+  across investigate and follow-up (`0` disables it); replay mode is bypassed.
 - **Public API rate limits** are respected with pacing and caching, but a provider outage still
   degrades coverage. Bitcoin has a Blockstream fallback because mempool.space was intermittently
   unreachable during this build.
-- **Replay bundles cover seven demo subjects.** Any other subject in zero-key replay returns 409 by
+- **Replay bundles cover 7 demo subjects.** Any other subject in zero-key replay returns 409 by
   design; data replay raises `FixtureMiss` on an unrecorded query.
 - **Transaction views inspect one transaction.** A tx-hash investigation resolves the hash, reports
   sender, recipient and value, and offers pivots; it does not fetch either address's history until

@@ -4,24 +4,26 @@
 <meta charset="utf-8">
 <style>
   :root {
-    --bg: #f4f6f9; --panel: #ffffff; --elevated: #eef2f6; --line: #d5dde7;
-    --text: #0d1520; --muted: #4d5d72; --faint: #7a8a9e; --accent: #1f6fe0;
-    --low: #0f9d6a; --amber: #b7791f; --accent-soft: #e7f0fd;
+    --bg: #FAFBFF; --panel: #FFFFFF; --elevated: #F3F4FA; --line: #E4E7F2;
+    --text: #111827; --body: #334155; --muted: #6B7280; --faint: #6B7280;
+    --accent: #4F46E5; --accent-strong: #4338CA; --accent-soft: #EEF2FF;
+    --coral: #BE123C; --coral-bright: #F43F5E; --coral-soft: #FFF1F2; --coral-border: #FECDD3;
+    --low: #059669; --low-soft: #ECFDF5; --low-border: #A7F3D0;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; background: var(--bg); }
   body { width: 2560px; height: 1280px; overflow: hidden; font-family: "Inter", "Segoe UI", system-ui, sans-serif; color: var(--text); }
-  .banner { position: relative; width: 2560px; height: 1280px; padding: 92px 120px 0; background: var(--bg); }
-  .top { display: flex; align-items: center; gap: 34px; }
-  .mark {
-    width: 112px; height: 112px; border-radius: 22px; border: 2px solid var(--accent);
-    background: var(--elevated); color: var(--accent); display: grid; place-items: center;
-    font-family: "JetBrains Mono", Consolas, monospace; font-size: 44px; font-weight: 700; letter-spacing: 0.04em;
+  .banner { position: relative; width: 2560px; height: 1280px; padding: 92px 120px 0; background: var(--bg); overflow: hidden; }
+  .banner::before {
+    content: ""; position: absolute; inset: 0 0 auto 0; height: 10px;
+    background: linear-gradient(90deg, var(--accent) 0%, var(--accent) 72%, var(--coral-bright) 100%);
   }
+  .top { display: flex; align-items: center; gap: 34px; }
+  .mark { width: 112px; height: 112px; display: block; filter: drop-shadow(0 8px 18px rgba(79, 70, 229, 0.18)); }
   .wordmark { font-size: 148px; font-weight: 700; letter-spacing: 0.09em; line-height: 1; }
   .positioning { margin-top: 40px; font-size: 46px; color: var(--muted); letter-spacing: 0.005em; }
   .positioning b { color: var(--text); font-weight: 600; }
-  .positioning i { font-style: normal; color: var(--faint); padding: 0 14px; }
+  .positioning i { font-style: normal; color: var(--coral-bright); padding: 0 14px; }
 
   .pipeline { margin-top: 72px; display: flex; align-items: flex-start; }
   .stage { width: 252px; }
@@ -30,17 +32,18 @@
     display: grid; place-items: center; font-family: "JetBrains Mono", Consolas, monospace;
     font-size: 27px; font-weight: 600; letter-spacing: 0.05em; color: var(--text);
   }
-  .stage.lane .box { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .stage.lane .box { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); }
   .tag { margin-top: 12px; text-align: center; font-family: "JetBrains Mono", Consolas, monospace; font-size: 19px; color: var(--faint); }
-  .stage.lane .tag { color: var(--accent); }
+  .stage.lane .tag { color: var(--accent-strong); }
   .arrow { width: 30px; height: 96px; display: grid; place-items: center; color: var(--faint); font-family: "JetBrains Mono", Consolas, monospace; font-size: 26px; }
 
   .log {
-    margin-top: 70px; border: 2px solid var(--line); border-radius: 18px; background: var(--panel); padding: 26px 34px 22px;
+    margin-top: 70px; border: 2px solid var(--line); border-left: 6px solid var(--accent); border-radius: 18px; background: var(--panel); padding: 26px 34px 22px;
+    box-shadow: 0 10px 28px rgba(17, 24, 39, 0.05);
   }
   .log-head { display: flex; align-items: center; gap: 22px; }
-  .log-title { font-family: "JetBrains Mono", Consolas, monospace; font-size: 25px; font-weight: 700; letter-spacing: 0.12em; color: var(--accent); }
-  .log-sub { font-family: "JetBrains Mono", Consolas, monospace; font-size: 21px; letter-spacing: 0.14em; color: var(--faint); }
+  .log-title { font-family: "JetBrains Mono", Consolas, monospace; font-size: 25px; font-weight: 700; letter-spacing: 0.08em; color: var(--accent); }
+  .log-sub { font-family: "JetBrains Mono", Consolas, monospace; font-size: 21px; letter-spacing: 0.12em; color: var(--faint); }
   .log-stats { margin-left: auto; display: flex; align-items: center; gap: 22px; font-size: 25px; color: var(--muted); }
   .log-stats b { color: var(--text); font-family: "JetBrains Mono", Consolas, monospace; font-weight: 600; }
   .meter { width: 220px; height: 12px; border-radius: 6px; background: var(--elevated); overflow: hidden; }
@@ -53,23 +56,36 @@
   td { padding: 16px 12px 8px; font-size: 27px; color: var(--text); border-bottom: 1px solid var(--line); white-space: nowrap; }
   td.mono { font-family: "JetBrains Mono", Consolas, monospace; font-variant-numeric: tabular-nums; }
   td.num, th.num { text-align: right; }
-  td.model { color: var(--accent); }
-  .lane { font-family: "JetBrains Mono", Consolas, monospace; font-size: 21px; padding: 4px 12px; border-radius: 8px; border: 2px solid var(--accent); color: var(--accent); background: var(--accent-soft); }
-  .hit { font-family: "JetBrains Mono", Consolas, monospace; font-size: 21px; padding: 4px 12px; border-radius: 8px; border: 2px solid var(--low); color: var(--low); }
+  td.model { color: var(--accent-strong); }
+  .lane { font-family: "JetBrains Mono", Consolas, monospace; font-size: 21px; padding: 4px 12px; border-radius: 8px; border: 2px solid var(--accent); color: var(--accent-strong); background: var(--accent-soft); }
+  .hit { font-family: "JetBrains Mono", Consolas, monospace; font-size: 21px; padding: 4px 12px; border-radius: 8px; border: 2px solid var(--low-border); color: var(--low); background: var(--low-soft); }
 
   .stats { display: flex; gap: 24px; margin-top: 46px; }
   .stat { flex: 1; border: 2px solid var(--line); border-radius: 16px; background: var(--panel); padding: 24px 30px; }
   .stat b { display: block; font-family: "JetBrains Mono", Consolas, monospace; font-size: 58px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; line-height: 1.1; }
   .stat span { display: block; margin-top: 8px; font-size: 25px; color: var(--muted); }
   .stat.accent b { color: var(--accent); }
+  .stat.coral { border-color: var(--coral-border); background: var(--coral-soft); }
+  .stat.coral b { color: var(--coral); }
   .foot { position: absolute; left: 120px; right: 120px; bottom: 54px; display: flex; justify-content: space-between; font-family: "JetBrains Mono", Consolas, monospace; font-size: 22px; color: var(--faint); }
-  .foot b { color: var(--muted); font-weight: 500; }
+  .foot b { color: var(--body); font-weight: 500; }
 </style>
 </head>
 <body>
   <div class="banner">
     <div class="top">
-      <div class="mark">AZ</div>
+      <svg class="mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="112" height="112" role="img" aria-label="Azimuth">
+        <defs>
+          <linearGradient id="azimuth-tile" x1="4" y1="2" x2="28" y2="30" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#4F46E5" />
+            <stop offset="1" stop-color="#3730A3" />
+          </linearGradient>
+        </defs>
+        <rect width="32" height="32" rx="8" fill="url(#azimuth-tile)" />
+        <path d="M22.54 6.66 A11.4 11.4 0 0 1 26.84 19.52" fill="none" stroke="#FFFFFF" stroke-opacity="0.38" stroke-width="1.25" stroke-linecap="round" />
+        <circle cx="26.84" cy="19.52" r="1.75" fill="#34D399" stroke="#FFFFFF" stroke-width="0.6" />
+        <path d="M16 5.1 L22.9 25.1 L18.15 22.55 L16 26.1 L13.85 22.55 L9.1 25.1 Z" fill="#FFFFFF" />
+      </svg>
       <div class="wordmark">AZIMUTH</div>
     </div>
 
@@ -97,8 +113,8 @@
 
     <div class="log">
       <div class="log-head">
-        <span class="log-title">NEXUS AUTO</span>
-        <span class="log-sub">ROUTING LOG</span>
+        <span class="log-title">POWERED BY FIREWORKS NEXUS</span>
+        <span class="log-sub">LIVE ROUTING STRIP</span>
         <span class="log-stats">
           <span class="meter"><span></span></span>
           <span><b>98.2%</b> cached input</span>
@@ -132,10 +148,10 @@
     </div>
 
     <div class="stats">
-      <div class="stat accent"><b>49.7%</b><span>faster p50 wall clock, Ultra-fast pin</span></div>
+      <div class="stat accent"><b>49.7%</b><span>faster p50 wall clock, Ultra-fast pin A/B</span></div>
       <div class="stat"><b>98.2%</b><span>warm cache hit rate on the pinned lane</span></div>
-      <div class="stat"><b>1.0</b><span>fact-claim citation coverage, 12-subject set</span></div>
-      <div class="stat"><b>0.0%</b><span>false-positive rate, 4 benign subjects</span></div>
+      <div class="stat"><b>1.0</b><span>fact-claim citation coverage, 12-subject golden set</span></div>
+      <div class="stat coral"><b>0.0%</b><span>false-positive rate, 4 benign subjects</span></div>
     </div>
 
     <div class="foot">

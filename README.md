@@ -32,7 +32,7 @@
 
 AI reviewers and screeners: [`docs/llms-full.txt`](docs/llms-full.txt) is a single plain-text reference covering architecture, file map, API, invariants, model settings, and measured numbers.
 
-**Try it in a browser:** <https://azimuth-a3h5.onrender.com/> is the live app on Render (free tier can cold-start in ~25–35 seconds on first visit), and <https://fave-x.github.io/azimuth/> serves seven recorded investigations with their full reports, evidence drawers, flow graphs, exports, and recorded routing logs. The GitHub Pages build is a static replay demo with no backend or API keys, so arbitrary live addresses and follow-up questions use the Render app or the local app below. To run the same static build locally, run `python scripts/build_pages.py` and serve `frontend/dist` at `/azimuth/`.
+**Try it in a browser:** <https://azimuth-a3h5.onrender.com/> is the live app on Render (free tier can cold-start in ~25–35 seconds on first visit), and <https://fave-x.github.io/azimuth/> serves 7 recorded replay bundles with their full reports, evidence drawers, flow graphs, exports, and recorded routing logs. The GitHub Pages build is a static replay demo with no backend or API keys, so arbitrary live addresses and follow-up questions use the Render app. Both hosted URLs work without a local server; the `localhost:5173` and `127.0.0.1:8000` addresses in [Run it locally](#run-it-locally) apply only to optional local self-hosting. To run the same static build locally, run `python scripts/build_pages.py` and serve `frontend/dist` at `/azimuth/`.
 
 ## The problem
 
@@ -44,6 +44,8 @@ Azimuth automates that first pass. One input produces a cited report in about 13
 
 ## Worked example
 
+<img src=".github/assets/ui-preview.png" alt="Azimuth report UI for Case 2A showing the verdict, key transaction details, newest-first transaction ledger with USD values, and docked Fireworks Nexus routing bar" width="100%">
+
 Case 2A, the November 2026 TRON drain: [`TXPryvpXUqruHnx4hbgXrDYKN8wTkfMq73`](docs/DEMO_CASES.md#case-2a-tron-usdt-drain-victim-november-2026).
 
 1. Paste the address into the search bar. The chain badge reads `TRON`. Press **Investigate**.
@@ -53,7 +55,7 @@ Case 2A, the November 2026 TRON drain: [`TXPryvpXUqruHnx4hbgXrDYKN8wTkfMq73`](do
 5. Click the counterparty node in the flow graph. The panel shows the full address, label, class, explorer link, and **Investigate this address**. Pivoting appends `TJCY7r…2C5` to the trail (`TXPryv…Mq73 → TJCY7r…2C5`); clicking the first crumb restores the cached report without refetching.
 6. **Export ▾** offers a Markdown incident report (verdict, rubric inputs, every claim with `[ev_####]` explorer links, largest flows, coverage gaps, routing log, provenance), the filtered ledger as CSV, and the raw JSON result.
 
-Measured in the golden run: 12/12 claims kept, 3 LLM turns, 7,680 ms wall clock, $0.021992 estimated cost ([`docs/EVALUATION.md`](docs/EVALUATION.md)). The same subject is one of seven recorded replay bundles, so the whole walkthrough also runs with no API key.
+Measured in the golden run: 12/12 claims kept, 3 LLM turns, 7,680 ms wall clock, $0.021992 estimated cost ([`docs/EVALUATION.md`](docs/EVALUATION.md)). The same subject is one of 7 recorded replay bundles, so the whole walkthrough also runs with no API key.
 
 ## Architecture & Nexus routing
 
@@ -86,10 +88,12 @@ Python owns chain detection, HTTP, pagination, retries, normalisation, arithmeti
 | Planning and follow-ups | `model="auto"` |
 | Query generation and synthesis | `accounts/fireworks/routers/deepseek-v4p1-flash-1017-ultrafast` |
 | Prompt prefix | Frozen system prompt and tool schemas, `prompt_version=v2`, fingerprint `a547932cc578d382` (the v1 A/B ran on `0e68e8b09a0dab42`) |
+| Streaming TTFT | Enabled across all live turns: `plan`, `query_gen`, `synthesize`, `repair`, `followup` |
 | Backend | Python 3.11+, FastAPI, httpx, openai, pydantic-settings, aiosqlite |
-| Frontend | React 18, TypeScript, Vite 5, @xyflow/react, Chart.js |
+| Frontend | React 18, TypeScript, Vite 5, Tailwind CSS v4, lucide-react, @xyflow/react, Chart.js |
 | Storage | SQLite, single writer |
-| Tests | 65 backend tests (`pytest`), frontend build via `npm run build` |
+| Tests | 65 backend tests (`pytest`) + 3 frontend CSV tests (`node --test`) |
+| Deployment | `Dockerfile` + `render.yaml` for Render/Railway; GitHub Pages static replay via `.github/workflows/pages.yml` |
 
 ## Speed benchmarks & golden-set evaluation
 
@@ -127,7 +131,7 @@ The single group miss is the EVM exploit leg at score 15 (`low`): a single mixer
 <details>
 <summary><b>Everything Azimuth does</b></summary>
 
-**Report and validator.** Claims are typed as fact, inference, or assessment, each with evidence ids and a confidence label. The validator gate runs before display and drops anything that fails: missing evidence, an inference without a supporting fact, a number not present in the fact sheet, an absence claim about a chain that was not queried, or accusatory wording. Dropped claims are counted and shown. Files: [`backend/app/agent/synthesize.py`](backend/app/agent/synthesize.py), [`backend/app/agent/validate.py`](backend/app/agent/validate.py).
+**Report layout and validator.** Overview & Proof opens with a plain-English Executive Summary and Key Transaction Details, then the newest-first Transaction & Transfer Ledger (current-spot USD values, Direction and Chain filters, Newest first / Oldest first / Largest amount sort toggle, and filtered CSV export), then Token Summary (click a row to filter the ledger), then Findings & Citations with proof drawers. Claims are typed as fact, inference, or assessment, each with evidence ids and a confidence label. The validator gate runs before display and drops anything that fails: missing evidence, an inference without a supporting fact, a number not present in the fact sheet, an absence claim about a chain that was not queried, or accusatory wording. Dropped claims are counted and shown. Files: [`backend/app/agent/synthesize.py`](backend/app/agent/synthesize.py), [`backend/app/agent/validate.py`](backend/app/agent/validate.py), [`frontend/src/components/ReportHeader.tsx`](frontend/src/components/ReportHeader.tsx), [`frontend/src/components/KeyTransactionDetails.tsx`](frontend/src/components/KeyTransactionDetails.tsx), [`frontend/src/components/TransactionLedger.tsx`](frontend/src/components/TransactionLedger.tsx), [`frontend/src/components/TokenSummaryTable.tsx`](frontend/src/components/TokenSummaryTable.tsx).
 
 **Multi-chain adapters.**
 
@@ -139,7 +143,7 @@ The single group miss is the EVM exploit leg at score 15 (`low`): a single mixer
 | Optimism | Blockscout keyless fallback | Full adapter |
 | BSC, Base | None on a free key | Reported as `plan_not_supported` |
 | Bitcoin | mempool.space, Blockstream fallback | Net UTXO deltas, one transfer per transaction and direction |
-| Solana | Public JSON-RPC | Best effort; balance-delta transfers |
+| Solana | Public JSON-RPC | Up to 50 signatures and 30 transaction lookups; native and SPL balance-delta transfers, closed SPL account capture, open SPL balances via `getTokenAccountsByOwner`, DefiLlama SPL ticker and USD resolution |
 | THORChain | Midgard, endpoint resolved from dev.thorchain.org | Bridge actions by transaction or address |
 
 Files: [`backend/app/adapters/`](backend/app/adapters), [`backend/app/adapters/registry.py`](backend/app/adapters/registry.py).
@@ -148,13 +152,15 @@ Files: [`backend/app/adapters/`](backend/app/adapters), [`backend/app/adapters/r
 
 **Timeline.** Chart.js stacked bars of daily inbound and outbound value, in current-spot USD when a price is available and in token units otherwise. File: [`frontend/src/components/Timeline.tsx`](frontend/src/components/Timeline.tsx).
 
-**Evidence-scoped follow-up Q&A.** `POST /api/investigations/{id}/ask` answers from the stored fact sheet and evidence rows only, runs on the `auto` lane, appends a `followup` row to the routing log, passes the same validator checks, and refuses when the evidence cannot support an answer. Files: [`backend/app/agent/followup.py`](backend/app/agent/followup.py), [`frontend/src/components/FollowUpBox.tsx`](frontend/src/components/FollowUpBox.tsx).
+**Token-aware follow-up Q&A.** `POST /api/investigations/{id}/ask` answers from the stored fact sheet and evidence rows only, runs on the `auto` lane, appends a `followup` row to the routing log, passes the same validator checks, and refuses when the evidence cannot support an answer. A deterministic question-scoped context builder computes token totals and pre-outflow running balances before the model call, and starter question chips cover the largest transfer, the top token balance, and coverage gaps. When a Render restart wipes ephemeral SQLite, the frontend retries once with `result_snapshot` and the backend rehydrates the investigation and evidence before answering. Files: [`backend/app/agent/followup.py`](backend/app/agent/followup.py), [`frontend/src/components/FollowUpBox.tsx`](frontend/src/components/FollowUpBox.tsx), [`frontend/src/api/client.ts`](frontend/src/api/client.ts).
 
-**Incident report export.** Deterministic Markdown and JSON downloads built from the stored result with no extra model calls. The Markdown includes verdict, fired signals with inputs, claims with explorer-linked evidence ids, largest flows, coverage gaps, routing summary, and provenance. File: [`frontend/src/lib/exportReport.ts`](frontend/src/lib/exportReport.ts).
+**Incident report export.** One `Export` menu offers a deterministic Markdown report, the filtered ledger as CSV, and the raw JSON result, all built from the stored result with no extra model calls. The Markdown includes verdict, fired signals with inputs, claims with explorer-linked evidence ids, largest flows, coverage gaps, routing summary, and provenance. Files: [`frontend/src/lib/exportReport.ts`](frontend/src/lib/exportReport.ts), [`frontend/src/lib/csv.ts`](frontend/src/lib/csv.ts).
+
+**Permalinks, resume, recent runs, and recovery.** `/i/{inv_id}` SPA permalinks plus `Copy link` share a report; reload restores a completed report through `GET /api/investigations/{id}` and resumes a running report through SSE. Recent investigations persist in `localStorage`, and a recent link that returns 404 after a Render restart falls back to a fresh live investigation for the saved subject. The docked `Powered by Fireworks Nexus` routing bar logs every call, and the in-app Methodology & Limitations modal shows the rubric, validator, provenance, prompt version, and prompt fingerprint. `result.evidence_index` stores full proof fields so the evidence drawer resolves locally first and calls `GET /evidence/{id}` only as fallback. Files: [`frontend/src/App.tsx`](frontend/src/App.tsx), [`frontend/src/components/MethodologyModal.tsx`](frontend/src/components/MethodologyModal.tsx), [`frontend/src/components/RoutingLog.tsx`](frontend/src/components/RoutingLog.tsx), [`backend/app/agent/loop.py`](backend/app/agent/loop.py), [`backend/app/api/routes.py`](backend/app/api/routes.py).
 
 **Transaction-hash intake.** A 64-hex hash (with or without `0x`) resolves across the configured EVM chains or probes TRON, then Bitcoin, then THORChain. A resolved transaction shows sender, recipient, value, block, time, explorer link, and one-click pivots to investigate either address. A miss returns `partial` with the chains attempted and reasons. Files: [`backend/app/agent/txlookup.py`](backend/app/agent/txlookup.py), [`frontend/src/components/TxCard.tsx`](frontend/src/components/TxCard.tsx).
 
-**Zero-key replay.** Seven recorded bundles (Case 1 EVM, Case 1 BTC, Case 2A, Case 2A collector, Case 2B, Binance 14, Bybit TRON) serve the full report and recorded routing log with no network calls and no Fireworks key. Any other subject returns HTTP 409 rather than inventing a result. File: [`backend/app/replay.py`](backend/app/replay.py).
+**Zero-key replay.** 7 recorded replay bundles (Case 1 EVM, Case 1 BTC, Case 2A, Case 2A collector, Case 2B, Binance 14, Bybit TRON) serve the full report and recorded routing log with no network calls and no Fireworks key. Any other subject returns HTTP 409 rather than inventing a result. File: [`backend/app/replay.py`](backend/app/replay.py).
 
 </details>
 
@@ -190,9 +196,9 @@ Indie Track, open-weight only.
 
 | Criterion | How Azimuth addresses it | Evidence |
 |---|---|---|
-| User value (40%) | A drain victim or independent analyst gets a cited first-pass report in about 13 seconds at p50 for about 2 cents, with a one-click Markdown incident export and a counterparty pivot that keeps context. | [Worked example](#worked-example), [`docs/DEMO_CASES.md`](docs/DEMO_CASES.md), [`frontend/src/lib/exportReport.ts`](frontend/src/lib/exportReport.ts) |
-| Technical execution (30%) | Full agent loop with budgets and graceful degradation, deterministic fact sheet and rubric, validator gate, SQLite evidence store, 11 adapters across five chain families, 65 tests. | [`backend/app/agent/loop.py`](backend/app/agent/loop.py), [`backend/app/agent/validate.py`](backend/app/agent/validate.py), [`backend/tests/`](backend/tests) |
-| Presentation and demo (25%) | Forensic workbench UI with live trace, docked routing log, flow graph, timeline, evidence drawer, follow-up Q&A, and zero-key replay for judges. | [`frontend/src/App.tsx`](frontend/src/App.tsx), [`frontend/src/components/RoutingLog.tsx`](frontend/src/components/RoutingLog.tsx), [`docs/DEMO_CASES.md`](docs/DEMO_CASES.md) |
+| User value (40%) | A drain victim or independent analyst gets a cited first-pass report in about 13 seconds at p50 for about 2 cents, with one-click Markdown, filtered CSV, and JSON export plus a counterparty pivot that keeps context. | [Worked example](#worked-example), [`docs/DEMO_CASES.md`](docs/DEMO_CASES.md), [`frontend/src/lib/exportReport.ts`](frontend/src/lib/exportReport.ts), [`frontend/src/lib/csv.ts`](frontend/src/lib/csv.ts) |
+| Technical execution (30%) | Full agent loop with budgets and graceful degradation, deterministic fact sheet and rubric, validator gate, SQLite evidence store, 11 adapters across five chain families, 65 backend tests + 3 frontend CSV tests. | [`backend/app/agent/loop.py`](backend/app/agent/loop.py), [`backend/app/agent/validate.py`](backend/app/agent/validate.py), [`backend/tests/`](backend/tests), [`frontend/tests/csv.test.mjs`](frontend/tests/csv.test.mjs) |
+| Presentation and demo (25%) | Forensic workbench UI with live trace, docked routing log, flow graph, timeline, evidence drawer, token-aware follow-up Q&A, permalinks, methodology modal, and zero-key replay for judges. | [`frontend/src/App.tsx`](frontend/src/App.tsx), [`frontend/src/components/RoutingLog.tsx`](frontend/src/components/RoutingLog.tsx), [`docs/DEMO_CASES.md`](docs/DEMO_CASES.md) |
 | Documentation (5%) | Generated evaluation tables, sourced demo cases, honest limitations, single-file AI reference. | [`docs/EVALUATION.md`](docs/EVALUATION.md), [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md), [`docs/llms-full.txt`](docs/llms-full.txt) |
 | Open-weight Nexus requirement | Runtime inference uses Nexus Auto with open-weight-only routing: `auto` for planning and follow-ups, the DeepSeek V4.1 Flash 1017 Ultra-fast router for query generation and synthesis. Every served model is logged. | [`backend/app/nexus/policy.py`](backend/app/nexus/policy.py), [`backend/app/nexus/telemetry.py`](backend/app/nexus/telemetry.py), [`docs/EVALUATION.md`](docs/EVALUATION.md) |
 
@@ -204,10 +210,12 @@ backend/app/adapters/   TronGrid, Etherscan V2, Routescan, Blockscout, mempool/B
 backend/app/nexus/      two lanes, routing telemetry, pricing table
 backend/app/enrich/     OFAC SDN, curated labels, DefiLlama and CoinGecko pricing
 backend/app/store/      SQLite: investigations, steps, evidence, claims, routing
-backend/tests/          65 tests, replay bundles, recorded fixtures
-frontend/src/           workbench UI: report, graph, timeline, follow-up, export, routing log
+backend/tests/          65 backend tests, 7 replay bundles, recorded fixtures
+frontend/src/           workbench UI: report, ledger, token summary, graph, timeline, follow-up, export, routing log
+frontend/tests/         3 CSV tests (csv.test.mjs)
 docs/                   ARCHITECTURE, DEMO_CASES, EVALUATION, LIMITATIONS, llms-full.txt
-scripts/                dev, record_fixtures, run_eval, gate_http, e2e_2b
+scripts/                dev, build_pages, record_fixtures, run_eval, gate_http, e2e_2b
+Dockerfile, render.yaml single-image deploy for Render/Railway
 ```
 
 Six files to read first:
@@ -220,6 +228,8 @@ Six files to read first:
 6. [`docs/EVALUATION.md`](docs/EVALUATION.md): the A/B benchmark and the 12-subject golden set.
 
 ## Run it locally
+
+Optional local self-hosting only. The hosted Render app and GitHub Pages static replay demo above need no local server, and the `localhost:5173` and `127.0.0.1:8000` addresses below apply only when you choose to run Azimuth yourself.
 
 Prerequisites: Python 3.11+ and Node 20+.
 
@@ -235,9 +245,9 @@ cp .env.example .env
 ./scripts/dev.sh              # Windows PowerShell: ./scripts/dev.ps1
 ```
 
-Open <http://localhost:5173>. The API runs on <http://127.0.0.1:8000> and also serves the built frontend after `npm run build`.
+Open <http://localhost:5173> for the Vite dev server. The local API runs on <http://127.0.0.1:8000> and also serves the built frontend after `npm run build`.
 
-**Zero-key replay mode.** No Fireworks key is needed. The seven demo subjects resolve from committed bundles with the recorded routing log:
+**Zero-key replay mode.** No Fireworks key is needed. The 7 demo subjects resolve from committed bundles with the recorded routing log:
 
 ```bash
 AZIMUTH_MODE=replay ./scripts/dev.sh
@@ -264,11 +274,13 @@ Any subject without a recorded bundle returns HTTP 409 in replay mode.
 | `COINGECKO_API_KEY` | Price fallback when DefiLlama has no quote. Optional. |
 | `AZIMUTH_MODE` | `live` or `replay`. |
 | `AZIMUTH_DATA_MODE` | Optional override for chain data only (`replay` reads fixtures). Used by the A/B benchmark. |
+| `AZIMUTH_RATE_LIMIT_PER_HOUR` | Live requests per IP per hour across investigate and follow-up. Default `15`; set `0` to disable. Bypassed in replay mode. |
 
 **Checks.**
 
 ```bash
-cd backend && .venv/Scripts/python.exe -m pytest -q      # 65 tests
+cd backend && .venv/Scripts/python.exe -m pytest -q      # 65 passed
+cd frontend && node --test tests/csv.test.mjs            # 3 passed
 cd frontend && npm run build                              # TypeScript and Vite build
 python scripts/build_pages.py                             # static GitHub Pages demo
 ```
@@ -281,12 +293,12 @@ TRM Labs Co-Case Agent (March 2026) and Chainalysis Chain (March and November 20
 
 - Free Etherscan V2 covers Ethereum, Arbitrum, and Polygon. Avalanche is served through Routescan and Optimism through Blockscout. Base and BSC have no working free keyless provider in this build and are reported as `plan_not_supported`.
 - EVM token balances are not fetched on the free tier, so the share of a token balance is unknown and R2 cannot fire on EVM token outflows. Native balances are fetched.
-- Solana is best effort. Counterparties come from balance deltas rather than parsed instructions, so the graph is shallow.
+- Solana is best effort. The adapter reads up to 50 signatures and inspects up to 30 transactions, captures closed SPL accounts from balance deltas, reads open SPL balances through `getTokenAccountsByOwner`, and resolves SPL tickers and USD values through DefiLlama where available. Counterparties still come from balance deltas rather than parsed instructions, so the graph is shallow.
 - TRON approvals are decoded heuristically from `approve` selectors. No claim depends on their completeness.
 - OFAC screening is exact-address matching against the SDN list. It is an address match, not a compliance determination. If the list cannot load, screening is reported unavailable.
 - USD values are current spot prices, never historical. Missing prices stay `None`.
 - Azimuth does not identify people, groups, or countries, and does not assert intent.
-- Storage is single-writer SQLite with in-process tasks. Replay bundles cover seven subjects. A transaction view inspects one transaction and does not fetch either address history until you pivot.
+- Storage is single-writer SQLite with in-process tasks. Replay bundles cover 7 subjects. On Render free tier the disk is ephemeral and cold starts can take ~25–35 seconds; `View proof` resolves from the report's local `evidence_index` first, and Ask Q&A retries once with `result_snapshot` to rehydrate after a restart. A transaction view inspects one transaction and does not fetch either address history until you pivot.
 - The rubric is an indicator, not proof. A single mixer exit scores 15, below the elevated threshold.
 
 The full list, including data freshness and evaluation caveats, is in [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md).

@@ -18,6 +18,8 @@ behaviour and cites it; it does not name people, groups or countries.
 
 ## Case 1: THORChain exploit, 15 May 2026 (EVM leg and BTC leg)
 
+**Replay labels.** `THORChain Exploit (EVM Leg)` for the EVM leg and `THORChain BTC Leg` for the BTC leg.
+
 **Ground truth (TRM Labs).** More than USD 11M drained across at least nine chains: Bitcoin,
 Ethereum, BSC, Base, Avalanche, DOGE, Litecoin, Bitcoin Cash and XRP. TRM tagged five initial
 addresses and traced flows across four chains into a two-address consolidation cluster. TRM has
@@ -144,6 +146,7 @@ for addresses with more than 50 outbound transfers, so sustained exchange volume
 ## Reproducing
 
 Live: `./scripts/dev.sh` then use the demo buttons. Zero-key:
-`backend/.venv/Scripts/python.exe backend/serve_replay.py` (from `backend/`), open port 8001, and
-click the same buttons; the seven recorded subjects are served from `backend/tests/replay/` with no
-network calls. Any other subject returns 409.
+`cd backend && .venv/Scripts/python.exe serve_replay.py`, open port 8001, and click the same
+buttons; the 7 recorded replay bundles in `backend/tests/replay/` serve these subjects with no
+network calls. Any other subject returns 409. The same 7 cases are available in the static GitHub
+Pages demo at <https://fave-x.github.io/azimuth/>.
